@@ -20,7 +20,7 @@ Status as of 2026-12-05. Benchmark is **12.15 / 100** (see BENCHMARK.md). Most o
 ## Next (in priority order)
 1. **More scenarios** (ISS-013): drive every map mission through its flag; buy and sell at the merchant (through `ShopSlot.Confirm` etc.) with currency deltas; quest accept/complete/claim; real combat (kill mobs through the damage path, so loot and exp are exercised).
 2. **Save/load gaps**: a scenario that changes crystals and teeth, equips an item and earns hero exp (real combat), so the three persist items can leave `partial`; a kill timed inside a write.
-3. **Launcher build**: follow `launcher/BUILD_PROMPT.md` phase by phase, after the user answers its open questions (section 14).
+3. **Launcher build**: follow `launcher/BUILD_PROMPT.md` phase by phase. Stack is a .NET 10 app with Avalonia 12. The launcher core becomes the single owner of save backup, restore and reset, deploy, and verify. `saveguard.py`, `deploy.py` and `verify_build.py` switch to `eeh-core` after parity tests (BUILD_PROMPT §8, phases 2 and 3). The remaining open questions are in section 14.
 4. **Fidelity split** (ISS-005): move gameplay modifications and QoL behind config flags, defaulting to original behaviour.
 5. **UnlockTheDungeon handler** (ISS-004), and settle the dead reconnect-alert patch (ISS-003).
 6. **Launcher v1**: see item 3 and `launcher/BUILD_PROMPT.md`.

@@ -263,7 +263,25 @@ A screen is necessarily two files, `<Name>Screen.axaml` and `<Name>Screen.axaml.
 - **`forbidden_by_role`:** `Rules` must not use the clock, randomness, file system, registry, process or network; time and ids are passed in. `Screens` must not use `System.IO`, `Microsoft.Win32` or `System.Diagnostics.Process`.
 - **Azure rules do not apply.** code-discipline's Azure scale-ready rules are for servers; this is a single-user desktop app with no shared store. Log that in `DECISIONS.md` on day one, together with the [DEFAULT] choices of this document.
 
-**Single owner for save and patch logic [ASK]:** SaveGuard, deploy and verify already exist in Python (§3). Recommended: the core actions become their only owner and `restoration/tools` calls `eeh-core` for backups, resets and deploys, so the test harness exercises the same code the launcher ships. Alternative: keep both and log the duplication with a retirement date. Ask before Phase 3.
+**Single owner for save and patch logic (decided by the user, 2026-12-05).** The core actions become the only owner of:
+- save backup, restore and reset;
+- the crash sentinel;
+- deploy and rollback;
+- verify and repair.
+
+`restoration/tools` keeps its commands and flags, but calls `eeh-core` for these, so the test harness exercises the same code the launcher ships.
+
+How the move happens:
+1. **One connection file on the Python side.** `restoration/tools/eeh/core.py` runs `eeh-core <command>` and parses the §7.1 JSON lines. `saveguard.py`, `deploy.py` and `verify_build.py` call it and nothing else for owned operations. This is the only place Python touches `eeh-core`.
+2. **Parity before handover.** Python stays the owner of an operation until the matching action passes a parity test on the same input:
+   - the same registry export, compared as sorted UTF-16 lines;
+   - the same `eeh_local.db` hash;
+   - the same deployed DLL hashes;
+   - the same backup layout.
+
+   The result is recorded in the ledger. In the change that switches the Python function to `eeh-core`, its old body is deleted, not kept as a fallback. Neither side may own an operation for longer than its phase.
+3. **Old backups stay usable.** The core reads the existing layouts: `restoration/backups/live_*`, SaveGuard run folders, and the baseline snapshot.
+4. **Launching the game is not part of this move.** The harness keeps its own runner (`game.py`), because it needs test-only controls (done file, kill on done, scenario files). The Unity configuration-dialog dismissal is then written twice, once in Python and once in C#. Log that as a known duplication in `DECISIONS.md`, and keep both versions checked by the same smoke scenario.
 
 ## 9. Stack
 
@@ -327,8 +345,8 @@ Do not build everything at once. Finish a phase, run the checker and its tests, 
 
    *Demo:* the window opens and a panel opens and closes in dark and light, with the indicator and name tag springing between icons at the display's frame rate.
 1. **Read-only inspection.** `detect`, `check-files`, `patch-state`, `extract-art` (§4.4, into the data folder), Game files screen, Logs screen, Home over the real art. *Demo:* the real install is found and checked without writing anything.
-2. **Patch lifecycle.** `verify`, `repair`, `remove-patch`, `rollback`, backups list. *Demo:* remove the patch, re-apply it, roll back, verify; the result is byte-identical to `restoration/tools/verify_build.py`'s output.
-3. **Saves and profiles.** Backup, restore, reset, profiles, crash recovery (§5.3, §6.5). *Demo:* reset then restore gives an identical save (the same check as `saveload.py reset`).
+2. **Patch lifecycle.** `verify`, `repair`, `remove-patch`, `rollback`, backups list. *Demo:* remove the patch, re-apply it, roll back, verify; the result is byte-identical to `restoration/tools/verify_build.py`'s output. *Handover (§8):* the patch operations pass parity, then `deploy.py` and `verify_build.py` switch to `eeh-core` and their old bodies are deleted.
+3. **Saves and profiles.** Backup, restore, reset, profiles, crash recovery (§5.3, §6.5). *Demo:* reset then restore gives an identical save (the same check as `saveload.py reset`). *Handover (§8):* the save operations pass parity, `saveguard.py` switches to `eeh-core`, and `python restoration/tools/saveload.py all` passes again on the new owner, recorded in the ledger.
 4. **Play loop.** §5.1 end to end, return to the launcher, Force quit. *Demo:* play, quit in game, the launcher comes back with the summary; kill the game, the recovery note appears on next start.
 5. **Runtime flags (required: ISS-005).** `EEHOffline.Flags` plus the patcher changes of §7.7, real switches in §5.5, Faithful mode. *Demo:* a Faithful profile boots with no gameplay modification active, proved by a scenario run (for example replayed-mission exp is x1) recorded in the ledger.
 6. **Mods.** Manifest validation, install, order, conflicts, dependencies, per-profile apply with backup, repositories. *Demo:* two texture mods with a shared file show the override and the later one wins in game.
@@ -349,10 +367,9 @@ What was built (files), checker result, tests run and their results, what was de
 
 ## 14. Open questions for the user
 
-Resolved: the §9 stack is a .NET app with Avalonia (user, 2026-12-05).
+Resolved (user, 2026-12-05): the §9 stack is a .NET app with Avalonia, and the core is the single owner of save and patch logic (§8).
 
-1. §8 single owner of save and patch logic.
-2. §5.3 may a profile be deleted in v1?
-3. §5.4 apply mods persistently (default) or only for the session?
-4. §7.2 support `il-patch` mods (needs a patcher plug-in API)?
-5. §9 should the launcher itself ever run on an Android device?
+1. §5.3 may a profile be deleted in v1?
+2. §5.4 apply mods persistently (default) or only for the session?
+3. §7.2 support `il-patch` mods (needs a patcher plug-in API)?
+4. §9 should the launcher itself ever run on an Android device?
