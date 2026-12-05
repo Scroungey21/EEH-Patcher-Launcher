@@ -49,3 +49,7 @@ dist/patcher/
 *.dll
 *.exe
 *.db
+
+restoration/runs/**/save_before/
+restoration/runs/**/save_after/
+restoration/runs/_guardtest/
