@@ -36,7 +36,7 @@
   --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 24px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
   --t-fast: 120ms; --t-mid: 240ms; --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --edge: 28px; --rail-button: 42px; --panel-top: 112px;
+  --edge: 28px; --rail-button: 42px; --panel-top: 112px; --panel-width: min(1080px, calc(100vw - 2 * var(--edge)));
   color-scheme: dark;
 }
 :root[data-theme="light"] {
@@ -170,11 +170,11 @@ button { cursor: pointer; }
 .news .more { margin-top: var(--s3); border: 0; background: transparent; padding: 0; color: var(--glass-text); font-weight: 600; font-size: 0.8125rem; }
 
 /* ---------- panels: opaque sheets over the blurred art ---------- */
-.panel { position: absolute; z-index: 5; top: var(--panel-top); left: var(--edge); bottom: var(--edge); width: min(1080px, calc(100% - 2 * var(--edge)));
+.panel { position: absolute; z-index: 5; top: var(--panel-top); left: var(--edge); bottom: var(--edge); width: var(--panel-width);
   display: flex; flex-direction: column; background: var(--panel); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); overflow: hidden;
   opacity: 0; visibility: hidden; transform-origin: 20px -40px; will-change: transform, opacity; }
 .panel::before { content: ""; position: absolute; top: 0; left: var(--s5); right: var(--s5); height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0.7; }
-.panel-head { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--s3); padding: var(--s4) var(--s5) var(--s3); background: var(--panel); overflow: hidden; scrollbar-gutter: stable; }   /* same gutter as .panel-scroll, so the close button lines up with the content's right edge */
+.panel-head { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--s3); padding: var(--s4) calc(var(--s5) + var(--scroll-gutter, 0px)) var(--s3) var(--s5); background: var(--panel); }   /* --scroll-gutter: set by measureGutter, so the close button lines up with the content's right edge */
 .panel-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -14px; height: 14px; pointer-events: none; background: linear-gradient(var(--panel), transparent); opacity: 0; transition: opacity var(--t-mid) var(--ease-out); }
 .panel-head[data-scrolled="true"]::after { opacity: 1; }
 .panel-head h2 { margin: 0; font: 700 1.625rem/1.1 var(--font-display); }
@@ -295,6 +295,8 @@ select.field { padding-right: var(--s2); }
 .sheet[data-open="true"] { pointer-events: auto; }
 .sheet h3 { font: 600 1.0625rem/1.25 var(--font); margin: 0 0 var(--s2); }
 .sheet p { margin: 0 0 var(--s5); color: var(--text-2); }
+body[data-panel="open"] .sheet { inset: var(--panel-top) auto var(--edge) calc(var(--edge) + (var(--panel-width) - min(440px, 92vw)) / 2); }   /* over an open panel, centred on it */
+body[data-panel="open"] .toasts { left: var(--edge); right: auto; width: var(--panel-width); bottom: calc(var(--edge) + var(--s4)); }   /* centred on the open panel, inside its bottom edge */
 .toasts { position: fixed; z-index: 30; left: 0; right: 0; bottom: var(--s5); display: flex; flex-direction: column; align-items: center; gap: var(--s2); pointer-events: none; }
 .toast { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); border-radius: 999px; font-weight: 500; opacity: 0; transform: translateY(16px); }
 .toast svg { width: 15px; height: 15px; color: var(--ok); }
@@ -306,7 +308,7 @@ select.field { padding-right: var(--s2); }
   .seg.on-glass button { padding: 0 var(--s3); }
   .bar-row { grid-template-columns: minmax(0, 1fr) 48px; } .bar-row .progress, .bar-row .w { display: none; }
 }
-@media (max-width: 640px) { .play { width: 224px; height: 67px; font-size: 1.625rem; } .win { display: none; } .panel-scroll { padding: var(--s1) var(--s4) var(--s5); } .panel-head { padding-inline: var(--s4); } }
+@media (max-width: 640px) { .play { width: 224px; height: 67px; font-size: 1.625rem; } .win { display: none; } .panel-scroll { padding: var(--s1) var(--s4) var(--s5); } .panel-head { padding-inline: var(--s4) calc(var(--s4) + var(--scroll-gutter, 0px)); } }
 @media (prefers-reduced-motion: reduce) {
   .seg-thumb, .switch::before, .switch::after, .scrim, .panel-head::after { transition: opacity 150ms linear; }
   .btn:active, .rail button:active, .chip:active, .play:active, .round:active, .close:active { transform: none; }
@@ -671,6 +673,12 @@ function springTo(el, key, target, opts = SPRING, apply) {
 }
 function jumpTo(el, key, value) { const all = springs.get(el) ?? {}; cancelAnimationFrame(all[key]?.raf); all[key] = { x: value, v: 0, raf: 0 }; springs.set(el, all); }
 
+// The head reserves the same width as the content's scrollbar gutter (0 where scrollbars overlay), so both share a right edge.
+function measureGutter() {
+  const scroll = $("#panelScroll");
+  $("#panel").style.setProperty("--scroll-gutter", `${scroll.offsetWidth - scroll.clientWidth}px`);
+}
+
 function toast(text) {
   const t = document.createElement("div");
   t.className = "toast glass glass-strong"; t.innerHTML = '<svg><use href="#i-check"/></svg>'; t.append(text);
@@ -749,7 +757,7 @@ function show(screen) {
 // Panels open downward from the rail and close back up the same path; the art behind crossfades to its blurred copy.
 function setPanel(open) {
   const panel = $("#panel"), home = $("#home"), blur = $("#artBlur");
-  panel.inert = !open; home.inert = open;
+  panel.inert = !open; home.inert = open; document.body.dataset.panel = open ? "open" : "closed";
   springTo(panel, "p", open ? 1 : 0, SPRING, (p) => {
     panel.style.opacity = p; panel.style.transform = `translateY(${(1 - p) * -18}px) scale(${0.97 + p * 0.03})`;
     panel.style.visibility = p < 0.01 && !open ? "hidden" : "visible";
@@ -1026,13 +1034,13 @@ drop.addEventListener("drop", (e) => { e.preventDefault(); drop.dataset.over = "
 $("#logFilter").addEventListener("input", renderLog);
 $("#panelScroll").addEventListener("scroll", () => { $("#panelHead").dataset.scrolled = $("#panelScroll").scrollTop > 4; });
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if ($('#themeSeg [data-theme-choice="system"]').getAttribute("aria-pressed") === "true") applyTheme("system"); });
-addEventListener("resize", () => { const sel = $('#nav button[aria-current="page"]'); jumpTo($("#railIndicator"), "x", sel.offsetLeft); $("#railIndicator").style.transform = `translateX(${sel.offsetLeft}px)`; restTag(); });
+addEventListener("resize", () => { const sel = $('#nav button[aria-current="page"]'); jumpTo($("#railIndicator"), "x", sel.offsetLeft); $("#railIndicator").style.transform = `translateX(${sel.offsetLeft}px)`; measureGutter(); restTag(); });
 
 loadSnapshot(); probeArt(); initSegs(); applyTheme("dark");
 renderRecent(); renderFiles(); renderSaves(); renderMods(); renderTuning(); renderTools(); renderHealth(); renderLog();
 const firstSelected = $('#nav button[aria-current="page"]');
 jumpTo($("#railIndicator"), "x", firstSelected.offsetLeft); $("#railIndicator").style.transform = `translateX(${firstSelected.offsetLeft}px)`;
-restTag();   // the selected item's name shows from the first frame, not only after the first hover
+measureGutter(); restTag();   // the selected item's name shows from the first frame, not only after the first hover
 </script>
 </body>
 </html>
