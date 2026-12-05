@@ -150,9 +150,10 @@ button { cursor: pointer; }
 .chip svg { width: 15px; height: 15px; flex: none; }
 .chip .portrait { width: 24px; height: 24px; }
 .tone-ok { color: var(--ok); } .tone-warn { color: var(--warn); }
-.session { display: none; align-items: center; gap: var(--s4); padding: var(--s3) var(--s4) var(--s3) var(--s5); border-radius: var(--r-xl); }
+#homeWindows { position: relative; }
+.session { display: none; position: absolute; left: 0; bottom: 0; align-items: center; gap: var(--s4); padding: var(--s3) var(--s4) var(--s3) var(--s5); border-radius: var(--r-xl); }
 .home[data-state="playing"] .session, .home[data-state="starting"] .session { display: flex; }
-.home[data-state="playing"] .idle, .home[data-state="starting"] .idle { display: none; }
+.home[data-state="playing"] .idle, .home[data-state="starting"] .idle { visibility: hidden; }   /* keeps its space, so the title stays put while the session card sits at the bottom */
 .pulse { position: relative; width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--ok); }
 .pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ok); animation: ring 2s ease-out infinite; }
 @keyframes ring { from { transform: scale(1); opacity: 0.6; } to { transform: scale(2.8); opacity: 0; } }
