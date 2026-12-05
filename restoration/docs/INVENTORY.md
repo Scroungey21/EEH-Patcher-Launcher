@@ -10,13 +10,13 @@ Regenerate with `python restoration/tools/inventory.py`. Status comes only from 
 | local_quest | 19 | 19 | 0 | 0 | 0 | 0 | 0 | 0 |
 | mission_type | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
 | npc | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 0 |
-| patch | 81 | 0 | 80 | 1 | 0 | 0 | 0 | 0 |
+| patch | 82 | 0 | 81 | 1 | 0 | 0 | 0 | 0 |
 | raid | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | real_money_purchase | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
 | scene | 50 | 47 | 3 | 0 | 0 | 0 | 0 | 0 |
 | server_op | 75 | 75 | 0 | 0 | 0 | 0 | 0 | 0 |
 | shop_item | 70 | 70 | 0 | 0 | 0 | 0 | 0 | 0 |
-| system | 46 | 38 | 6 | 2 | 0 | 0 | 0 | 0 |
+| system | 46 | 38 | 8 | 0 | 0 | 0 | 0 | 0 |
 
 ## Items
 
@@ -346,6 +346,7 @@ Regenerate with `python restoration/tools/inventory.py`. Status comes only from 
 | `patch:Patch_InvDatabase_Instance_SyncPrices` | patch_integrity | working | applied |
 | `patch:Patch_InvGameItem_CompareTo_SafeSort` | patch_integrity | working | applied |
 | `patch:Patch_CustomNetwork_InstallLocalServer` | patch_integrity | working | applied |
+| `patch:Patch_WWW_OfflineGuard` | patch_integrity | working | applied |
 | `patch:Patch_AlertManager_SuppressLoadingAlert` | patch_integrity | working | applied |
 | `patch:Patch_HeroData_ChangeParty_Persist` | patch_integrity | working | applied |
 | `patch:Patch_Inventory_PersistOnChange` | patch_integrity | working | applied |
@@ -389,8 +390,8 @@ Regenerate with `python restoration/tools/inventory.py`. Status comes only from 
 | `system:boot.first_launch` | core | working |  |
 | `system:boot.returning` | core | working |  |
 | `system:local_server.install` | offline | working |  |
-| `system:photon.offline_mode` | offline | broken |  |
-| `system:quit.clean` | core | broken |  |
+| `system:photon.offline_mode` | offline | working |  |
+| `system:quit.clean` | core | working |  |
 | `system:hero.creation` | core | untested |  |
 | `system:hero.switch_leader` | core | untested |  |
 | `system:hero.exp_levelup` | core | untested |  |

@@ -163,6 +163,7 @@ class Program
 
         // ===== local server (file-backed offline backend) =====
         Apply("Patch_CustomNetwork_InstallLocalServer", () => Patch_CustomNetwork_InstallLocalServer());
+        Apply("Patch_WWW_OfflineGuard", () => Patch_WWW_OfflineGuard());
 
         Console.WriteLine($"\nWriting to {dstPath} ...");
 
@@ -421,6 +422,42 @@ class Program
             m.Body.ExceptionHandlers.Clear();
             m.Body.GetILProcessor().Append(Instruction.Create(OpCodes.Ret));
         }
+    }
+
+    // ISS-014 offline adaptation: route every `new WWW(...)` in the assembly (coroutine iterator
+    // classes included) through EEHOffline.NetGuard.Open(<same args>), which blocks http/https
+    // (the publisher CDN/backends are gone) and passes local schemes through. newobj and a static
+    // call with the same parameters have the same stack effect, so only the opcode/operand change.
+    static void Patch_WWW_OfflineGuard()
+    {
+        var helperAsmName = module.AssemblyReferences.FirstOrDefault(a => a.Name == "EEHOffline")
+                            ?? throw new Exception("EEHOffline reference missing (InstallLocalServer must run first)");
+        var guardType = new TypeReference("EEHOffline", "NetGuard", module, helperAsmName);
+        var cache = new Dictionary<string, MethodReference>();
+        int sites = 0;
+        foreach (var top in module.Types)
+        foreach (var t in NestedTypes(top))
+        foreach (var m in t.Methods)
+        {
+            if (!m.HasBody) continue;
+            foreach (var ins in m.Body.Instructions)
+            {
+                if (ins.OpCode != OpCodes.Newobj || ins.Operand is not MethodReference ctor) continue;
+                if (ctor.DeclaringType.FullName != "UnityEngine.WWW") continue;
+                string key = string.Join(",", ctor.Parameters.Select(p => p.ParameterType.FullName));
+                if (!cache.TryGetValue(key, out var open))
+                {
+                    open = new MethodReference("Open", ctor.DeclaringType, guardType) { HasThis = false };
+                    foreach (var p in ctor.Parameters) open.Parameters.Add(new ParameterDefinition(p.ParameterType));
+                    cache[key] = open;
+                }
+                ins.OpCode = OpCodes.Call;
+                ins.Operand = open;
+                sites++;
+                Console.WriteLine($"[patch] WWW guard: {t.FullName}.{m.Name} ({key})");
+            }
+        }
+        if (sites == 0) throw new Exception("no new WWW(...) sites found");
     }
 
     static void Patch_CredentialsManager_Ctor()

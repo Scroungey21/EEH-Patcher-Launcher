@@ -4,7 +4,7 @@ Source assembly SHA-256 `B1FE16AB7CD4E50645F21EAC5E01959625D7B4AE07B2433C250B366
 Generated from the patcher's own report (`IlPatcher ... --report`) and `data/patch_classes.json`.
 'applied' is a static check (the patch changed IL). Whether the gameplay it targets works is tracked per feature in INVENTORY.md / BENCHMARK.md.
 
-Classes: offline_adaptation 63, restoration 8, qol 5, gameplay_modification 4, diagnostic 1
+Classes: offline_adaptation 64, restoration 8, qol 5, gameplay_modification 4, diagnostic 1
 
 | Patch | Class | Static | Toggle | Methods changed | Why |
 |---|---|---|---|---|---|
@@ -50,6 +50,7 @@ Classes: offline_adaptation 63, restoration 8, qol 5, gameplay_modification 4, d
 | Patch_InvDatabase_Instance_SyncPrices | offline_adaptation | applied | core | `InvDatabase::get_Instance` | merchant price race without server sync |
 | Patch_InvGameItem_CompareTo_SafeSort | restoration | applied | core | `InvGameItem::CompareTo` | item sort NRE when Hero.instance null |
 | Patch_CustomNetwork_InstallLocalServer | offline_adaptation | applied | core | `CustomNetwork::.cctor` | install in-process local server (EEHOffline.dll) |
+| Patch_WWW_OfflineGuard | offline_adaptation | applied | core | `CustomHttpRequest/<HttpRequest>c__Iterator67::MoveNext, DownloadTexture/<Start>c__Iterator4B::MoveNext, ImageCache/<LoadTexture>c__Iterator9E::MoveNext, WebTexture/<RequestProfilePicture>c__Iterator9A::MoveNext (+4)` | all 8 new WWW(...) sites go through EEHOffline.NetGuard: http/https blocked (publisher CDN files are 404), local schemes pass through; ISS-014 |
 | Patch_AlertManager_SuppressLoadingAlert | offline_adaptation | applied | core | `AlertManager::ShowLoadingAlert, AlertManager::ShowLoadingAlert` | global 'Connecting' popup suppression |
 | Patch_HeroData_ChangeParty_Persist | offline_adaptation | applied | core | `HeroData::ChangeParty` | party/leader persisted locally |
 | Patch_Inventory_PersistOnChange | offline_adaptation | applied | core | `Inventory::UnequipItem, AccountState::AddGeneratedItems, Inventory::EquipItem, Inventory::RemoveItem` | inventory persisted locally on change |

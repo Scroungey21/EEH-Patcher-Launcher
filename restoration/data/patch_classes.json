@@ -14,6 +14,7 @@
   "Patch_Connection_HaveInternetConnection": {"class": "offline_adaptation", "why": "internet check irrelevant offline"},
   "Patch_Connection_ShowReconnectAlert": {"class": "offline_adaptation", "why": "intended to suppress reconnect alert; target method does not exist on Connection (no-op, see ISS-003)"},
   "Patch_ChooseHeroMenu_Start": {"class": "offline_adaptation", "why": "server-side hero creation replaced; auto onboarding", "review": true},
+  "Patch_WWW_OfflineGuard": {"class": "offline_adaptation", "why": "all 8 new WWW(...) sites go through EEHOffline.NetGuard: http/https blocked (publisher CDN files are 404), local schemes pass through; ISS-014"},
   "Patch_EnterNameSection_OnCreateClick": {"class": "offline_adaptation", "why": "name registration RPC skipped"},
   "Patch_PhotonNetwork_ConnectUsingSettings": {"class": "offline_adaptation", "why": "force Photon offline mode"},
   "Patch_AccountState_RollbackExp": {"class": "restoration", "why": "KeyNotFoundException on missing hero data"},
