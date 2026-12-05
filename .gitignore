@@ -1,0 +1,51 @@
+# Whitelist: this folder is also a live game install. Track only our sources, docs and scripts.
+# Never commit game files, extracted assets, build outputs, saves, or secrets.
+/*
+!/.gitignore
+!/restoration/
+!/patcher/
+!/OfflineHelper/
+!/ILDumper/
+!/DbTest/
+!/_DepthFix/
+!/_EEH_Patch/
+!/_TextureUpscale/
+!/dist/
+!/*.md
+!/*.bat
+!/*.ps1
+!/*.py
+!/*.cs
+!/*.csproj
+!/skip_tutorial.flag
+!/ReShade.ini
+!/ReShadePreset.ini
+
+# secrets (plaintext API keys found here - never commit)
+re-agent.yaml
+**/re-agent.yaml
+
+# build outputs / caches
+**/bin/
+**/obj/
+**/node_modules/
+**/__pycache__/
+patcher/inspect8/
+
+# large / generated / user data
+restoration/backups/
+restoration/runs/**/*.png
+restoration/staging/
+_TextureUpscale/original_assets/
+_TextureUpscale/upscaled_assets/
+_TextureUpscale/original_png/
+_TextureUpscale/upscaled_png/
+_TextureUpscale/logs/
+_TextureUpscale/tools/
+_DepthFix/shots/
+_EEH_Patch/Managed/
+dist/patcher/
+*.zip
+*.dll
+*.exe
+*.db
