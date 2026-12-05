@@ -13,10 +13,10 @@ Regenerate with `python restoration/tools/inventory.py`. Status comes only from 
 | patch | 81 | 0 | 80 | 1 | 0 | 0 | 0 | 0 |
 | raid | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | real_money_purchase | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| scene | 50 | 49 | 1 | 0 | 0 | 0 | 0 | 0 |
+| scene | 50 | 47 | 3 | 0 | 0 | 0 | 0 | 0 |
 | server_op | 75 | 75 | 0 | 0 | 0 | 0 | 0 | 0 |
 | shop_item | 70 | 70 | 0 | 0 | 0 | 0 | 0 | 0 |
-| system | 45 | 38 | 6 | 1 | 0 | 0 | 0 | 0 |
+| system | 46 | 38 | 6 | 2 | 0 | 0 | 0 | 0 |
 
 ## Items
 
@@ -31,8 +31,8 @@ Regenerate with `python restoration/tools/inventory.py`. Status comes only from 
 | `scene:BrokenCastle` | content | untested |  |
 | `scene:SyncArena` | content | untested |  |
 | `scene:LevelInfiniteTower` | content | untested |  |
-| `scene:MapScene` | core | untested |  |
-| `scene:LevelForest1` | content | untested |  |
+| `scene:MapScene` | core | working |  |
+| `scene:LevelForest1` | content | working |  |
 | `scene:BossArena` | content | untested |  |
 | `scene:FightingArena` | content | untested |  |
 | `scene:LevelSurvival2` | content | untested |  |
@@ -390,6 +390,7 @@ Regenerate with `python restoration/tools/inventory.py`. Status comes only from 
 | `system:boot.returning` | core | working |  |
 | `system:local_server.install` | offline | working |  |
 | `system:photon.offline_mode` | offline | broken |  |
+| `system:quit.clean` | core | broken |  |
 | `system:hero.creation` | core | untested |  |
 | `system:hero.switch_leader` | core | untested |  |
 | `system:hero.exp_levelup` | core | untested |  |

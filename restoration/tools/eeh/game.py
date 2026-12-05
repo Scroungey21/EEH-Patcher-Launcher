@@ -82,10 +82,23 @@ def screenshot(pid, dest: Path):
     return dest
 
 
-def run(run_dir: Path, seconds=60, width=1280, height=720, shots=(), extra_args=()):
+RESHADE = paths.GAME / "d3d9.dll"                       # optional enhancement, not a game file
+RESHADE_OFF = paths.GAME / "d3d9.dll.eeh-disabled"
+
+
+def set_reshade(enabled: bool):
+    """Reversible: rename ReShade's proxy DLL out of the way (or back)."""
+    if enabled and RESHADE_OFF.exists() and not RESHADE.exists():
+        RESHADE_OFF.rename(RESHADE)
+    elif not enabled and RESHADE.exists():
+        RESHADE.rename(RESHADE_OFF)
+
+
+def run(run_dir: Path, seconds=60, width=1280, height=720, shots=(), extra_args=(), done_file: Path = None):
     """Run epic.exe windowed for `seconds`. Returns a dict of what happened.
 
     shots: seconds-from-start at which to grab a window screenshot.
+    done_file: stop as soon as this file appears (then give the game 15 s to quit gracefully).
     """
     if running_instances():
         raise RuntimeError("epic.exe is already running - close it before automated tests")
@@ -94,13 +107,22 @@ def run(run_dir: Path, seconds=60, width=1280, height=720, shots=(), extra_args=
             "-screen-height", str(height), *extra_args]
     t0 = time.time()
     proc = subprocess.Popen(args, cwd=str(paths.GAME))
-    exit_code, taken, dialog, remote = None, [], False, set()
+    exit_code, taken, dialog, remote, quit_seconds = None, [], False, set(), None
     steam_running = any((p.info["name"] or "").lower() == "steam.exe" for p in psutil.process_iter(["name"]))
     pending = sorted(shots)
     try:
         while time.time() - t0 < seconds:
             if proc.poll() is not None:
                 exit_code = proc.returncode
+                break
+            if done_file is not None and done_file.exists():
+                tq = time.time()
+                try:
+                    proc.wait(40)            # scenario ended with 'quit': let OnApplicationQuit save
+                    quit_seconds = round(time.time() - tq, 1)
+                except subprocess.TimeoutExpired:
+                    pass
+                exit_code = proc.poll()
                 break
             if not dialog and time.time() - t0 < 30:
                 dialog = dismiss_config_dialog(proc.pid)
@@ -127,4 +149,5 @@ def run(run_dir: Path, seconds=60, width=1280, height=720, shots=(), extra_args=
         shutil.copy2(paths.OUTPUT_LOG, run_dir / "output_log.txt")
     return {"elapsed_s": elapsed, "exited_early": exit_code is not None, "config_dialog_dismissed": dialog,
             "exit_code": exit_code, "screenshots": taken,
-            "steam_running": steam_running, "remote_connections": sorted(remote)}
+            "steam_running": steam_running, "remote_connections": sorted(remote),
+            "exited_by_itself_after_done_s": quit_seconds}

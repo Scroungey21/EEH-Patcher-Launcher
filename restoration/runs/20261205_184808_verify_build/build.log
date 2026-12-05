@@ -1,0 +1,53 @@
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(259,79): warning CS8625: Cannot convert null literal to non-nullable reference type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(372,40): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(513,40): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(809,35): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(809,54): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(832,27): warning CS8602: Dereference of a possibly null reference. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(1036,44): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(1094,38): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(1243,37): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(1477,37): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(1491,14): warning CS8602: Dereference of a possibly null reference. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(1556,16): warning CS8603: Possible null reference return. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(2089,33): warning CS8604: Possible null reference argument for parameter 'm' in 'void Program.AppendCallBeforeLastRet(MethodDefinition m, MethodReference call)'. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(2091,33): warning CS8604: Possible null reference argument for parameter 'm' in 'void Program.AppendCallBeforeLastRet(MethodDefinition m, MethodReference call)'. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(2092,33): warning CS8604: Possible null reference argument for parameter 'm' in 'void Program.AppendCallBeforeLastRet(MethodDefinition m, MethodReference call)'. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(2093,33): warning CS8604: Possible null reference argument for parameter 'm' in 'void Program.AppendCallBeforeLastRet(MethodDefinition m, MethodReference call)'. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(17,29): warning CS8618: Non-nullable field 'module' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(2812,28): warning CS8618: Non-nullable field '_traceRef' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(2813,28): warning CS8618: Non-nullable field '_traceStackRef' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+
+Build succeeded.
+
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(259,79): warning CS8625: Cannot convert null literal to non-nullable reference type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(372,40): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(513,40): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(809,35): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(809,54): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(832,27): warning CS8602: Dereference of a possibly null reference. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(1036,44): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(1094,38): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(1243,37): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(1477,37): warning CS8600: Converting null literal or possible null value to non-nullable type. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(1491,14): warning CS8602: Dereference of a possibly null reference. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(1556,16): warning CS8603: Possible null reference return. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(2089,33): warning CS8604: Possible null reference argument for parameter 'm' in 'void Program.AppendCallBeforeLastRet(MethodDefinition m, MethodReference call)'. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(2091,33): warning CS8604: Possible null reference argument for parameter 'm' in 'void Program.AppendCallBeforeLastRet(MethodDefinition m, MethodReference call)'. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(2092,33): warning CS8604: Possible null reference argument for parameter 'm' in 'void Program.AppendCallBeforeLastRet(MethodDefinition m, MethodReference call)'. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(2093,33): warning CS8604: Possible null reference argument for parameter 'm' in 'void Program.AppendCallBeforeLastRet(MethodDefinition m, MethodReference call)'. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(17,29): warning CS8618: Non-nullable field 'module' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(2812,28): warning CS8618: Non-nullable field '_traceRef' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\Program.cs(2813,28): warning CS8618: Non-nullable field '_traceStackRef' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable. [H:\Projects\Elements Epic Heroes - Steam Copy\patcher\IlPatcher\IlPatcher.csproj]
+    19 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.71
+
+----
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.18

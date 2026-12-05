@@ -1,0 +1,66 @@
+[patch] Connection.HaveInternetConnection -> result(true), skip ping + Connecting popup
+[patch] ChooseHeroMenu.Start -> skip UI, auto-setup player + restore offline data
+[patch] BaseGameManager.Awake -> restore 4 offline hero Exp values after SetLeader + SanityClampPartyExp + EnsureAccountIdentity
+[patch] LevelProgress.MakeSerializedRequest -> direct Funds/XP credit
+[patch] ChooseHeroMenu.OnHeroSelectionConfirm -> local SetLeader, skip ChangeHeroOp
+[patch] Connection.FinisConnection -> InvDatabase.GetItemInfoWithStorage() (populate offline prices)
+[patch] SceneLoader mute-on-load -> neutralized 1 persisting MuteSound(true) call(s)
+[patch] Inventory.BuyItem -> drop ShowLoadingAlert (FULL server exchange: BuyItemOp round-trip via local server -> Handlers.BuyItem)
+[patch] WingsSlot.Confirm -> EEHOffline.BuyOffline(gameItem.baseItemID, null)
+[patch] HeroData.CreateNewHero -> AccountName = type.Name()
+[patch] ShopSlot.Confirm scroll branch -> EEHOffline.GrantTutorialScroll() (before GetAnyItemByBaseId)
+[patch] HomeTutorialScript.BoughtScroll -> EEHOffline.GrantTutorialScroll()
+[patch] HomeTeleportArrive.PlayScript -> EEHOffline.SkipTutorialIfRequested()
+[patch] AccountState.AddExp -> GetPartyExp(amount) instead of GetPartyExp(exp) [fixes party-hero over-leveling]
+[patch] UIInventory.OpenInventory tail -> EEHOffline.OpenInventoryTail (safe doll creation + fallback stats, fixes Attributes=placeholder)
+[patch] UIInventory.OpenInventory head -> EEHOffline.EnsureAccountIdentity() (inventory NRE insurance)
+[patch] Connection.ConnectToRoom -> skip Photon connect, invoke onConnect() immediately [fixes stuck 'Connecting to server' popup]
+[patch] InvDatabase.get_Instance -> GetItemInfoWithStorage() + LogInvDatabaseSync() on first access (fixes stale/zero merchant prices race)
+[patch] InvGameItem.CompareTo -> null-safe SafeSortHeroType() (fixes inventory sort NRE cascade: OpenInventory/Filter crash offline)
+[patch] CustomNetwork..cctor tail -> EEHOffline.LocalServer.Install()
+
+Writing to H:\Projects\Elements Epic Heroes - Steam Copy\restoration\staging\Assembly-CSharp.dll ...
+[patch] AlertManager.ShowLoadingAlert -> no-op x2 (kills stuck 'Connecting to server' popup everywhere; offline responses are synchronous)
+[patch] HeroData.ChangeParty -> persist party/leader after swap
+[patch] inventory persist hooks -> AddGeneratedItems/EquipItem/UnequipItem/RemoveItem
+[patch] UIProfile.ShowChangeHero -> set viewed hero as leader directly (offline)
+[patch] FinishLevelHelper.GetPartyExp -> companion rate 0.3 -> 0.6 (ok)
+[patch] HeroData.AddDefaultItem -> null-guard (premium heroes lack default gear)
+[patch] EnumExtensions.IsAvailable -> allow all owned heroes
+[patch] ResourcesShopItem.ButtonClicked -> local gold<->gem swap (no IAP)
+[patch] NetworkGameManager.InstantiateHero -> local Instantiate (fixes sky-island/Castle offline crash)
+[patch] BaseGameManager.PrefabPath -> premium heroes map to base prefab (render + play)
+[patch] EnumExtensions.IconSpriteName/SpriteName -> premium heroes borrow base icon/sprite
+[patch] Inventory.AddItem -> persist inventory x1
+[patch] *GameManager.OnApplicationPause -> persist inventory x2 (quit/background safety)
+[patch] UIQuestDetails.OnCompleteQuest -> grant client-computed reward for server quests
+[patch] TutorialScroll.IsTutorialPassed(Castle) -> true (skip crashing sky-island intro cutscene)
+[patch] DoubleClickRecognission.RegisterClick -> false (left-click never rolls; right-click still rolls)
+[patch] FollowFinger.Update -> 8x map drag speed
+[patch] RaidTeleportManager: solo raid entry (IsAllReady=PlayersCount>0; IsPlayerAtSpot always creates room)
+[patch] BaseGameManager.LeaveLevel -> Castle exit loads MapScene directly (offline)
+[patch] Connection.LeaveRoom -> clear offline room + invoke callback immediately (skyrock portal + raid enter/exit)
+[patch] Connection.LeaveAndCreateNewRoom -> JoinOrCreateRoom() offline (raid scene load)
+[patch] DarkTowerRaidGameManager.CanBeStart -> true (solo raid ~10s intro then spawn)
+[patch] BossRaidGameManager.CanBeStart -> true (solo raid ~10s intro then spawn)
+[patch] NazgulArenaGameManager.OnFightAreaEntered -> start intro solo (no player-count gate)
+[patch] ResourcesShopItem.SetProduct -> price label shows exchange cost (coins/gems needed)
+[patch] ResourcesShopItem.SetProductInfo -> description shows coin/gem amount
+[patch] LevelProgress.UseRevive -> deduct+persist real revive crystal
+[patch] LevelProgress.GetLocalCrystal -> real persisted crystal
+[patch] FinishLevelHelper.GetFullExp -> x3 repeated-mission exp
+[patch] RaidTeleportManager.RequestAddNewPlayer -> force offlineMode (solo raid)
+[patch] DarkTowerRaidGameManager.PerformIntro -> intro wait 5s->2.5s (2 waits)
+[patch] BossRaidGameManager.PerformIntro -> intro wait 5s->2.5s (3 waits)
+[patch] PremiumPackage.OnBuy -> paid set bought with gems
+[patch] PremiumPackage.SetPackage -> price label shows gem cost
+[patch] AccountState.AddExp -> dead party members still receive mission exp
+[patch] DarkTowerRaidGameManager.Init -> EnsureRaidOfflineRoom (solo raid spawner)
+[patch] BossRaidGameManager.Init -> EnsureRaidOfflineRoom (solo raid spawner)
+[patch] NazgulArenaGameManager.Init -> EnsureRaidOfflineRoom (solo raid spawner)
+[trace] StartConnectToRoom -> 3 override(s) instrumented
+[trace] StartConnectIfCan -> 2 override(s) instrumented
+[patch] trace logging injected (alert/connection/scene/finish-level)
+[validate] all branch/switch/handler targets present, no short-branch overflow.
+Done.
+[report] 80 applied, 1 no-op, 0 failed

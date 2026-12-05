@@ -1,8 +1,8 @@
 # Restoration benchmark (generated)
 
-Run `python restoration/tools/benchmark.py`. Last computed 2026-12-05T18:28:38.
+Run `python restoration/tools/benchmark.py`. Last computed 2026-12-05T18:59:20.
 
-**Overall weighted score: 5.73 / 100** - weighted test coverage 5.86% - known failures 1
+**Overall weighted score: 6.74 / 100** - weighted test coverage 7.69% - known failures 2
 
 Scores count only items whose latest automated test passed. Untested = 0.
 
@@ -10,9 +10,9 @@ Patch integrity (static, not scored): 80/81 patches apply and change IL. Applyin
 
 | Category | Weight | Score | Coverage | Pass | Fail | Untested | Required/Total |
 |---|---|---|---|---|---|---|---|
-| Core gameplay and stability | 20% | 13.0 | 13.0% | 3 | 0 | 20 | 23/23 |
+| Core gameplay and stability | 20% | 16.7 | 20.8% | 4 | 1 | 19 | 24/24 |
 | Quests, progression and story completeness | 20% | 0.0 | 0.0% | 0 | 0 | 70 | 70/70 |
-| Dungeons, encounters and gameplay content | 15% | 0.0 | 0.0% | 0 | 0 | 56 | 56/56 |
+| Dungeons, encounters and gameplay content | 15% | 1.8 | 1.8% | 1 | 0 | 55 | 56/56 |
 | Economy, purchases, collectibles and unlocks | 15% | 0.0 | 0.0% | 0 | 0 | 84 | 84/84 |
 | Offline functionality and dependency removal | 10% | 1.3 | 2.6% | 1 | 1 | 76 | 78/78 |
 | Save/load integrity and persistence | 10% | 0.0 | 0.0% | 0 | 0 | 5 | 5/5 |
@@ -31,3 +31,4 @@ None.
 | 2026-12-05T18:14:17 | 7.8 | 7.87% | 1 |
 | 2026-12-05T18:27:21 | 5.73 | 5.86% | 1 |
 | 2026-12-05T18:28:38 | 5.73 | 5.86% | 1 |
+| 2026-12-05T18:59:20 | 6.74 | 7.69% | 2 |

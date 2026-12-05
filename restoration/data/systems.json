@@ -6,6 +6,7 @@
     {"id": "system:boot.returning", "category": "core", "name": "Returning profile boots to home village"},
     {"id": "system:local_server.install", "category": "offline", "name": "In-process local server captures all backend requests"},
     {"id": "system:photon.offline_mode", "category": "offline", "name": "Photon forced into offline mode (no network)"},
+    {"id": "system:quit.clean", "category": "core", "name": "Quit exits promptly with no exceptions"},
     {"id": "system:hero.creation", "category": "core", "name": "Hero/party creation and naming"},
     {"id": "system:hero.switch_leader", "category": "core", "name": "Change party leader"},
     {"id": "system:hero.exp_levelup", "category": "core", "name": "Experience gain and level-up (leader + party)"},

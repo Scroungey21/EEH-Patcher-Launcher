@@ -37,6 +37,7 @@ namespace EEHOffline
             if (_installed) return;
             _installed = true;
             LogBackup.Ensure();   // rolling per-session log backup (independent of the choke-point swap)
+            TestDriver.EnsureIfRequested();   // automated QA only: inert unless eeh_test/scenario.txt exists
             try
             {
                 OpenStore();

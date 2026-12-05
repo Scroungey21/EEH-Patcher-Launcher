@@ -69,6 +69,10 @@ def recover():
             p.kill()
             p.wait(15)
     import_save(before)
+    shutil.rmtree(paths.GAME / "eeh_test", ignore_errors=True)   # never leave a scenario armed
+    off = paths.GAME / "d3d9.dll.eeh-disabled"                    # ReShade set aside by a test run
+    if off.exists() and not (paths.GAME / "d3d9.dll").exists():
+        off.rename(paths.GAME / "d3d9.dll")
     SENTINEL.unlink()
     print(f"[saveguard] recovered user save from interrupted run: {before}")
     return True

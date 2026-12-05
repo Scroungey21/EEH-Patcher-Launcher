@@ -1,0 +1,13 @@
+{
+  "patcher_build": true,
+  "helper_build": true,
+  "patcher_ran": true,
+  "il_valid": true,
+  "patched_matches_live": false,
+  "helper_matches_live": true,
+  "patches": {
+    "applied": 80,
+    "no-op": 1,
+    "failed": 0
+  }
+}

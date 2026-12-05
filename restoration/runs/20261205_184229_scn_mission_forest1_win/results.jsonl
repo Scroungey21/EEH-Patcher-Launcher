@@ -1,0 +1,18 @@
+{"n":1,"cmd":"wait_scene HomeScene 120","ok":true,"detail":"scene HomeScene","seconds":1.92}
+{"n":2,"cmd":"state home_before","ok":true,"detail":"","seconds":0.00,"label":"home_before","state":{"scene":"HomeScene","gold":1644,"crystal":6,"teeth":0,"finished_level":10,"common_items":4,"heroes":[{"id":0,"type":"AxeMan","exp":66245,"level":12,"items":6},{"id":1,"type":"SwordsMan","exp":113024,"level":14,"items":8},{"id":2,"type":"Archer","exp":62797,"level":12,"items":6},{"id":3,"type":"Mage","exp":62797,"level":12,"items":6},{"id":4,"type":"Pandaren","exp":0,"level":1,"items":4},{"id":5,"type":"Duelist","exp":0,"level":1,"items":4},{"id":6,"type":"Engineer","exp":0,"level":1,"items":4}]}}
+{"n":3,"cmd":"load MapScene","ok":true,"detail":"SceneLoader.LoadScene(MapScene)","seconds":0.03}
+{"n":4,"cmd":"wait_scene MapScene 90","ok":true,"detail":"scene MapScene","seconds":3.17}
+{"n":5,"cmd":"screenshot map","ok":true,"detail":"","seconds":0.00}
+{"n":6,"cmd":"map_start LevelForest1","ok":true,"detail":"flagType=Feet","seconds":0.01}
+{"n":7,"cmd":"wait_scene LevelForest1 120","ok":true,"detail":"scene LevelForest1","seconds":2.88}
+{"n":8,"cmd":"wait 5","ok":true,"detail":"","seconds":5.00}
+{"n":9,"cmd":"state in_mission","ok":true,"detail":"","seconds":0.00,"label":"in_mission","state":{"scene":"LevelForest1","gold":1644,"crystal":6,"teeth":0,"finished_level":10,"common_items":4,"heroes":[{"id":0,"type":"AxeMan","exp":66245,"level":12,"items":6},{"id":1,"type":"SwordsMan","exp":113024,"level":14,"items":8},{"id":2,"type":"Archer","exp":62797,"level":12,"items":6},{"id":3,"type":"Mage","exp":62797,"level":12,"items":6},{"id":4,"type":"Pandaren","exp":0,"level":1,"items":4},{"id":5,"type":"Duelist","exp":0,"level":1,"items":4},{"id":6,"type":"Engineer","exp":0,"level":1,"items":4}]}}
+{"n":10,"cmd":"screenshot mission","ok":true,"detail":"","seconds":0.00}
+{"n":11,"cmd":"victory","ok":true,"detail":"Forest1GameManager.ShowVictory()","seconds":0.06}
+{"n":12,"cmd":"wait 4","ok":true,"detail":"","seconds":3.93}
+{"n":13,"cmd":"screenshot result","ok":true,"detail":"","seconds":0.00}
+{"n":14,"cmd":"invoke UIFightResult FinishLevel","ok":true,"detail":"UIFightResult.FinishLevel()","seconds":0.01}
+{"n":15,"cmd":"wait_scene HomeScene 120","ok":true,"detail":"scene HomeScene","seconds":3.22}
+{"n":16,"cmd":"wait 3","ok":true,"detail":"","seconds":3.00}
+{"n":17,"cmd":"state home_after","ok":true,"detail":"","seconds":0.00,"label":"home_after","state":{"scene":"HomeScene","gold":1644,"crystal":6,"teeth":0,"finished_level":10,"common_items":4,"heroes":[{"id":0,"type":"AxeMan","exp":66245,"level":12,"items":6},{"id":1,"type":"SwordsMan","exp":113024,"level":14,"items":8},{"id":2,"type":"Archer","exp":62797,"level":12,"items":6},{"id":3,"type":"Mage","exp":62797,"level":12,"items":6},{"id":4,"type":"Pandaren","exp":0,"level":1,"items":4},{"id":5,"type":"Duelist","exp":0,"level":1,"items":4},{"id":6,"type":"Engineer","exp":0,"level":1,"items":4}]}}
+{"n":18,"cmd":"quit","ok":true,"detail":"","seconds":0.00}

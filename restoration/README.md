@@ -23,6 +23,10 @@ python benchmark.py                    # regenerate inventory, benchmark, patch 
 | `tools/eeh/ledger.py` | Append-only test results (`data/results.jsonl`). Status and scores are derived **only** from here |
 | `tools/verify_build.py` | Regression: reproducible build, every patch applies, IL validation |
 | `tools/smoke.py` | Boot tests (clean / returning profile) |
+| `tools/scenario.py` | Gameplay scenarios run by the in-process `TestDriver` (`OfflineHelper/TestDriver.cs`). It is inert unless `eeh_test/scenario.txt` exists, and the harness always removes that file |
+| `scenarios/*.txt` | Scenario scripts: header (`test`, `covers`, `profile`, `expect`) plus driver commands |
+| `tools/deploy.py` | Copies the staged build into `epic_Data/Managed` after backing up the live DLLs (`--rollback <backup>` undoes it) |
+| `fixtures/` | Named save profiles for reproducible tests, e.g. `returning_l14` (not in git) |
 | `tools/inventory.py` | Master inventory, generated from game data and decompiled enums |
 | `tools/benchmark.py` | Weighted category scores plus history |
 | `tools/manifest.py` | Patch manifest and issue list (generated) |

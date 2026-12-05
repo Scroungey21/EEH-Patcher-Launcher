@@ -15,7 +15,9 @@
 | ISS-007 | low | open | preservation | mainData modified in place by _DepthFix/qualitypatch.py |
 | ISS-009 | low | open | ux | Unity 'Configuration' dialog blocks first launch |
 | ISS-010 | low | open | patch | Diagnostic trace logging ships in the release assembly |
+| ISS-016 | low | open | restoration | Hero.OnDestroy NullReferenceException during application shutdown (original game bug) |
 | ISS-008 | medium | resolved | build | Patcher hardcoded D:\Downloads paths; project moved to H:\ |
+| ISS-015 | medium | resolved | enhancement | Game hangs on quit when ReShade is installed |
 
 ## ISS-001 — Plaintext API key in re-agent.yaml (root and eeh-unity/)
 
@@ -95,8 +97,20 @@
 - Evidence: InjectTraceLogging instruments SceneLoader/AlertManager/Connection/FinishLevel methods. Every call writes a [trace] line to output_log.
 - Plan: Keep it, because the smoke tests use [trace] markers. Gate the output behind a logging-level setting in the launcher, and make sure tests still turn it on.
 
+## ISS-016 — Hero.OnDestroy NullReferenceException during application shutdown (original game bug)
+
+- Severity: low · State: open · Area: restoration
+- Evidence: Seen at quit in scenario runs 20261205_184229 and 20261205_185331. Hero.OnDestroy dereferences unit.transform.FindChild("OnlyLight") after teardown has already destroyed it. It did not fire during the Home->Map->Forest1->Home transitions in the same runs. The code is unchanged from the original assembly.
+- Plan: Low impact (at quit the rest of OnDestroy's cleanup no longer matters). If a test ever catches it during a scene transition, add a restoration patch that null-guards unit/OnlyLight so the observer cleanup still runs. Tracked by system:quit.clean.
+
 ## ISS-008 — Patcher hardcoded D:\Downloads paths; project moved to H:\
 
 - Severity: medium · State: resolved · Area: build
 - Evidence: patcher/IlPatcher/Program.cs lines 10-11 (before commit d2767ac).
 - Resolution: The patcher now takes the source and output paths as arguments, refuses to overwrite the original, and writes a per-patch report. verify_build.py proves the output is byte-identical to the live DLL.
+
+## ISS-015 — Game hangs on quit when ReShade is installed
+
+- Severity: medium · State: resolved · Area: enhancement
+- Evidence: With d3d9.dll (ReShade 6.7.3) present, the process did not exit within 40 s of Application.Quit (runs 20261205_184229 and _184839). With ReShade set aside it exited in 0.5 s (run 20261205_185331). A no-op patch on SteamManager.Update/OnDestroy was tried first and did NOT help, so it was reverted.
+- Resolution: Diagnosed: the cause is the ReShade enhancement, not the game or the patch. Baseline tests run with ReShade off (scenario.py --reshade off, which restores it afterwards). The launcher must expose ReShade as an optional toggle and warn about the quit hang (see ISS-006).

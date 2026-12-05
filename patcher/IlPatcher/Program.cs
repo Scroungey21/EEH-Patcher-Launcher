@@ -407,6 +407,22 @@ class Program
         processor.Append(Instruction.Create(OpCodes.Ret));
     }
 
+    // NOT APPLIED (kept for reference): tried for ISS-015 (quit hang); the hang persisted, so it is
+    // not the cause. SteamManager still calls SteamAPI.RunCallbacks()/Shutdown() on a never-
+    // initialized API; harmless in testing so far. Re-evaluate only with evidence.
+    static void Patch_SteamManager_NoApiPumpOrShutdown()
+    {
+        var t = GetType("SteamManager");
+        foreach (var name in new[] { "Update", "OnDestroy" })
+        {
+            var m = GetMethod(t, name);
+            m.Body.Instructions.Clear();
+            m.Body.Variables.Clear();
+            m.Body.ExceptionHandlers.Clear();
+            m.Body.GetILProcessor().Append(Instruction.Create(OpCodes.Ret));
+        }
+    }
+
     static void Patch_CredentialsManager_Ctor()
     {
         var cm = GetType("CredentialsManager");
