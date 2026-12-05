@@ -84,10 +84,10 @@ button { cursor: pointer; }
   radial-gradient(120% 95% at 0% 100%, rgba(10, 8, 6, 0.88) 0, rgba(10, 8, 6, 0.55) 34%, transparent 64%); }
 
 /* ---------- top bar: nav rail (left), platform and window controls (right) ---------- */
-.topbar { position: absolute; z-index: 10; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s4) var(--edge) 0 calc(var(--edge) - 8px); }
+.topbar { position: absolute; z-index: 10; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s4) var(--edge) 0; }
 .rail-wrap { position: relative; }
 .rail { position: relative; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; }
-.rail button { position: relative; z-index: 1; width: var(--rail-button); height: var(--rail-button); flex: none; display: grid; place-items: center; border: 0; border-radius: 50%;
+.rail button { position: relative; z-index: 1; width: var(--rail-button); height: var(--rail-button); flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
   background: transparent; color: var(--glass-text-2); transition: transform var(--t-fast) var(--ease-out); }
 .rail button:hover, .rail button[aria-current="page"] { color: var(--glass-text); }
 .rail button[aria-current="page"] { color: #ffffff; }
@@ -103,7 +103,7 @@ button { cursor: pointer; }
   font-size: 0.6875rem; font-weight: 700; line-height: 1; color: #ffffff; background: linear-gradient(var(--rust-top), var(--rust-bottom)); box-shadow: 0 0 0 1.5px var(--stone); font-variant-numeric: tabular-nums; }
 .name-tag { position: absolute; z-index: 11; top: calc(100% + var(--s2)); left: 0; padding: 5px var(--s3); border-radius: 999px; white-space: nowrap; pointer-events: none;
   font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.005em; opacity: 0; will-change: transform, opacity; }
-.top-right { margin-left: auto; display: flex; align-items: center; gap: var(--s2); }
+.top-right { margin-left: auto; height: calc(var(--rail-button) + 8px); display: flex; align-items: center; gap: var(--s2); }
 .concept-tag { font-size: 0.75rem; padding: 6px var(--s3); border-radius: 999px; }
 .win { display: flex; gap: 2px; padding: 3px; border-radius: 999px; }
 .win button { width: 30px; height: 30px; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--glass-text-2); }
@@ -174,7 +174,7 @@ button { cursor: pointer; }
   display: flex; flex-direction: column; background: var(--panel); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); overflow: hidden;
   opacity: 0; visibility: hidden; transform-origin: 20px -40px; will-change: transform, opacity; }
 .panel::before { content: ""; position: absolute; top: 0; left: var(--s5); right: var(--s5); height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0.7; }
-.panel-head { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--s3); padding: var(--s4) var(--s5) var(--s3); background: var(--panel); }
+.panel-head { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--s3); padding: var(--s4) var(--s5) var(--s3); background: var(--panel); overflow: hidden; scrollbar-gutter: stable; }   /* same gutter as .panel-scroll, so the close button lines up with the content's right edge */
 .panel-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -14px; height: 14px; pointer-events: none; background: linear-gradient(var(--panel), transparent); opacity: 0; transition: opacity var(--t-mid) var(--ease-out); }
 .panel-head[data-scrolled="true"]::after { opacity: 1; }
 .panel-head h2 { margin: 0; font: 700 1.625rem/1.1 var(--font-display); }
@@ -184,7 +184,7 @@ button { cursor: pointer; }
 .has-art .close svg { opacity: 0; }
 .close:active { transform: scale(0.93); }
 .close svg { width: 18px; height: 18px; }
-.panel-scroll { flex: 1; overflow-y: auto; overflow-x: clip; padding: var(--s1) var(--s5) var(--s6); }
+.panel-scroll { flex: 1; overflow-y: auto; overflow-x: clip; scrollbar-gutter: stable; padding: var(--s1) var(--s5) var(--s6); }
 
 /* ---------- primitives ---------- */
 .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); height: 32px; padding: 0 var(--s4); border-radius: 10px;
@@ -199,7 +199,7 @@ button { cursor: pointer; }
 .btn-danger { color: var(--bad); }
 .btn-large { height: 44px; padding: 0 var(--s5); border-radius: var(--r-md); font-size: 0.9375rem; }
 .btn-link { height: auto; padding: 0; border: 0; background: transparent; color: var(--link); }
-.row-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }   /* centres a 22px badge against 32px buttons */
 .row-actions.end { justify-content: flex-end; }
 .after-gap { margin-top: var(--s3); }
 
@@ -252,6 +252,8 @@ select.field { padding-right: var(--s2); }
 .progress { height: 6px; border-radius: 999px; background: var(--fill-strong); overflow: hidden; }
 .progress > span { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--teal-bottom), var(--teal-top)); transform-origin: left; transform: scaleX(0); }
 .status-line { min-height: 20px; margin-top: var(--s2); font-size: 0.8125rem; color: var(--text-3); }
+.android .status-line:empty, .item:has(> .item-main > .status-line:only-child:empty) { display: none; }   /* no blank row or gap before a job has said anything */
+.note:not([hidden]) + .section-head.first { margin-top: var(--s5); }
 .android { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); }
 .android .status-line { color: var(--on-art-2); }
 
@@ -304,7 +306,7 @@ select.field { padding-right: var(--s2); }
   .seg.on-glass button { padding: 0 var(--s3); }
   .bar-row { grid-template-columns: minmax(0, 1fr) 48px; } .bar-row .progress, .bar-row .w { display: none; }
 }
-@media (max-width: 640px) { .play { width: 224px; height: 67px; font-size: 1.625rem; } .win { display: none; } .panel-scroll { padding: var(--s1) var(--s4) var(--s5); } }
+@media (max-width: 640px) { .play { width: 224px; height: 67px; font-size: 1.625rem; } .win { display: none; } .panel-scroll { padding: var(--s1) var(--s4) var(--s5); } .panel-head { padding-inline: var(--s4); } }
 @media (prefers-reduced-motion: reduce) {
   .seg-thumb, .switch::before, .switch::after, .scrim, .panel-head::after { transition: opacity 150ms linear; }
   .btn:active, .rail button:active, .chip:active, .play:active, .round:active, .close:active { transform: none; }
@@ -482,7 +484,7 @@ select.field { padding-right: var(--s2); }
           <div class="seg" role="group" aria-label="Mods view" id="modsSeg">
             <button aria-pressed="true" data-view="installed">Installed</button><button aria-pressed="false" data-view="browse">Browse</button>
           </div>
-          <p>Applied at the next Play and kept until switched off. Later mods win; drag to reorder.</p>
+          <p id="modsHint">Applied at the next Play and kept until switched off. Later mods win; drag to reorder.</p>
         </div>
         <div id="modsInstalled">
           <div class="note accent"><svg><use href="#i-puzzle"/></svg><div>These are sample mods that show how the manager behaves. None of them exist yet.</div></div>
@@ -629,6 +631,11 @@ const REPOS = [["Community index (example)", "https://example.org/eeh-mods/index
 const EXTRACTORS = [["Textures", "PNG, original names"], ["Audio", "WAV and OGG"], ["Models", "glTF with materials"], ["Text and localisation", "JSON"]];
 const SDKS = [["Unity 4.6.3f1 editor", "Not installed", "Rebuilds asset bundles"], ["Java and Android SDK", "Not found", "Builds and signs the Android package"], ["apktool", "Not found", "Unpacks the APK"]];
 const HEROES = ["warrior", "knight", "ranger"];       // profile portraits, cropped from the game's MainMenuAtlas
+const TAG_MIN_X = -16;                                // the furthest the name tag may overhang the rail's left edge (stays inside --edge)
+const MODS_HINT = {                                   // the line beside the Mods view switch, per view
+  installed: "Applied at the next Play and kept until switched off. Later mods win; drag to reorder.",
+  browse: "Mods listed by the repository indexes you add",
+};
 const ART_PROBE = "assets/key-art.jpg";               // present only after extract_art.py ran
 
 const SPRING = { response: 0.35, damping: 1 };        // apple-design default: critically damped
@@ -712,7 +719,7 @@ function placeTag(btn, visible) {
   const tag = $("#nameTag");
   if (visible && btn) {
     tag.textContent = btn.getAttribute("aria-label");
-    const x = Math.max(0, btn.offsetLeft + btn.offsetWidth / 2 - tag.offsetWidth / 2);
+    const x = Math.max(TAG_MIN_X, btn.offsetLeft + btn.offsetWidth / 2 - tag.offsetWidth / 2);   // may overhang the rail a little so short items stay centred
     if (ui.tagShown < 0.05) jumpTo(tag, "x", x);   // appearing: start under the icon instead of sliding in from the last one
     springTo(tag, "x", x, SPRING, (v) => { tag.style.transform = `translateX(${v}px) translateY(${(1 - ui.tagShown) * -4}px)`; });
   }
@@ -952,7 +959,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.screen) return show(t.dataset.screen);
   if (t.dataset.go) return show(t.dataset.go);
   if (t.dataset.platform) return setPlatform(t);
-  if (t.dataset.view) { setSeg($("#modsSeg"), t); $("#modsInstalled").hidden = t.dataset.view !== "installed"; $("#modsBrowse").hidden = t.dataset.view !== "browse"; return; }
+  if (t.dataset.view) { setSeg($("#modsSeg"), t); $("#modsInstalled").hidden = t.dataset.view !== "installed"; $("#modsBrowse").hidden = t.dataset.view !== "browse"; $("#modsHint").textContent = MODS_HINT[t.dataset.view]; return; }
   if (t.dataset.mode) { setSeg($("#modeSeg"), t); ui.mode = t.dataset.mode; ui.qol = {}; renderTuning(); return toast(ui.mode === "faithful" ? "Faithful restoration on" : "Custom mode on"); }
   if (t.dataset.log) { setSeg($("#logSeg"), t); ui.log = t.dataset.log; return renderLog(); }
   if (t.dataset.themeChoice) { setSeg($("#themeSeg"), t); return applyTheme(t.dataset.themeChoice); }
@@ -1025,6 +1032,7 @@ loadSnapshot(); probeArt(); initSegs(); applyTheme("dark");
 renderRecent(); renderFiles(); renderSaves(); renderMods(); renderTuning(); renderTools(); renderHealth(); renderLog();
 const firstSelected = $('#nav button[aria-current="page"]');
 jumpTo($("#railIndicator"), "x", firstSelected.offsetLeft); $("#railIndicator").style.transform = `translateX(${firstSelected.offsetLeft}px)`;
+restTag();   // the selected item's name shows from the first frame, not only after the first hover
 </script>
 </body>
 </html>
