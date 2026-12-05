@@ -159,7 +159,12 @@ How it behaves:
 ### 5.4 Mods
 - **Installed:** list in load order, drag to reorder (pointer capture, grab offset kept, neighbours spring aside, release continues at the pointer's velocity), arrow keys on the grip as the keyboard alternative. Each row: name, kind, declared platforms, conflict badge ("Overrides X") and missing-dependency badge, enable switch. Enabled state and order are per profile.
 - **Install from ZIP:** drop zone or file picker. Validate `eeh-mod.json` (§7.2), unpack into the mod store (§7.6), never into the game folder. New mods start disabled.
-- **Apply:** at Play time the enabled mods are applied in order into a staging overlay, then deployed with a backup of every game file they replace; when the game closes nothing is reverted unless the user disables the mod ([DEFAULT]; alternative "apply only for the session" is [ASK]).
+- **Apply: mods stay applied** (decided by the user, 2026-12-05). The enabled mods are applied in load order into a staging overlay, then deployed into the game folder with a backup of every game file they replace. Nothing is reverted when the game closes.
+  - **One record of what is deployed:** `mods/deployed.json` (§7.6) lists every game file the mods currently own, which mod and version owns it, its deployed hash, and where the replaced original is backed up. Check files (§5.2) treats exactly these files, plus the patch's own files, as expected differences.
+  - **Reconcile, never patch over.** Before each Play, the deployed state is compared with the active profile's enabled mods and order. Files whose owner changed are redeployed, files no longer owned are restored from their backups, and new files are deployed. The same reconcile runs from **Apply now** in Mods. A profile switch only marks the state stale; the reconcile happens at the next Play or Apply now.
+  - **Zero mods means the faithful game files** (§6.8). A reconcile with no enabled mods leaves every file the mods touched as it was before them, checked by hash.
+  - **Remove patch** (§5.2) also offers to revert all mods first, in the same confirmation sheet.
+  - **Damaged deployments:** if a deployed file's hash no longer matches `deployed.json` (changed outside the launcher), Mods shows it and the reconcile stops for that file until the user chooses Redeploy or Keep.
 - **Browse:** community repositories (§7.3 index format). Contacted only on Refresh or when the tab opens; Settings has the automatic check off by default. Install from a repository = download the ZIP, verify its SHA-256 from the index, then the ZIP path above. Every download is shown with source and size before it starts.
 
 ### 5.5 Gameplay and graphics
@@ -240,7 +245,7 @@ Repository index (static JSON over https): `{ "name", "mods": [{ "id", "version"
 Read `restoration/data/results.jsonl` (format in `restoration/tools/eeh/ledger.py`); latest row per test wins; tests listed in its `RETIRED` map are ignored.
 
 ### 7.6 Launcher data folder
-`%LOCALAPPDATA%\EEHRestoration\` [DEFAULT]: `profiles/`, `mods/<id>/<version>/`, `backups/saves/<profile>/<timestamp>/` (same layout as SaveGuard: `save_registry.reg`, `persistent/eeh_local.db`, `had_key.txt`), `backups/deleted-profiles/<profile id>/<timestamp>/` (§5.3, never pruned automatically), `backups/game/<timestamp>/`, `session.sentinel`, `launcher.log`.
+`%LOCALAPPDATA%\EEHRestoration\` [DEFAULT]: `profiles/`, `mods/<id>/<version>/`, `mods/deployed.json` (§5.4), `backups/saves/<profile>/<timestamp>/` (same layout as SaveGuard: `save_registry.reg`, `persistent/eeh_local.db`, `had_key.txt`), `backups/deleted-profiles/<profile id>/<timestamp>/` (§5.3, never pruned automatically), `backups/game/<timestamp>/`, `session.sentinel`, `launcher.log`.
 
 ### 7.7 Flag set (ISS-005)
 One patched DLL for everyone; behaviour is switched at runtime, the way `skip_tutorial.flag` already works (the plan recorded in ISS-005). Each `gameplay_modification` and `qol` patch is changed to branch on `EEHOffline.Flags.On("<patch name>")`, defaulting to the original game's behaviour when the flag is absent. The launcher writes the profile's flags to `<game>/eeh_flags.json` before launch: `{ "<patch name>": true|false }`, nothing else. Core offline patches are not switchable. Faithful mode = every gameplay modification false. Unlocking premium heroes needs a decision on how they become obtainable offline [ASK].
@@ -357,7 +362,7 @@ Do not build everything at once. Finish a phase, run the checker and its tests, 
 3. **Saves and profiles.** Backup, restore, reset, profiles including delete and restore of a deleted profile, crash recovery (§5.3, §6.5). *Demo:* reset then restore gives an identical save (the same check as `saveload.py reset`). *Handover (§8):* the save operations pass parity, `saveguard.py` switches to `eeh-core`, and `python restoration/tools/saveload.py all` passes again on the new owner, recorded in the ledger.
 4. **Play loop.** §5.1 end to end, return to the launcher, Force quit. *Demo:* play, quit in game, the launcher comes back with the summary; kill the game, the recovery note appears on next start.
 5. **Runtime flags (required: ISS-005).** `EEHOffline.Flags` plus the patcher changes of §7.7, real switches in §5.5, Faithful mode. *Demo:* a Faithful profile boots with no gameplay modification active, proved by a scenario run (for example replayed-mission exp is x1) recorded in the ledger.
-6. **Mods.** Manifest validation, install, order, conflicts, dependencies, per-profile apply with backup, repositories. *Demo:* two texture mods with a shared file show the override and the later one wins in game.
+6. **Mods.** Manifest validation, install, order, conflicts, dependencies, deploy and reconcile with `deployed.json` and backups, Apply now, repositories. *Demo:* two texture mods with a shared file show the override and the later one wins in game.
 7. **Tools.** Extraction and SDK status. *Demo:* textures extracted to a folder and viewable.
 8. **Health and polish.** Health screen, review passes of §4.2, accessibility sweep (keyboard only, screen reader names, reduced motion, high contrast). *Demo:* the whole app driven by keyboard alone.
 9. **Android (blocked until the APK exists, ISS-012).** Inspect the APK, compare its assemblies with Windows, plan the same patch for the Android build. [ASK] before starting.
@@ -375,8 +380,7 @@ What was built (files), checker result, tests run and their results, what was de
 
 ## 14. Open questions for the user
 
-Resolved (user, 2026-12-05): the §9 stack is a .NET app with Avalonia, the core is the single owner of save and patch logic (§8), and profiles can be deleted in v1 with a final backup (§5.3).
+Resolved (user, 2026-12-05): the §9 stack is a .NET app with Avalonia, the core is the single owner of save and patch logic (§8), profiles can be deleted in v1 with a final backup (§5.3), and mods stay applied until switched off (§5.4).
 
-1. §5.4 apply mods persistently (default) or only for the session?
-2. §7.2 support `il-patch` mods (needs a patcher plug-in API)?
-3. §9 should the launcher itself ever run on an Android device?
+1. §7.2 support `il-patch` mods (needs a patcher plug-in API)?
+2. §9 should the launcher itself ever run on an Android device?
