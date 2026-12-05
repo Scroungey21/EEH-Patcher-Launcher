@@ -16,7 +16,7 @@ Regenerate with `python restoration/tools/inventory.py`. Status comes only from 
 | scene | 50 | 49 | 1 | 0 | 0 | 0 | 0 | 0 |
 | server_op | 75 | 75 | 0 | 0 | 0 | 0 | 0 | 0 |
 | shop_item | 70 | 70 | 0 | 0 | 0 | 0 | 0 | 0 |
-| system | 45 | 37 | 8 | 0 | 0 | 0 | 0 | 0 |
+| system | 45 | 38 | 6 | 1 | 0 | 0 | 0 | 0 |
 
 ## Items
 
@@ -304,92 +304,92 @@ Regenerate with `python restoration/tools/inventory.py`. Status comes only from 
 | `real_money_purchase:GoldPurchase` | economy | untested |  |
 | `real_money_purchase:CrystalsPurchase` | economy | untested |  |
 | `real_money_purchase:PromotionPurchase` | economy | untested |  |
-| `patch:Patch_SteamManager_Initialized` | compat | working | applied |
-| `patch:Patch_SteamManager_Awake` | compat | working | applied |
-| `patch:Patch_CredentialsManager_Ctor` | compat | working | applied |
-| `patch:Patch_CredentialsGuest_IsLoggedIn` | compat | working | applied |
-| `patch:Patch_PhotonSettings_GetPhotonServerSettings` | compat | working | applied |
-| `patch:Patch_SteamUserSession_StartSession` | compat | working | applied |
-| `patch:Patch_Connection_SyncInfoWithServer` | compat | working | applied |
-| `patch:Patch_Connection_SyncUserInfoIfNeed` | compat | working | applied |
-| `patch:Patch_Connection_SyncStorageIfNeed` | compat | working | applied |
-| `patch:Patch_Connection_SyncClientDataIfNeed` | compat | working | applied |
-| `patch:Patch_Connection_ShowReconnect` | compat | working | applied |
-| `patch:Patch_Connection_HaveInternetConnection` | compat | working | applied |
-| `patch:Patch_Connection_ShowReconnectAlert` | compat | broken | no-op |
-| `patch:Patch_ChooseHeroMenu_Start` | compat | working | applied |
-| `patch:Patch_EnterNameSection_OnCreateClick` | compat | working | applied |
-| `patch:Patch_PhotonNetwork_ConnectUsingSettings` | compat | working | applied |
-| `patch:Patch_AccountState_RollbackExp` | compat | working | applied |
-| `patch:Patch_BaseGameManager_Awake` | compat | working | applied |
-| `patch:Patch_BaseGameManager_Awake_RestoreHeroExp` | compat | working | applied |
-| `patch:Patch_BaseGameManager_SendResult` | compat | working | applied |
-| `patch:Patch_LevelProgress_MakeSerializedRequest` | compat | working | applied |
-| `patch:Patch_AccountProgress_SynchronizeWithServer` | compat | working | applied |
-| `patch:Patch_AccountProgress_RecievedFirstSyncFromServer` | compat | working | applied |
-| `patch:Patch_BaseGameManager_FinishLevel_PersistProgress` | compat | working | applied |
-| `patch:Patch_SendResult_PersistFunds` | compat | working | applied |
-| `patch:Patch_HomeGameManager_SendCompleteQuest` | compat | working | applied |
-| `patch:Patch_ChooseHeroMenu_OnHeroSelectionConfirm` | compat | working | applied |
-| `patch:Patch_Connection_FinisConnection_SyncPrices` | compat | working | applied |
-| `patch:Patch_SceneLoader_NoPersistMuteOnLoad` | compat | working | applied |
-| `patch:Patch_Inventory_BuyItem_ServerExchange` | compat | working | applied |
-| `patch:Patch_WingsSlot_OfflineBuy` | compat | working | applied |
-| `patch:Patch_HeroData_CreateNewHero_Name` | compat | working | applied |
-| `patch:Patch_ShopSlot_Confirm_GrantScroll` | compat | working | applied |
-| `patch:Patch_HomeTutorial_BoughtScroll` | compat | working | applied |
-| `patch:Patch_HomeTeleportArrive_SkipTutorial` | compat | working | applied |
-| `patch:Patch_AccountState_AddExp_FixPartyExp` | compat | working | applied |
-| `patch:Patch_UIInventory_OpenInventory_SafeTail` | compat | working | applied |
-| `patch:Patch_UIInventory_OpenInventory_EnsureIdentity` | compat | working | applied |
-| `patch:Patch_Connection_ConnectToRoom_SkipNetworking` | compat | working | applied |
-| `patch:Patch_InvDatabase_Instance_SyncPrices` | compat | working | applied |
-| `patch:Patch_InvGameItem_CompareTo_SafeSort` | compat | working | applied |
-| `patch:Patch_CustomNetwork_InstallLocalServer` | compat | working | applied |
-| `patch:Patch_AlertManager_SuppressLoadingAlert` | compat | working | applied |
-| `patch:Patch_HeroData_ChangeParty_Persist` | compat | working | applied |
-| `patch:Patch_Inventory_PersistOnChange` | compat | working | applied |
-| `patch:Patch_UIProfile_ShowChangeHero` | compat | working | applied |
-| `patch:Patch_FinishLevelHelper_GetPartyExp_Rate` | compat | working | applied |
-| `patch:Patch_HeroData_AddDefaultItem_NullGuard` | compat | working | applied |
-| `patch:Patch_HeroType_IsAvailable_UnlockAll` | compat | working | applied |
-| `patch:Patch_ResourcesShopItem_ButtonClicked` | compat | working | applied |
-| `patch:Patch_NetworkGameManager_InstantiateHero_Offline` | compat | working | applied |
-| `patch:Patch_BaseGameManager_PrefabPath_MapPremium` | compat | working | applied |
-| `patch:Patch_EnumExtensions_HeroIcons_MapPremium` | compat | working | applied |
-| `patch:Patch_Inventory_AddItem_Persist` | compat | working | applied |
-| `patch:Patch_GameManagers_OnApplicationPause_Persist` | compat | working | applied |
-| `patch:Patch_UIQuestDetails_OnCompleteQuest_GrantReward` | compat | working | applied |
-| `patch:Patch_TutorialScroll_SkipCastle` | compat | working | applied |
-| `patch:Patch_HeroControl_NoLeftRoll` | compat | working | applied |
-| `patch:Patch_FollowFinger_MapDragSpeed` | compat | working | applied |
-| `patch:Patch_RaidTeleportManager_SoloReady` | compat | working | applied |
-| `patch:Patch_BaseGameManager_CastleExitToMap` | compat | working | applied |
-| `patch:Patch_Connection_LeaveRoom_FireCallback` | compat | working | applied |
-| `patch:Patch_Connection_LeaveAndCreateNewRoom_JoinOffline` | compat | working | applied |
-| `patch:PatchCanBeStartTrue(DarkTowerRaidGameManager)` | compat | working | applied |
-| `patch:PatchCanBeStartTrue(BossRaidGameManager)` | compat | working | applied |
-| `patch:Patch_NazgulArenaGameManager_OnFightAreaEntered_Solo` | compat | working | applied |
-| `patch:Patch_ResourcesShopItem_SetProduct_ShowAmount` | compat | working | applied |
-| `patch:Patch_ResourcesShopItem_SetProductInfo_ShowAmount` | compat | working | applied |
-| `patch:Patch_LevelProgress_UseRevive_PayCrystal` | compat | working | applied |
-| `patch:Patch_LevelProgress_GetLocalCrystal_Real` | compat | working | applied |
-| `patch:Patch_FinishLevelHelper_GetFullExp_RepeatBonus` | compat | working | applied |
-| `patch:Patch_RaidTeleportManager_RequestAddNewPlayer_Offline` | compat | working | applied |
-| `patch:Patch_RaidIntroDelay_Halve(DarkTowerRaidGameManager)` | compat | working | applied |
-| `patch:Patch_RaidIntroDelay_Halve(BossRaidGameManager)` | compat | working | applied |
-| `patch:Patch_PremiumPackage_OnBuy_Gems` | compat | working | applied |
-| `patch:Patch_PremiumPackage_SetPackage_GemLabel` | compat | working | applied |
-| `patch:Patch_AccountState_AddExp_DeadGetExp` | compat | working | applied |
-| `patch:Patch_RaidManager_EnsureOfflineRoom(DarkTowerRaidGameManager)` | compat | working | applied |
-| `patch:Patch_RaidManager_EnsureOfflineRoom(BossRaidGameManager)` | compat | working | applied |
-| `patch:Patch_RaidManager_EnsureOfflineRoom(NazgulArenaGameManager)` | compat | working | applied |
-| `patch:InjectTraceLogging` | compat | working | applied |
-| `system:boot.no_steam` | offline | working |  |
+| `patch:Patch_SteamManager_Initialized` | patch_integrity | working | applied |
+| `patch:Patch_SteamManager_Awake` | patch_integrity | working | applied |
+| `patch:Patch_CredentialsManager_Ctor` | patch_integrity | working | applied |
+| `patch:Patch_CredentialsGuest_IsLoggedIn` | patch_integrity | working | applied |
+| `patch:Patch_PhotonSettings_GetPhotonServerSettings` | patch_integrity | working | applied |
+| `patch:Patch_SteamUserSession_StartSession` | patch_integrity | working | applied |
+| `patch:Patch_Connection_SyncInfoWithServer` | patch_integrity | working | applied |
+| `patch:Patch_Connection_SyncUserInfoIfNeed` | patch_integrity | working | applied |
+| `patch:Patch_Connection_SyncStorageIfNeed` | patch_integrity | working | applied |
+| `patch:Patch_Connection_SyncClientDataIfNeed` | patch_integrity | working | applied |
+| `patch:Patch_Connection_ShowReconnect` | patch_integrity | working | applied |
+| `patch:Patch_Connection_HaveInternetConnection` | patch_integrity | working | applied |
+| `patch:Patch_Connection_ShowReconnectAlert` | patch_integrity | broken | no-op |
+| `patch:Patch_ChooseHeroMenu_Start` | patch_integrity | working | applied |
+| `patch:Patch_EnterNameSection_OnCreateClick` | patch_integrity | working | applied |
+| `patch:Patch_PhotonNetwork_ConnectUsingSettings` | patch_integrity | working | applied |
+| `patch:Patch_AccountState_RollbackExp` | patch_integrity | working | applied |
+| `patch:Patch_BaseGameManager_Awake` | patch_integrity | working | applied |
+| `patch:Patch_BaseGameManager_Awake_RestoreHeroExp` | patch_integrity | working | applied |
+| `patch:Patch_BaseGameManager_SendResult` | patch_integrity | working | applied |
+| `patch:Patch_LevelProgress_MakeSerializedRequest` | patch_integrity | working | applied |
+| `patch:Patch_AccountProgress_SynchronizeWithServer` | patch_integrity | working | applied |
+| `patch:Patch_AccountProgress_RecievedFirstSyncFromServer` | patch_integrity | working | applied |
+| `patch:Patch_BaseGameManager_FinishLevel_PersistProgress` | patch_integrity | working | applied |
+| `patch:Patch_SendResult_PersistFunds` | patch_integrity | working | applied |
+| `patch:Patch_HomeGameManager_SendCompleteQuest` | patch_integrity | working | applied |
+| `patch:Patch_ChooseHeroMenu_OnHeroSelectionConfirm` | patch_integrity | working | applied |
+| `patch:Patch_Connection_FinisConnection_SyncPrices` | patch_integrity | working | applied |
+| `patch:Patch_SceneLoader_NoPersistMuteOnLoad` | patch_integrity | working | applied |
+| `patch:Patch_Inventory_BuyItem_ServerExchange` | patch_integrity | working | applied |
+| `patch:Patch_WingsSlot_OfflineBuy` | patch_integrity | working | applied |
+| `patch:Patch_HeroData_CreateNewHero_Name` | patch_integrity | working | applied |
+| `patch:Patch_ShopSlot_Confirm_GrantScroll` | patch_integrity | working | applied |
+| `patch:Patch_HomeTutorial_BoughtScroll` | patch_integrity | working | applied |
+| `patch:Patch_HomeTeleportArrive_SkipTutorial` | patch_integrity | working | applied |
+| `patch:Patch_AccountState_AddExp_FixPartyExp` | patch_integrity | working | applied |
+| `patch:Patch_UIInventory_OpenInventory_SafeTail` | patch_integrity | working | applied |
+| `patch:Patch_UIInventory_OpenInventory_EnsureIdentity` | patch_integrity | working | applied |
+| `patch:Patch_Connection_ConnectToRoom_SkipNetworking` | patch_integrity | working | applied |
+| `patch:Patch_InvDatabase_Instance_SyncPrices` | patch_integrity | working | applied |
+| `patch:Patch_InvGameItem_CompareTo_SafeSort` | patch_integrity | working | applied |
+| `patch:Patch_CustomNetwork_InstallLocalServer` | patch_integrity | working | applied |
+| `patch:Patch_AlertManager_SuppressLoadingAlert` | patch_integrity | working | applied |
+| `patch:Patch_HeroData_ChangeParty_Persist` | patch_integrity | working | applied |
+| `patch:Patch_Inventory_PersistOnChange` | patch_integrity | working | applied |
+| `patch:Patch_UIProfile_ShowChangeHero` | patch_integrity | working | applied |
+| `patch:Patch_FinishLevelHelper_GetPartyExp_Rate` | patch_integrity | working | applied |
+| `patch:Patch_HeroData_AddDefaultItem_NullGuard` | patch_integrity | working | applied |
+| `patch:Patch_HeroType_IsAvailable_UnlockAll` | patch_integrity | working | applied |
+| `patch:Patch_ResourcesShopItem_ButtonClicked` | patch_integrity | working | applied |
+| `patch:Patch_NetworkGameManager_InstantiateHero_Offline` | patch_integrity | working | applied |
+| `patch:Patch_BaseGameManager_PrefabPath_MapPremium` | patch_integrity | working | applied |
+| `patch:Patch_EnumExtensions_HeroIcons_MapPremium` | patch_integrity | working | applied |
+| `patch:Patch_Inventory_AddItem_Persist` | patch_integrity | working | applied |
+| `patch:Patch_GameManagers_OnApplicationPause_Persist` | patch_integrity | working | applied |
+| `patch:Patch_UIQuestDetails_OnCompleteQuest_GrantReward` | patch_integrity | working | applied |
+| `patch:Patch_TutorialScroll_SkipCastle` | patch_integrity | working | applied |
+| `patch:Patch_HeroControl_NoLeftRoll` | patch_integrity | working | applied |
+| `patch:Patch_FollowFinger_MapDragSpeed` | patch_integrity | working | applied |
+| `patch:Patch_RaidTeleportManager_SoloReady` | patch_integrity | working | applied |
+| `patch:Patch_BaseGameManager_CastleExitToMap` | patch_integrity | working | applied |
+| `patch:Patch_Connection_LeaveRoom_FireCallback` | patch_integrity | working | applied |
+| `patch:Patch_Connection_LeaveAndCreateNewRoom_JoinOffline` | patch_integrity | working | applied |
+| `patch:PatchCanBeStartTrue(DarkTowerRaidGameManager)` | patch_integrity | working | applied |
+| `patch:PatchCanBeStartTrue(BossRaidGameManager)` | patch_integrity | working | applied |
+| `patch:Patch_NazgulArenaGameManager_OnFightAreaEntered_Solo` | patch_integrity | working | applied |
+| `patch:Patch_ResourcesShopItem_SetProduct_ShowAmount` | patch_integrity | working | applied |
+| `patch:Patch_ResourcesShopItem_SetProductInfo_ShowAmount` | patch_integrity | working | applied |
+| `patch:Patch_LevelProgress_UseRevive_PayCrystal` | patch_integrity | working | applied |
+| `patch:Patch_LevelProgress_GetLocalCrystal_Real` | patch_integrity | working | applied |
+| `patch:Patch_FinishLevelHelper_GetFullExp_RepeatBonus` | patch_integrity | working | applied |
+| `patch:Patch_RaidTeleportManager_RequestAddNewPlayer_Offline` | patch_integrity | working | applied |
+| `patch:Patch_RaidIntroDelay_Halve(DarkTowerRaidGameManager)` | patch_integrity | working | applied |
+| `patch:Patch_RaidIntroDelay_Halve(BossRaidGameManager)` | patch_integrity | working | applied |
+| `patch:Patch_PremiumPackage_OnBuy_Gems` | patch_integrity | working | applied |
+| `patch:Patch_PremiumPackage_SetPackage_GemLabel` | patch_integrity | working | applied |
+| `patch:Patch_AccountState_AddExp_DeadGetExp` | patch_integrity | working | applied |
+| `patch:Patch_RaidManager_EnsureOfflineRoom(DarkTowerRaidGameManager)` | patch_integrity | working | applied |
+| `patch:Patch_RaidManager_EnsureOfflineRoom(BossRaidGameManager)` | patch_integrity | working | applied |
+| `patch:Patch_RaidManager_EnsureOfflineRoom(NazgulArenaGameManager)` | patch_integrity | working | applied |
+| `patch:InjectTraceLogging` | patch_integrity | working | applied |
+| `system:boot.no_steam` | offline | untested |  |
 | `system:boot.first_launch` | core | working |  |
 | `system:boot.returning` | core | working |  |
 | `system:local_server.install` | offline | working |  |
-| `system:photon.offline_mode` | offline | working |  |
+| `system:photon.offline_mode` | offline | broken |  |
 | `system:hero.creation` | core | untested |  |
 | `system:hero.switch_leader` | core | untested |  |
 | `system:hero.exp_levelup` | core | untested |  |

@@ -54,6 +54,26 @@ def import_save(src: Path):
         db.unlink()
 
 
+SENTINEL = paths.RUNS / ".guard_active"   # holds the save_before path while a guard is open
+
+
+def recover():
+    """If a previous harness was hard-killed mid-run (finally never ran), the sentinel is
+    still there: kill the test game it left behind and put the user's save back."""
+    if not SENTINEL.exists():
+        return False
+    import psutil
+    before = Path(SENTINEL.read_text().strip())
+    for p in psutil.process_iter(["name"]):
+        if (p.info["name"] or "").lower() == "epic.exe":
+            p.kill()
+            p.wait(15)
+    import_save(before)
+    SENTINEL.unlink()
+    print(f"[saveguard] recovered user save from interrupted run: {before}")
+    return True
+
+
 class SaveGuard:
     def __init__(self, run_dir: Path, profile: str = "current"):
         self.before = run_dir / "save_before"
@@ -61,7 +81,13 @@ class SaveGuard:
         self.profile = profile
 
     def __enter__(self):
+        recover()
+        import psutil
+        if any((p.info["name"] or "").lower() == "epic.exe" for p in psutil.process_iter(["name"])):
+            raise RuntimeError("epic.exe is running (the user may be playing) - not touching the save")
         export_save(self.before)
+        SENTINEL.parent.mkdir(parents=True, exist_ok=True)
+        SENTINEL.write_text(str(self.before))
         if self.profile == "clean":
             import_save(Path("__no_such_dir__"))          # empty profile = first launch
         elif self.profile != "current":
@@ -73,4 +99,5 @@ class SaveGuard:
             export_save(self.after)                       # evidence: what the run left behind
         finally:
             import_save(self.before)
+            SENTINEL.unlink(missing_ok=True)
         return False

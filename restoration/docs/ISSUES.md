@@ -5,6 +5,7 @@
 | ISS-001 | high | open | security | Plaintext API key in re-agent.yaml (root and eeh-unity/) |
 | ISS-002 | high | open | distribution | Shipped _EEH_Patch package is stale vs the live/working build |
 | ISS-005 | high | open | fidelity | Gameplay modifications and QoL are baked into the core patch with no toggle |
+| ISS-014 | high | open | offline | Patched game still opens outbound HTTPS connections to the publisher's S3 CDN |
 | ISS-004 | medium | open | offline | UnlockTheDungeon server op has no local handler |
 | ISS-006 | medium | open | test-env | ReShade (d3d9.dll) injects into every run and reports effect compile errors |
 | ISS-011 | medium | open | docs | Existing docs are stale or inaccurate |
@@ -33,6 +34,12 @@
 - Severity: high · State: open · Area: fidelity
 - Evidence: patch_classes.json: 4 gameplay_modification patches (unlock all heroes, 60% party exp, x3 replay exp, dead members get exp) and 4 qol patches (no left-click roll, map drag speed, raid intro halved x2) have toggle=false. The spec requires the faithful restoration to be playable without optional changes.
 - Plan: Move each one behind a config flag that EEHOffline reads at runtime, the same way skip_tutorial.flag works, with defaults matching the original game. Unlocking premium heroes needs a decision: those heroes were real-money content, so the offline economy has to make them obtainable somehow.
+
+## ISS-014 — Patched game still opens outbound HTTPS connections to the publisher's S3 CDN
+
+- Severity: high · State: open · Area: offline
+- Evidence: smoke run 20261205_182616_smoke_returning_l14: psutil saw 16.15.4.223:443 and 52.219.193.136:443 (ESTABLISHED), and the latter reverse-resolves to s3-us-west-1.amazonaws.com. Hardcoded CDN URLs: BannerManager.ShowBannersFirst -> com.zadzen.cdn/android-banner.png (decompiled 137099), and InvDatabase.URL = com.zadzen.cdn/store/database.db (95003). Other WWW sites to audit: 32799, 39769, 86557 (PlayMaker), 109230 (CustomHttpRequest), 135800 (profile pictures), 136600. Connection.HaveInternetConnection is already patched.
+- Plan: 1) Log every WWW url at runtime to pin down exactly which call fires (a small trace patch). 2) With the owner's permission, archive the CDN files while they still exist, as preservation evidence. 3) Serve them from a local copy, or skip the call (offline adaptation), so the game opens zero sockets. 4) Re-run smoke.offline.no_network until it passes.
 
 ## ISS-004 — UnlockTheDungeon server op has no local handler
 

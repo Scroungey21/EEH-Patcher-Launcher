@@ -48,16 +48,21 @@ def compute(items):
         }
     total = round(sum(c["score"] * c["weight"] for c in cats.values()) / 100, 2)
     coverage = round(sum(c["coverage"] * c["weight"] for c in cats.values()) / 100, 2)
+    patches = [i for i in items if i["kind"] == "patch"]
     return {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "overall": total, "weighted_coverage": coverage,
-            "failures": sum(c["failing"] for c in cats.values()), "categories": cats}
+            "failures": sum(c["failing"] for c in cats.values()), "categories": cats,
+            "patch_integrity": {"total": len(patches), "applied": sum(i["status"] == "working" for i in patches),
+                                "not_applied": [i["id"] for i in patches if i["status"] != "working"]}}
 
 
 def write_md(b, history):
     L = ["# Restoration benchmark (generated)", "",
          f"Run `python restoration/tools/benchmark.py`. Last computed {b['time']}.", "",
-         f"**Overall weighted score: {b['overall']} / 100**  Â·  weighted test coverage {b['weighted_coverage']}%  Â·  "
+         f"**Overall weighted score: {b['overall']} / 100** - weighted test coverage {b['weighted_coverage']}% - "
          f"known failures {b['failures']}", "",
          "Scores count only items whose latest automated test passed. Untested = 0.", "",
+         f"Patch integrity (static, not scored): {b['patch_integrity']['applied']}/{b['patch_integrity']['total']} "
+         "patches apply and change IL. Applying is not evidence that the targeted gameplay works.", "",
          "| Category | Weight | Score | Coverage | Pass | Fail | Untested | Required/Total |",
          "|---|---|---|---|---|---|---|---|"]
     for c in b["categories"].values():

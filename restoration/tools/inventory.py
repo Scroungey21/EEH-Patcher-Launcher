@@ -1,4 +1,4 @@
-"""Build the master inventory of game content + functionality.
+﻿"""Build the master inventory of game content + functionality.
 
     python inventory.py          -> restoration/data/inventory.json + docs/INVENTORY.md
 
@@ -93,7 +93,7 @@ def build():
     report = paths.STAGING / "patch_report.json"
     if report.exists():
         for p in json.loads(report.read_text())["patches"]:
-            add(f"patch:{p['name']}", "patch", "compat", p["name"],
+            add(f"patch:{p['name']}", "patch", "patch_integrity", p["name"],
                 patch_status=p["status"], changed_methods=p["changedMethods"])
 
     for s in json.loads((paths.DATA_DIR / "systems.json").read_text())["items"]:
@@ -144,3 +144,4 @@ if __name__ == "__main__":
     from collections import Counter
     print(len(items), "items;", dict(Counter(i["kind"] for i in items)))
     print("ops:", dict(Counter(i.get("implementation") for i in items if i["kind"] == "server_op")))
+

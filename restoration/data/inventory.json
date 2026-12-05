@@ -40,8 +40,8 @@
   "status": "working",
   "evidence": {
    "test": "smoke.home_scene",
-   "run": "20261205_181037_smoke_current",
-   "time": "2026-12-05T18:11:45"
+   "run": "20261205_182616_smoke_returning_l14",
+   "time": "2026-12-05T18:27:19"
   }
  },
  {
@@ -2106,7 +2106,7 @@
  {
   "id": "patch:Patch_SteamManager_Initialized",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_SteamManager_Initialized",
   "patch_status": "applied",
   "changed_methods": [
@@ -2122,7 +2122,7 @@
  {
   "id": "patch:Patch_SteamManager_Awake",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_SteamManager_Awake",
   "patch_status": "applied",
   "changed_methods": [
@@ -2138,7 +2138,7 @@
  {
   "id": "patch:Patch_CredentialsManager_Ctor",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_CredentialsManager_Ctor",
   "patch_status": "applied",
   "changed_methods": [
@@ -2154,7 +2154,7 @@
  {
   "id": "patch:Patch_CredentialsGuest_IsLoggedIn",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_CredentialsGuest_IsLoggedIn",
   "patch_status": "applied",
   "changed_methods": [
@@ -2170,7 +2170,7 @@
  {
   "id": "patch:Patch_PhotonSettings_GetPhotonServerSettings",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_PhotonSettings_GetPhotonServerSettings",
   "patch_status": "applied",
   "changed_methods": [
@@ -2186,7 +2186,7 @@
  {
   "id": "patch:Patch_SteamUserSession_StartSession",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_SteamUserSession_StartSession",
   "patch_status": "applied",
   "changed_methods": [
@@ -2202,7 +2202,7 @@
  {
   "id": "patch:Patch_Connection_SyncInfoWithServer",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Connection_SyncInfoWithServer",
   "patch_status": "applied",
   "changed_methods": [
@@ -2218,7 +2218,7 @@
  {
   "id": "patch:Patch_Connection_SyncUserInfoIfNeed",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Connection_SyncUserInfoIfNeed",
   "patch_status": "applied",
   "changed_methods": [
@@ -2234,7 +2234,7 @@
  {
   "id": "patch:Patch_Connection_SyncStorageIfNeed",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Connection_SyncStorageIfNeed",
   "patch_status": "applied",
   "changed_methods": [
@@ -2250,7 +2250,7 @@
  {
   "id": "patch:Patch_Connection_SyncClientDataIfNeed",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Connection_SyncClientDataIfNeed",
   "patch_status": "applied",
   "changed_methods": [
@@ -2266,7 +2266,7 @@
  {
   "id": "patch:Patch_Connection_ShowReconnect",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Connection_ShowReconnect",
   "patch_status": "applied",
   "changed_methods": [
@@ -2282,7 +2282,7 @@
  {
   "id": "patch:Patch_Connection_HaveInternetConnection",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Connection_HaveInternetConnection",
   "patch_status": "applied",
   "changed_methods": [
@@ -2298,7 +2298,7 @@
  {
   "id": "patch:Patch_Connection_ShowReconnectAlert",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Connection_ShowReconnectAlert",
   "patch_status": "no-op",
   "changed_methods": [],
@@ -2312,7 +2312,7 @@
  {
   "id": "patch:Patch_ChooseHeroMenu_Start",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_ChooseHeroMenu_Start",
   "patch_status": "applied",
   "changed_methods": [
@@ -2328,7 +2328,7 @@
  {
   "id": "patch:Patch_EnterNameSection_OnCreateClick",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_EnterNameSection_OnCreateClick",
   "patch_status": "applied",
   "changed_methods": [
@@ -2344,7 +2344,7 @@
  {
   "id": "patch:Patch_PhotonNetwork_ConnectUsingSettings",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_PhotonNetwork_ConnectUsingSettings",
   "patch_status": "applied",
   "changed_methods": [
@@ -2360,7 +2360,7 @@
  {
   "id": "patch:Patch_AccountState_RollbackExp",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_AccountState_RollbackExp",
   "patch_status": "applied",
   "changed_methods": [
@@ -2376,7 +2376,7 @@
  {
   "id": "patch:Patch_BaseGameManager_Awake",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_BaseGameManager_Awake",
   "patch_status": "applied",
   "changed_methods": [
@@ -2392,7 +2392,7 @@
  {
   "id": "patch:Patch_BaseGameManager_Awake_RestoreHeroExp",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_BaseGameManager_Awake_RestoreHeroExp",
   "patch_status": "applied",
   "changed_methods": [
@@ -2408,7 +2408,7 @@
  {
   "id": "patch:Patch_BaseGameManager_SendResult",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_BaseGameManager_SendResult",
   "patch_status": "applied",
   "changed_methods": [
@@ -2424,7 +2424,7 @@
  {
   "id": "patch:Patch_LevelProgress_MakeSerializedRequest",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_LevelProgress_MakeSerializedRequest",
   "patch_status": "applied",
   "changed_methods": [
@@ -2440,7 +2440,7 @@
  {
   "id": "patch:Patch_AccountProgress_SynchronizeWithServer",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_AccountProgress_SynchronizeWithServer",
   "patch_status": "applied",
   "changed_methods": [
@@ -2456,7 +2456,7 @@
  {
   "id": "patch:Patch_AccountProgress_RecievedFirstSyncFromServer",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_AccountProgress_RecievedFirstSyncFromServer",
   "patch_status": "applied",
   "changed_methods": [
@@ -2472,7 +2472,7 @@
  {
   "id": "patch:Patch_BaseGameManager_FinishLevel_PersistProgress",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_BaseGameManager_FinishLevel_PersistProgress",
   "patch_status": "applied",
   "changed_methods": [
@@ -2488,7 +2488,7 @@
  {
   "id": "patch:Patch_SendResult_PersistFunds",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_SendResult_PersistFunds",
   "patch_status": "applied",
   "changed_methods": [
@@ -2504,7 +2504,7 @@
  {
   "id": "patch:Patch_HomeGameManager_SendCompleteQuest",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_HomeGameManager_SendCompleteQuest",
   "patch_status": "applied",
   "changed_methods": [
@@ -2520,7 +2520,7 @@
  {
   "id": "patch:Patch_ChooseHeroMenu_OnHeroSelectionConfirm",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_ChooseHeroMenu_OnHeroSelectionConfirm",
   "patch_status": "applied",
   "changed_methods": [
@@ -2536,7 +2536,7 @@
  {
   "id": "patch:Patch_Connection_FinisConnection_SyncPrices",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Connection_FinisConnection_SyncPrices",
   "patch_status": "applied",
   "changed_methods": [
@@ -2552,7 +2552,7 @@
  {
   "id": "patch:Patch_SceneLoader_NoPersistMuteOnLoad",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_SceneLoader_NoPersistMuteOnLoad",
   "patch_status": "applied",
   "changed_methods": [
@@ -2568,7 +2568,7 @@
  {
   "id": "patch:Patch_Inventory_BuyItem_ServerExchange",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Inventory_BuyItem_ServerExchange",
   "patch_status": "applied",
   "changed_methods": [
@@ -2584,7 +2584,7 @@
  {
   "id": "patch:Patch_WingsSlot_OfflineBuy",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_WingsSlot_OfflineBuy",
   "patch_status": "applied",
   "changed_methods": [
@@ -2600,7 +2600,7 @@
  {
   "id": "patch:Patch_HeroData_CreateNewHero_Name",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_HeroData_CreateNewHero_Name",
   "patch_status": "applied",
   "changed_methods": [
@@ -2616,7 +2616,7 @@
  {
   "id": "patch:Patch_ShopSlot_Confirm_GrantScroll",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_ShopSlot_Confirm_GrantScroll",
   "patch_status": "applied",
   "changed_methods": [
@@ -2632,7 +2632,7 @@
  {
   "id": "patch:Patch_HomeTutorial_BoughtScroll",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_HomeTutorial_BoughtScroll",
   "patch_status": "applied",
   "changed_methods": [
@@ -2648,7 +2648,7 @@
  {
   "id": "patch:Patch_HomeTeleportArrive_SkipTutorial",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_HomeTeleportArrive_SkipTutorial",
   "patch_status": "applied",
   "changed_methods": [
@@ -2664,7 +2664,7 @@
  {
   "id": "patch:Patch_AccountState_AddExp_FixPartyExp",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_AccountState_AddExp_FixPartyExp",
   "patch_status": "applied",
   "changed_methods": [
@@ -2680,7 +2680,7 @@
  {
   "id": "patch:Patch_UIInventory_OpenInventory_SafeTail",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_UIInventory_OpenInventory_SafeTail",
   "patch_status": "applied",
   "changed_methods": [
@@ -2696,7 +2696,7 @@
  {
   "id": "patch:Patch_UIInventory_OpenInventory_EnsureIdentity",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_UIInventory_OpenInventory_EnsureIdentity",
   "patch_status": "applied",
   "changed_methods": [
@@ -2712,7 +2712,7 @@
  {
   "id": "patch:Patch_Connection_ConnectToRoom_SkipNetworking",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Connection_ConnectToRoom_SkipNetworking",
   "patch_status": "applied",
   "changed_methods": [
@@ -2728,7 +2728,7 @@
  {
   "id": "patch:Patch_InvDatabase_Instance_SyncPrices",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_InvDatabase_Instance_SyncPrices",
   "patch_status": "applied",
   "changed_methods": [
@@ -2744,7 +2744,7 @@
  {
   "id": "patch:Patch_InvGameItem_CompareTo_SafeSort",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_InvGameItem_CompareTo_SafeSort",
   "patch_status": "applied",
   "changed_methods": [
@@ -2760,7 +2760,7 @@
  {
   "id": "patch:Patch_CustomNetwork_InstallLocalServer",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_CustomNetwork_InstallLocalServer",
   "patch_status": "applied",
   "changed_methods": [
@@ -2776,7 +2776,7 @@
  {
   "id": "patch:Patch_AlertManager_SuppressLoadingAlert",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_AlertManager_SuppressLoadingAlert",
   "patch_status": "applied",
   "changed_methods": [
@@ -2793,7 +2793,7 @@
  {
   "id": "patch:Patch_HeroData_ChangeParty_Persist",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_HeroData_ChangeParty_Persist",
   "patch_status": "applied",
   "changed_methods": [
@@ -2809,7 +2809,7 @@
  {
   "id": "patch:Patch_Inventory_PersistOnChange",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Inventory_PersistOnChange",
   "patch_status": "applied",
   "changed_methods": [
@@ -2828,7 +2828,7 @@
  {
   "id": "patch:Patch_UIProfile_ShowChangeHero",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_UIProfile_ShowChangeHero",
   "patch_status": "applied",
   "changed_methods": [
@@ -2844,7 +2844,7 @@
  {
   "id": "patch:Patch_FinishLevelHelper_GetPartyExp_Rate",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_FinishLevelHelper_GetPartyExp_Rate",
   "patch_status": "applied",
   "changed_methods": [
@@ -2860,7 +2860,7 @@
  {
   "id": "patch:Patch_HeroData_AddDefaultItem_NullGuard",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_HeroData_AddDefaultItem_NullGuard",
   "patch_status": "applied",
   "changed_methods": [
@@ -2876,7 +2876,7 @@
  {
   "id": "patch:Patch_HeroType_IsAvailable_UnlockAll",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_HeroType_IsAvailable_UnlockAll",
   "patch_status": "applied",
   "changed_methods": [
@@ -2892,7 +2892,7 @@
  {
   "id": "patch:Patch_ResourcesShopItem_ButtonClicked",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_ResourcesShopItem_ButtonClicked",
   "patch_status": "applied",
   "changed_methods": [
@@ -2908,7 +2908,7 @@
  {
   "id": "patch:Patch_NetworkGameManager_InstantiateHero_Offline",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_NetworkGameManager_InstantiateHero_Offline",
   "patch_status": "applied",
   "changed_methods": [
@@ -2924,7 +2924,7 @@
  {
   "id": "patch:Patch_BaseGameManager_PrefabPath_MapPremium",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_BaseGameManager_PrefabPath_MapPremium",
   "patch_status": "applied",
   "changed_methods": [
@@ -2940,7 +2940,7 @@
  {
   "id": "patch:Patch_EnumExtensions_HeroIcons_MapPremium",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_EnumExtensions_HeroIcons_MapPremium",
   "patch_status": "applied",
   "changed_methods": [
@@ -2957,7 +2957,7 @@
  {
   "id": "patch:Patch_Inventory_AddItem_Persist",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Inventory_AddItem_Persist",
   "patch_status": "applied",
   "changed_methods": [
@@ -2973,7 +2973,7 @@
  {
   "id": "patch:Patch_GameManagers_OnApplicationPause_Persist",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_GameManagers_OnApplicationPause_Persist",
   "patch_status": "applied",
   "changed_methods": [
@@ -2990,7 +2990,7 @@
  {
   "id": "patch:Patch_UIQuestDetails_OnCompleteQuest_GrantReward",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_UIQuestDetails_OnCompleteQuest_GrantReward",
   "patch_status": "applied",
   "changed_methods": [
@@ -3006,7 +3006,7 @@
  {
   "id": "patch:Patch_TutorialScroll_SkipCastle",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_TutorialScroll_SkipCastle",
   "patch_status": "applied",
   "changed_methods": [
@@ -3022,7 +3022,7 @@
  {
   "id": "patch:Patch_HeroControl_NoLeftRoll",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_HeroControl_NoLeftRoll",
   "patch_status": "applied",
   "changed_methods": [
@@ -3038,7 +3038,7 @@
  {
   "id": "patch:Patch_FollowFinger_MapDragSpeed",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_FollowFinger_MapDragSpeed",
   "patch_status": "applied",
   "changed_methods": [
@@ -3054,7 +3054,7 @@
  {
   "id": "patch:Patch_RaidTeleportManager_SoloReady",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_RaidTeleportManager_SoloReady",
   "patch_status": "applied",
   "changed_methods": [
@@ -3071,7 +3071,7 @@
  {
   "id": "patch:Patch_BaseGameManager_CastleExitToMap",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_BaseGameManager_CastleExitToMap",
   "patch_status": "applied",
   "changed_methods": [
@@ -3087,7 +3087,7 @@
  {
   "id": "patch:Patch_Connection_LeaveRoom_FireCallback",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Connection_LeaveRoom_FireCallback",
   "patch_status": "applied",
   "changed_methods": [
@@ -3103,7 +3103,7 @@
  {
   "id": "patch:Patch_Connection_LeaveAndCreateNewRoom_JoinOffline",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_Connection_LeaveAndCreateNewRoom_JoinOffline",
   "patch_status": "applied",
   "changed_methods": [
@@ -3119,7 +3119,7 @@
  {
   "id": "patch:PatchCanBeStartTrue(DarkTowerRaidGameManager)",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "PatchCanBeStartTrue(DarkTowerRaidGameManager)",
   "patch_status": "applied",
   "changed_methods": [
@@ -3135,7 +3135,7 @@
  {
   "id": "patch:PatchCanBeStartTrue(BossRaidGameManager)",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "PatchCanBeStartTrue(BossRaidGameManager)",
   "patch_status": "applied",
   "changed_methods": [
@@ -3151,7 +3151,7 @@
  {
   "id": "patch:Patch_NazgulArenaGameManager_OnFightAreaEntered_Solo",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_NazgulArenaGameManager_OnFightAreaEntered_Solo",
   "patch_status": "applied",
   "changed_methods": [
@@ -3167,7 +3167,7 @@
  {
   "id": "patch:Patch_ResourcesShopItem_SetProduct_ShowAmount",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_ResourcesShopItem_SetProduct_ShowAmount",
   "patch_status": "applied",
   "changed_methods": [
@@ -3183,7 +3183,7 @@
  {
   "id": "patch:Patch_ResourcesShopItem_SetProductInfo_ShowAmount",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_ResourcesShopItem_SetProductInfo_ShowAmount",
   "patch_status": "applied",
   "changed_methods": [
@@ -3199,7 +3199,7 @@
  {
   "id": "patch:Patch_LevelProgress_UseRevive_PayCrystal",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_LevelProgress_UseRevive_PayCrystal",
   "patch_status": "applied",
   "changed_methods": [
@@ -3215,7 +3215,7 @@
  {
   "id": "patch:Patch_LevelProgress_GetLocalCrystal_Real",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_LevelProgress_GetLocalCrystal_Real",
   "patch_status": "applied",
   "changed_methods": [
@@ -3231,7 +3231,7 @@
  {
   "id": "patch:Patch_FinishLevelHelper_GetFullExp_RepeatBonus",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_FinishLevelHelper_GetFullExp_RepeatBonus",
   "patch_status": "applied",
   "changed_methods": [
@@ -3247,7 +3247,7 @@
  {
   "id": "patch:Patch_RaidTeleportManager_RequestAddNewPlayer_Offline",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_RaidTeleportManager_RequestAddNewPlayer_Offline",
   "patch_status": "applied",
   "changed_methods": [
@@ -3263,7 +3263,7 @@
  {
   "id": "patch:Patch_RaidIntroDelay_Halve(DarkTowerRaidGameManager)",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_RaidIntroDelay_Halve(DarkTowerRaidGameManager)",
   "patch_status": "applied",
   "changed_methods": [
@@ -3279,7 +3279,7 @@
  {
   "id": "patch:Patch_RaidIntroDelay_Halve(BossRaidGameManager)",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_RaidIntroDelay_Halve(BossRaidGameManager)",
   "patch_status": "applied",
   "changed_methods": [
@@ -3295,7 +3295,7 @@
  {
   "id": "patch:Patch_PremiumPackage_OnBuy_Gems",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_PremiumPackage_OnBuy_Gems",
   "patch_status": "applied",
   "changed_methods": [
@@ -3311,7 +3311,7 @@
  {
   "id": "patch:Patch_PremiumPackage_SetPackage_GemLabel",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_PremiumPackage_SetPackage_GemLabel",
   "patch_status": "applied",
   "changed_methods": [
@@ -3327,7 +3327,7 @@
  {
   "id": "patch:Patch_AccountState_AddExp_DeadGetExp",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_AccountState_AddExp_DeadGetExp",
   "patch_status": "applied",
   "changed_methods": [
@@ -3343,7 +3343,7 @@
  {
   "id": "patch:Patch_RaidManager_EnsureOfflineRoom(DarkTowerRaidGameManager)",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_RaidManager_EnsureOfflineRoom(DarkTowerRaidGameManager)",
   "patch_status": "applied",
   "changed_methods": [
@@ -3359,7 +3359,7 @@
  {
   "id": "patch:Patch_RaidManager_EnsureOfflineRoom(BossRaidGameManager)",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_RaidManager_EnsureOfflineRoom(BossRaidGameManager)",
   "patch_status": "applied",
   "changed_methods": [
@@ -3375,7 +3375,7 @@
  {
   "id": "patch:Patch_RaidManager_EnsureOfflineRoom(NazgulArenaGameManager)",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "Patch_RaidManager_EnsureOfflineRoom(NazgulArenaGameManager)",
   "patch_status": "applied",
   "changed_methods": [
@@ -3391,7 +3391,7 @@
  {
   "id": "patch:InjectTraceLogging",
   "kind": "patch",
-  "category": "compat",
+  "category": "patch_integrity",
   "name": "InjectTraceLogging",
   "patch_status": "applied",
   "changed_methods": [
@@ -3443,12 +3443,7 @@
   "kind": "system",
   "category": "offline",
   "name": "Boot without Steam client / Steam API",
-  "status": "working",
-  "evidence": {
-   "test": "smoke.boot.no_steam_photon",
-   "run": "20261205_181037_smoke_current",
-   "time": "2026-12-05T18:11:45"
-  }
+  "status": "untested"
  },
  {
   "id": "system:boot.first_launch",
@@ -3470,8 +3465,8 @@
   "status": "working",
   "evidence": {
    "test": "smoke.boot",
-   "run": "20261205_181037_smoke_current",
-   "time": "2026-12-05T18:11:45"
+   "run": "20261205_182616_smoke_returning_l14",
+   "time": "2026-12-05T18:27:19"
   }
  },
  {
@@ -3482,8 +3477,8 @@
   "status": "working",
   "evidence": {
    "test": "smoke.local_server",
-   "run": "20261205_181037_smoke_current",
-   "time": "2026-12-05T18:11:45"
+   "run": "20261205_182616_smoke_returning_l14",
+   "time": "2026-12-05T18:27:19"
   }
  },
  {
@@ -3491,11 +3486,11 @@
   "kind": "system",
   "category": "offline",
   "name": "Photon forced into offline mode (no network)",
-  "status": "working",
+  "status": "broken",
   "evidence": {
-   "test": "smoke.boot.no_steam_photon",
-   "run": "20261205_181037_smoke_current",
-   "time": "2026-12-05T18:11:45"
+   "test": "smoke.offline.no_network",
+   "run": "20261205_182616_smoke_returning_l14",
+   "time": "2026-12-05T18:27:19"
   }
  },
  {

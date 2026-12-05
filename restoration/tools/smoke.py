@@ -20,9 +20,12 @@ def main():
     ap.add_argument("--seconds", type=int, default=60)
     a = ap.parse_args()
 
-    tag = a.profile if a.profile in ("clean", "current") else Path(a.profile).name
+    profile = a.profile
+    if profile not in ("clean", "current") and not Path(profile).exists():
+        profile = str(paths.FIXTURES / profile)          # named fixture, e.g. returning_l14
+    tag = a.profile if a.profile in ("clean", "current") else Path(profile).name
     run_dir = paths.RUNS / f"{time.strftime('%Y%m%d_%H%M%S')}_smoke_{tag}"
-    with SaveGuard(run_dir, a.profile):
+    with SaveGuard(run_dir, profile):
         proc = game.run(run_dir, seconds=a.seconds, shots=(15, 30, a.seconds - 3))
     log = run_dir / "output_log.txt"
     scan = logscan.scan_file(log) if log.exists() else {}
@@ -48,9 +51,13 @@ def main():
     # Ledger: what this run proves. Boot-level evidence only.
     boot_item = "system:boot.first_launch" if a.profile == "clean" else "system:boot.returning"
     ledger.record("smoke.boot", result["passed"], [boot_item], run_dir)
-    ledger.record("smoke.boot.no_steam_photon", result["passed"] and checks["scene_loaded"],
-                  ["system:boot.no_steam", "system:photon.offline_mode"], run_dir,
-                  notes="game booted and loaded scenes with no Steam login and dead Photon servers")
+    # Offline claims need positive evidence, not just "it booted".
+    if not proc["steam_running"]:
+        ledger.record("smoke.offline.no_steam", result["passed"], ["system:boot.no_steam"], run_dir,
+                      notes="steam.exe not running during the run")
+    ledger.record("smoke.offline.no_network", result["passed"] and not proc["remote_connections"],
+                  ["system:photon.offline_mode"], run_dir,
+                  notes="remote connections: " + (", ".join(proc["remote_connections"]) or "none"))
     if a.profile != "clean":
         ledger.record("smoke.local_server", checks["local_server_installed"],
                       ["system:local_server.install"], run_dir)

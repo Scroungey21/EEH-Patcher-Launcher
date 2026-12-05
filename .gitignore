@@ -53,3 +53,5 @@ dist/patcher/
 restoration/runs/**/save_before/
 restoration/runs/**/save_after/
 restoration/runs/_guardtest/
+restoration/fixtures/*/
+restoration/runs/.guard_active

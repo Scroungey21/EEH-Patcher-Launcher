@@ -94,7 +94,8 @@ def run(run_dir: Path, seconds=60, width=1280, height=720, shots=(), extra_args=
             "-screen-height", str(height), *extra_args]
     t0 = time.time()
     proc = subprocess.Popen(args, cwd=str(paths.GAME))
-    exit_code, taken, dialog = None, [], False
+    exit_code, taken, dialog, remote = None, [], False, set()
+    steam_running = any((p.info["name"] or "").lower() == "steam.exe" for p in psutil.process_iter(["name"]))
     pending = sorted(shots)
     try:
         while time.time() - t0 < seconds:
@@ -103,6 +104,12 @@ def run(run_dir: Path, seconds=60, width=1280, height=720, shots=(), extra_args=
                 break
             if not dialog and time.time() - t0 < 30:
                 dialog = dismiss_config_dialog(proc.pid)
+            try:   # evidence for "offline": every non-loopback connection the game opens
+                for c in psutil.Process(proc.pid).net_connections(kind="inet"):
+                    if c.raddr and not c.raddr.ip.startswith(("127.", "::1")):
+                        remote.add(f"{c.raddr.ip}:{c.raddr.port}/{c.status}")
+            except psutil.Error:
+                pass
             if pending and time.time() - t0 >= pending[0]:
                 s = pending.pop(0)
                 p = screenshot(proc.pid, run_dir / f"shot_{int(s):03d}s.png")
@@ -119,4 +126,5 @@ def run(run_dir: Path, seconds=60, width=1280, height=720, shots=(), extra_args=
     if paths.OUTPUT_LOG.exists():
         shutil.copy2(paths.OUTPUT_LOG, run_dir / "output_log.txt")
     return {"elapsed_s": elapsed, "exited_early": exit_code is not None, "config_dialog_dismissed": dialog,
-            "exit_code": exit_code, "screenshots": taken}
+            "exit_code": exit_code, "screenshots": taken,
+            "steam_running": steam_running, "remote_connections": sorted(remote)}

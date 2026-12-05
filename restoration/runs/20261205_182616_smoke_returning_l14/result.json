@@ -1,0 +1,69 @@
+{
+  "test": "smoke.boot_to_home",
+  "profile": "returning_l14",
+  "passed": true,
+  "checks": {
+    "process_stayed_alive": true,
+    "log_captured": true,
+    "scene_loaded": true,
+    "item_database_synced": true,
+    "no_managed_exceptions": true,
+    "no_invalid_il": true,
+    "local_server_installed": true,
+    "reached_home_scene": true
+  },
+  "process": {
+    "elapsed_s": 60.3,
+    "exited_early": false,
+    "config_dialog_dismissed": true,
+    "exit_code": null,
+    "screenshots": [
+      "shot_015s.png",
+      "shot_030s.png",
+      "shot_057s.png"
+    ],
+    "steam_running": true,
+    "remote_connections": [
+      "16.15.4.223:443/ESTABLISHED",
+      "16.15.4.223:443/SYN_SENT",
+      "52.219.193.136:443/ESTABLISHED",
+      "52.219.193.136:443/SYN_SENT"
+    ]
+  },
+  "environment": {
+    "reshade_injected": true
+  },
+  "log": {
+    "lines": 231,
+    "local_server_installed": true,
+    "reached_home": true,
+    "scene_loads": 2,
+    "exceptions": [],
+    "unity_errors": [
+      {
+        "what": "The referenced script on this Behaviour is missing!",
+        "count": 2
+      }
+    ],
+    "ops_dispatched": {
+      "RelationList": 1
+    },
+    "op_results": {
+      "RelationList:handled": 1
+    },
+    "trace_counts": {
+      "SceneLoader.LoadScene": 2,
+      "AlertManager.HideAlert": 3,
+      "AlertManager.HideLoadingAlert": 3,
+      "SceneLoader.Load": 2,
+      "BaseGameManager.StartConnectIfCan": 1,
+      "BaseGameManager.StartConnectToRoom": 1,
+      "Connection.ConnectToRoom": 1,
+      "BaseGameManager.FinishSyncServer": 1,
+      "SceneLoader.HideIfLoadingComplete": 2,
+      "HomeGameManager.Init": 1,
+      "BaseGameManager.Init": 1
+    },
+    "file": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\restoration\\runs\\20261205_182616_smoke_returning_l14\\output_log.txt"
+  }
+}

@@ -22,18 +22,36 @@ def record(test, passed, covers, run_dir: Path = None, notes="", platform="windo
     return row
 
 
+# Tests whose old rows must no longer count, with the reason (kept visible, never deleted).
+RETIRED = {
+    "smoke.boot.no_steam_photon": "did not check whether Steam was running or whether the game opened sockets; "
+                                  "replaced by smoke.offline.no_steam / smoke.offline.no_network",
+}
+
+
 def load():
     if not LEDGER.exists():
         return []
-    return [json.loads(l) for l in LEDGER.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = [json.loads(l) for l in LEDGER.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [r for r in rows if r["test"] not in RETIRED]
 
 
 def latest_by_item(platform="windows"):
-    """inventory id -> latest result row touching it (later rows win)."""
-    out = {}
+    """inventory id -> verdict row.
+
+    Keeps the latest result of EACH test touching an item; the item fails if any of those
+    latest results failed (a later passing smoke run must not hide a failing gameplay test).
+    Returned row is the failing one if any, else the most recent passing one.
+    """
+    per = {}
     for row in load():
         if row.get("platform", "windows") != platform:
             continue
         for item in row["covers"]:
-            out[item] = row
+            per.setdefault(item, {})[row["test"]] = row
+    out = {}
+    for item, by_test in per.items():
+        rows = sorted(by_test.values(), key=lambda r: r["time"])
+        failing = [r for r in rows if not r["passed"]]
+        out[item] = failing[-1] if failing else rows[-1]
     return out
