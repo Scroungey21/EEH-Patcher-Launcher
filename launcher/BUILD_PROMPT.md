@@ -95,7 +95,7 @@ Copy the `:root` and `:root[data-theme="light"]` blocks of the concept verbatim 
 How it behaves:
 - Every icon has an `aria-label`.
 - A teal stone disc marks the selected icon and springs sideways to the new one.
-- One glass **name tag** under the rail follows the hovered or keyboard-focused icon and rests under the selected one. It is hidden on Home.
+- One glass **name tag** under the rail follows the hovered or keyboard-focused icon and rests under the selected one, Home included.
 - Mods shows its enabled count as a rust badge.
 
 **Panels.** Every screen except Home opens as one opaque panel. It is anchored under the rail and opens downward from it, while the art crossfades to its blurred copy. Its header holds the panel title in Lithos and the game's close button. Escape or close returns to Home along the same path.
@@ -256,7 +256,7 @@ launcher/
 Do not build everything at once. Finish a phase, run the checker and its tests, report (§13), then continue.
 
 0. **Contract and skeleton.** Files of §8 and §10, checker passing with 0 errors, `eeh-core --version`, a frameless Tauri window with the art layer, the nav rail and the tokens. *Demo:* the window opens, and a panel opens and closes in light and dark.
-1. **Read-only inspection.** `detect`, `check-files`, `patch-state`, Game files screen, Logs screen. *Demo:* the real install is found and checked without writing anything.
+1. **Read-only inspection.** `detect`, `check-files`, `patch-state`, `extract-art` (§4.4, into the data folder), Game files screen, Logs screen, Home over the real art. *Demo:* the real install is found and checked without writing anything.
 2. **Patch lifecycle.** `verify`, `repair`, `remove-patch`, `rollback`, backups list. *Demo:* remove the patch, re-apply it, roll back, verify; the result is byte-identical to `restoration/tools/verify_build.py`'s output.
 3. **Saves and profiles.** Backup, restore, reset, profiles, crash recovery (§5.3, §6.5). *Demo:* reset then restore gives an identical save (the same check as `saveload.py reset`).
 4. **Play loop.** §5.1 end to end, return to the launcher, Force quit. *Demo:* play, quit in game, the launcher comes back with the summary; kill the game, the recovery note appears on next start.

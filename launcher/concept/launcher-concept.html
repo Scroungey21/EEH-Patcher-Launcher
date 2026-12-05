@@ -80,7 +80,7 @@ button { cursor: pointer; }
 .art-layer { position: absolute; inset: 0; background-size: cover; background-position: 50% 38%; background-repeat: no-repeat; }
 .art-sharp { background-image: url("assets/key-art.jpg"); }
 .art-blur { background-image: url("assets/key-art-blur.jpg"); opacity: 0; transform: scale(1.04); }
-.art-shade { background: linear-gradient(180deg, rgba(8, 6, 4, 0.5) 0, transparent 20%),
+.art-shade { background: linear-gradient(180deg, rgba(8, 6, 4, 0.5) 0, transparent 20%), linear-gradient(0deg, rgba(10, 8, 6, 0.72) 0, rgba(10, 8, 6, 0.4) 300px, transparent 460px),
   radial-gradient(120% 95% at 0% 100%, rgba(10, 8, 6, 0.88) 0, rgba(10, 8, 6, 0.55) 34%, transparent 64%); }
 
 /* ---------- top bar: nav rail (left), platform and window controls (right) ---------- */
@@ -703,7 +703,7 @@ function moveIndicator(btn) {
   const ind = $("#railIndicator");
   springTo(ind, "x", btn.offsetLeft, SPRING, (x) => { ind.style.transform = `translateX(${x}px)`; });
 }
-// One name tag under the rail: follows the hovered or focused icon, rests under the selected one (hidden on Home).
+// One name tag under the rail: follows the hovered or focused icon and rests under the selected one.
 function placeTag(btn, visible) {
   const tag = $("#nameTag");
   if (visible && btn) {
@@ -716,7 +716,7 @@ function placeTag(btn, visible) {
 }
 function restTag() {
   const selected = $('#nav button[aria-current="page"]');
-  placeTag(selected, ui.screen !== "home");
+  placeTag(selected, true);
 }
 
 function show(screen) {
