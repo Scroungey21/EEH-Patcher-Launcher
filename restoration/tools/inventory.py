@@ -1,4 +1,4 @@
-﻿"""Build the master inventory of game content + functionality.
+"""Build the master inventory of game content + functionality.
 
     python inventory.py          -> restoration/data/inventory.json + docs/INVENTORY.md
 
@@ -92,16 +92,16 @@ def build():
 
     report = paths.STAGING / "patch_report.json"
     if report.exists():
-        for p in json.loads(report.read_text())["patches"]:
+        for p in json.loads(report.read_text(encoding="utf-8-sig"))["patches"]:
             add(f"patch:{p['name']}", "patch", "patch_integrity", p["name"],
                 patch_status=p["status"], changed_methods=p["changedMethods"])
 
-    for s in json.loads((paths.DATA_DIR / "systems.json").read_text())["items"]:
+    for s in json.loads((paths.DATA_DIR / "systems.json").read_text(encoding="utf-8-sig"))["items"]:
         add(s["id"], "system", s["category"], s["name"])
 
     # status from evidence only
     notes_file = paths.DATA_DIR / "status_notes.json"
-    notes = json.loads(notes_file.read_text()) if notes_file.exists() else {}
+    notes = json.loads(notes_file.read_text(encoding="utf-8-sig")) if notes_file.exists() else {}
     latest = ledger.latest_by_item()
     for it in items:
         row = latest.get(it["id"])

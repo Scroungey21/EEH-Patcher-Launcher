@@ -1,4 +1,4 @@
-﻿"""Restoration benchmark: evidence-based scores per category, weighted total, history.
+"""Restoration benchmark: evidence-based scores per category, weighted total, history.
 
     python benchmark.py [--platform windows]
 
@@ -30,7 +30,7 @@ CATEGORIES = [  # key, title, weight
 
 def compute(items):
     notes_file = paths.DATA_DIR / "status_notes.json"
-    notes = json.loads(notes_file.read_text()) if notes_file.exists() else {}
+    notes = json.loads(notes_file.read_text(encoding="utf-8-sig")) if notes_file.exists() else {}
     cats = {}
     for key, title, weight in CATEGORIES:
         its = [i for i in items if i["category"] == key]

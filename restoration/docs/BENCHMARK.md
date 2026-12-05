@@ -1,6 +1,6 @@
 # Restoration benchmark (generated)
 
-Run `python restoration/tools/benchmark.py`. Last computed 2026-12-05T19:22:47.
+Run `python restoration/tools/benchmark.py`. Last computed 2026-12-05T19:22:57.
 
 **Overall weighted score: 7.69 / 100** - weighted test coverage 7.69% - known failures 0
 
@@ -35,3 +35,4 @@ None.
 | 2026-12-05T19:06:23 | 6.74 | 7.69% | 2 |
 | 2026-12-05T19:06:45 | 6.74 | 7.69% | 2 |
 | 2026-12-05T19:22:47 | 7.69 | 7.69% | 0 |
+| 2026-12-05T19:22:57 | 7.69 | 7.69% | 0 |

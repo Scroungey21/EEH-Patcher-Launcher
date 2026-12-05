@@ -9,8 +9,8 @@ from eeh import ledger, paths
 
 
 def patch_manifest():
-    report = json.loads((paths.STAGING / "patch_report.json").read_text())
-    classes = json.loads((paths.DATA_DIR / "patch_classes.json").read_text())
+    report = json.loads((paths.STAGING / "patch_report.json").read_text(encoding="utf-8-sig"))
+    classes = json.loads((paths.DATA_DIR / "patch_classes.json").read_text(encoding="utf-8-sig"))
     latest = ledger.latest_by_item()
     rows, counts = [], Counter()
     for p in report["patches"]:
@@ -34,7 +34,7 @@ def patch_manifest():
 
 
 def issues():
-    data = json.loads((paths.DATA_DIR / "issues.json").read_text())
+    data = json.loads((paths.DATA_DIR / "issues.json").read_text(encoding="utf-8-sig"))
     order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
     its = sorted(data["issues"], key=lambda i: (i["state"] != "open", order.get(i["severity"], 9), i["id"]))
     L = ["# Issue tracker (generated from data/issues.json)", "",

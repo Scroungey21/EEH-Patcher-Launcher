@@ -5,7 +5,6 @@
 | ISS-001 | high | open | security | Plaintext API key in re-agent.yaml (root and eeh-unity/) |
 | ISS-002 | high | open | distribution | Shipped _EEH_Patch package is stale vs the live/working build |
 | ISS-005 | high | open | fidelity | Gameplay modifications and QoL are baked into the core patch with no toggle |
-| ISS-014 | high | open | offline | Patched game still opens outbound HTTPS connections to the publisher's S3 CDN |
 | ISS-004 | medium | open | offline | UnlockTheDungeon server op has no local handler |
 | ISS-006 | medium | open | test-env | ReShade (d3d9.dll) injects into every run and reports effect compile errors |
 | ISS-011 | medium | open | docs | Existing docs are stale or inaccurate |
@@ -17,6 +16,7 @@
 | ISS-009 | low | open | ux | Unity 'Configuration' dialog blocks first launch |
 | ISS-010 | low | open | patch | Diagnostic trace logging ships in the release assembly |
 | ISS-016 | low | open | restoration | Hero.OnDestroy NullReferenceException during application shutdown (original game bug) |
+| ISS-014 | high | resolved | offline | Patched game still opens outbound HTTPS connections to the publisher's S3 CDN |
 | ISS-008 | medium | resolved | build | Patcher hardcoded D:\Downloads paths; project moved to H:\ |
 
 ## ISS-001 — Plaintext API key in re-agent.yaml (root and eeh-unity/)
@@ -36,12 +36,6 @@
 - Severity: high · State: open · Area: fidelity
 - Evidence: patch_classes.json: 4 gameplay_modification patches (unlock all heroes, 60% party exp, x3 replay exp, dead members get exp) and 4 qol patches (no left-click roll, map drag speed, raid intro halved x2) have toggle=false. The spec requires the faithful restoration to be playable without optional changes.
 - Plan: Move each one behind a config flag that EEHOffline reads at runtime, the same way skip_tutorial.flag works, with defaults matching the original game. Unlocking premium heroes needs a decision: those heroes were real-money content, so the offline economy has to make them obtainable somehow.
-
-## ISS-014 — Patched game still opens outbound HTTPS connections to the publisher's S3 CDN
-
-- Severity: high · State: open · Area: offline
-- Evidence: smoke run 20261205_182616_smoke_returning_l14: psutil saw 16.15.4.223:443 and 52.219.193.136:443 (ESTABLISHED), and the latter reverse-resolves to s3-us-west-1.amazonaws.com. Still present with ReShade set aside (scenario runs 20261205_185331 and _185717: 16.15.x / 52.219.x on port 443), so the traffic comes from the game, not from ReShade's update check. Hardcoded CDN URLs: BannerManager.ShowBannersFirst -> com.zadzen.cdn/android-banner.png (decompiled 137099), and InvDatabase.URL = com.zadzen.cdn/store/database.db (95003). Other WWW sites to audit: 32799, 39769, 86557 (PlayMaker), 109230 (CustomHttpRequest), 135800 (profile pictures), 136600. Connection.HaveInternetConnection is already patched.
-- Plan: 2026-12-05 HEAD check: both CDN files (android-banner.png, store/database.db) return 404 Not Found, so they are already lost and there is nothing to archive; the calls only fail. 1) Log every WWW url at runtime to pin down exactly which call fires (a small trace patch). 2) Skip the calls (offline adaptation), so the game opens zero sockets. 3) Re-run smoke.offline.no_network until it passes.
 
 ## ISS-004 — UnlockTheDungeon server op has no local handler
 
@@ -108,6 +102,13 @@
 - Severity: low · State: open · Area: restoration
 - Evidence: Seen at quit in scenario runs 20261205_184229 and 20261205_185331. Hero.OnDestroy dereferences unit.transform.FindChild("OnlyLight") after teardown has already destroyed it. It did not fire during the Home->Map->Forest1->Home transitions in the same runs. The code is unchanged from the original assembly.
 - Plan: Low impact (at quit the rest of OnDestroy's cleanup no longer matters). If a test ever catches it during a scene transition, add a restoration patch that null-guards unit/OnlyLight so the observer cleanup still runs. Tracked by system:quit.clean.
+
+## ISS-014 — Patched game still opens outbound HTTPS connections to the publisher's S3 CDN
+
+- Severity: high · State: resolved · Area: offline
+- Evidence: smoke run 20261205_182616_smoke_returning_l14: psutil saw 16.15.4.223:443 and 52.219.193.136:443 (ESTABLISHED), and the latter reverse-resolves to s3-us-west-1.amazonaws.com. Still present with ReShade set aside (scenario runs 20261205_185331 and _185717: 16.15.x / 52.219.x on port 443), so the traffic comes from the game, not from ReShade's update check. Hardcoded CDN URLs: BannerManager.ShowBannersFirst -> com.zadzen.cdn/android-banner.png (decompiled 137099), and InvDatabase.URL = com.zadzen.cdn/store/database.db (95003). Other WWW sites to audit: 32799, 39769, 86557 (PlayMaker), 109230 (CustomHttpRequest), 135800 (profile pictures), 136600. Connection.HaveInternetConnection is already patched.
+- Plan: 2026-12-05 HEAD check: both CDN files (android-banner.png, store/database.db) return 404 Not Found, so they are already lost and there is nothing to archive; the calls only fail. 1) Log every WWW url at runtime to pin down exactly which call fires (a small trace patch). 2) Skip the calls (offline adaptation), so the game opens zero sockets. 3) Re-run smoke.offline.no_network until it passes.
+- Resolution: Patch_WWW_OfflineGuard rewrites all 8 new WWW(...) sites in Assembly-CSharp to EEHOffline.NetGuard.Open, which turns http/https into an immediate local failure (the error path the game already takes when a server is down) and logs each blocked URL with its caller. The runtime log shows the S3 traffic came from ZadzenBanner.ShowBannersFirst (promo banner, already 404 upstream, so the visible behaviour is unchanged). After deploying, smoke returning_l14 (20261205_191900), smoke clean (20261205_192044) and the mission scenario (20261205_192202) all recorded zero remote connections. Caveat: sockets are sampled every 0.5 s, so a sub-second connection could be missed; the earlier runs caught the banner traffic every time.
 
 ## ISS-008 — Patcher hardcoded D:\Downloads paths; project moved to H:\
 
