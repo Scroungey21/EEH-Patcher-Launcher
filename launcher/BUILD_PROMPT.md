@@ -143,7 +143,15 @@ How it behaves:
 - **Roll back:** list of deploy backups (`live_<timestamp>`), newest first, each with Roll back (sheet). Rolling back is itself backed up so it can be undone.
 
 ### 5.3 Saves
-- **Profiles:** a profile = one save slot + one mod set with order + one flag set + display options (§7.3). Create, rename, duplicate, delete (delete keeps a final backup; [ASK] whether delete is allowed at all in v1). Switching profile swaps the live save via the same export/import as SaveGuard.
+- **Profiles:** a profile = one save slot + one mod set with order + one flag set + display options (§7.3). Create, rename, duplicate, delete. Switching profile swaps the live save via the same export/import as SaveGuard.
+- **Delete is in v1, always with a final backup** (decided by the user, 2026-12-05). The rules:
+  - **Who can be deleted.** Not the active profile: its Delete button is disabled and says "Switch to another profile first". Never the last remaining profile. Never while `epic.exe` runs (§6.4).
+  - **Confirmation.** A sheet that names the profile, with the rust destructive button "Delete profile". It explains that a final backup is kept and the profile can be brought back.
+  - **The final backup.** Written to `backups/deleted-profiles/<profile id>/<timestamp>/` (§7.6): the profile's save, in the SaveGuard layout, plus its `profile.json` (mod order, enabled states, flags, display). The backup is read back and its hashes checked **before** anything is removed. If that check fails, nothing is deleted and the error is shown.
+  - **What stays.** Installed mod files are shared and stay in the mod store.
+  - **Bringing it back.** A "Deleted profiles" list in Saves, shown only when non-empty, offers **Restore** on each entry. Restore recreates the profile under its old name (with " (restored)" appended if the name is taken). It does not make it active.
+  - **No automatic pruning.** Final backups are never removed by the "backups to keep" setting. Removing one is a separate permanent deletion, behind its own sheet that says it cannot be undone.
+  - **Actions:** `profile-delete` and `profile-restore` (§7.1). Rule tests cover the guards: the active profile, the last profile, the game running, and a failed backup check.
 - **Back up now, Reset save** (sheet; always backs up first, game boots as a first launch), **Backups** list with Restore (sheet; current save backed up first).
 - **Crash recovery:** if the sentinel exists at launcher start, the last session did not end normally: show the warning note from the concept with Keep current / Restore backup. Never restore silently.
 - **Save integrity:** latest ledger rows for `save.restart.*`, `save.kill`, `save.reset`.
@@ -232,7 +240,7 @@ Repository index (static JSON over https): `{ "name", "mods": [{ "id", "version"
 Read `restoration/data/results.jsonl` (format in `restoration/tools/eeh/ledger.py`); latest row per test wins; tests listed in its `RETIRED` map are ignored.
 
 ### 7.6 Launcher data folder
-`%LOCALAPPDATA%\EEHRestoration\` [DEFAULT]: `profiles/`, `mods/<id>/<version>/`, `backups/saves/<profile>/<timestamp>/` (same layout as SaveGuard: `save_registry.reg`, `persistent/eeh_local.db`, `had_key.txt`), `backups/game/<timestamp>/`, `session.sentinel`, `launcher.log`.
+`%LOCALAPPDATA%\EEHRestoration\` [DEFAULT]: `profiles/`, `mods/<id>/<version>/`, `backups/saves/<profile>/<timestamp>/` (same layout as SaveGuard: `save_registry.reg`, `persistent/eeh_local.db`, `had_key.txt`), `backups/deleted-profiles/<profile id>/<timestamp>/` (§5.3, never pruned automatically), `backups/game/<timestamp>/`, `session.sentinel`, `launcher.log`.
 
 ### 7.7 Flag set (ISS-005)
 One patched DLL for everyone; behaviour is switched at runtime, the way `skip_tutorial.flag` already works (the plan recorded in ISS-005). Each `gameplay_modification` and `qol` patch is changed to branch on `EEHOffline.Flags.On("<patch name>")`, defaulting to the original game's behaviour when the flag is absent. The launcher writes the profile's flags to `<game>/eeh_flags.json` before launch: `{ "<patch name>": true|false }`, nothing else. Core offline patches are not switchable. Faithful mode = every gameplay modification false. Unlocking premium heroes needs a decision on how they become obtainable offline [ASK].
@@ -346,7 +354,7 @@ Do not build everything at once. Finish a phase, run the checker and its tests, 
    *Demo:* the window opens and a panel opens and closes in dark and light, with the indicator and name tag springing between icons at the display's frame rate.
 1. **Read-only inspection.** `detect`, `check-files`, `patch-state`, `extract-art` (§4.4, into the data folder), Game files screen, Logs screen, Home over the real art. *Demo:* the real install is found and checked without writing anything.
 2. **Patch lifecycle.** `verify`, `repair`, `remove-patch`, `rollback`, backups list. *Demo:* remove the patch, re-apply it, roll back, verify; the result is byte-identical to `restoration/tools/verify_build.py`'s output. *Handover (§8):* the patch operations pass parity, then `deploy.py` and `verify_build.py` switch to `eeh-core` and their old bodies are deleted.
-3. **Saves and profiles.** Backup, restore, reset, profiles, crash recovery (§5.3, §6.5). *Demo:* reset then restore gives an identical save (the same check as `saveload.py reset`). *Handover (§8):* the save operations pass parity, `saveguard.py` switches to `eeh-core`, and `python restoration/tools/saveload.py all` passes again on the new owner, recorded in the ledger.
+3. **Saves and profiles.** Backup, restore, reset, profiles including delete and restore of a deleted profile, crash recovery (§5.3, §6.5). *Demo:* reset then restore gives an identical save (the same check as `saveload.py reset`). *Handover (§8):* the save operations pass parity, `saveguard.py` switches to `eeh-core`, and `python restoration/tools/saveload.py all` passes again on the new owner, recorded in the ledger.
 4. **Play loop.** §5.1 end to end, return to the launcher, Force quit. *Demo:* play, quit in game, the launcher comes back with the summary; kill the game, the recovery note appears on next start.
 5. **Runtime flags (required: ISS-005).** `EEHOffline.Flags` plus the patcher changes of §7.7, real switches in §5.5, Faithful mode. *Demo:* a Faithful profile boots with no gameplay modification active, proved by a scenario run (for example replayed-mission exp is x1) recorded in the ledger.
 6. **Mods.** Manifest validation, install, order, conflicts, dependencies, per-profile apply with backup, repositories. *Demo:* two texture mods with a shared file show the override and the later one wins in game.
@@ -367,9 +375,8 @@ What was built (files), checker result, tests run and their results, what was de
 
 ## 14. Open questions for the user
 
-Resolved (user, 2026-12-05): the §9 stack is a .NET app with Avalonia, and the core is the single owner of save and patch logic (§8).
+Resolved (user, 2026-12-05): the §9 stack is a .NET app with Avalonia, the core is the single owner of save and patch logic (§8), and profiles can be deleted in v1 with a final backup (§5.3).
 
-1. §5.3 may a profile be deleted in v1?
-2. §5.4 apply mods persistently (default) or only for the session?
-3. §7.2 support `il-patch` mods (needs a patcher plug-in API)?
-4. §9 should the launcher itself ever run on an Android device?
+1. §5.4 apply mods persistently (default) or only for the session?
+2. §7.2 support `il-patch` mods (needs a patcher plug-in API)?
+3. §9 should the launcher itself ever run on an Android device?

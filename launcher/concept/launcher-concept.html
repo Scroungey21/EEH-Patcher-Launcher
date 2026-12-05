@@ -461,6 +461,10 @@ select.field { padding-right: var(--s2); }
         <div class="section-head first"><h3>Profiles</h3><p>A profile is a save, a mod set and gameplay settings</p></div>
         <div class="group" id="profileList"></div>
         <div class="row-actions after-gap"><button class="btn" id="newProfileBtn">New profile</button><button class="btn" id="simulateCrashBtn">Simulate an interrupted session</button></div>
+        <div id="deletedSection" hidden>
+          <div class="section-head"><h3>Deleted profiles</h3><p>Each keeps a final backup of its save, mods and settings</p></div>
+          <div class="group" id="deletedList"></div>
+        </div>
         <div class="section-head"><h3>Save of this profile</h3><p>Backups are made before every launch and before every reset</p></div>
         <div class="group">
           <div class="item"><div class="item-main"><div class="item-title">Back up now</div><div class="item-sub">Copies the registry save and the local database</div></div><button class="btn" id="backupNowBtn">Back up</button></div>
@@ -632,7 +636,7 @@ const SPRING_DROP = { response: 0.3, damping: 0.8 };  // drag release carries mo
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-const ui = { screen: "home", platform: "windows", playing: null, profiles: ["Main"], profile: "Main", saveBackups: [], mods: SAMPLE_MODS.map((m) => ({ ...m })), mode: "faithful", qol: {}, log: "game", tagShown: 0 };
+const ui = { screen: "home", platform: "windows", playing: null, profiles: ["Main"], profile: "Main", deletedProfiles: [], saveBackups: [], mods: SAMPLE_MODS.map((m) => ({ ...m })), mode: "faithful", qol: {}, log: "game", tagShown: 0 };
 const springs = new WeakMap();
 
 // ===== 2. FUNCTIONS: motion, feedback, navigation, renderers =====
@@ -769,11 +773,35 @@ function renderFiles() {
 }
 
 function renderSaves() {
-  $("#profileList").innerHTML = ui.profiles.map((p) => itemRow({ lead: `<span class="portrait" data-hero="${heroOf(p)}"></span>`, title: p, sub: p === ui.profile ? "Active" : "Mods and settings of its own", right: p === ui.profile ? `<span class="badge accent">Active</span>` : `<button class="btn" data-profile="${p}">Switch</button>` })).join("");
+  $("#profileList").innerHTML = ui.profiles.map((p) => {
+    const active = p === ui.profile;
+    const remove = active
+      ? `<button class="btn btn-danger" disabled title="Switch to another profile first" aria-label="Delete ${p}: switch to another profile first">Delete</button>`
+      : `<button class="btn btn-danger" data-delete-profile="${p}">Delete</button>`;
+    const actions = active ? `<span class="badge accent">Active</span>${remove}` : `<button class="btn" data-profile="${p}">Switch</button>${remove}`;
+    return itemRow({ lead: `<span class="portrait" data-hero="${heroOf(p)}"></span>`, title: p, sub: active ? "Active" : "Mods and settings of its own", right: `<div class="row-actions">${actions}</div>` });
+  }).join("");
+  $("#deletedSection").hidden = ui.deletedProfiles.length === 0;
+  $("#deletedList").innerHTML = ui.deletedProfiles.map((d) => itemRow({ icon: "i-undo", title: d.name, sub: `Deleted ${d.when}. Final backup kept.`, right: `<button class="btn" data-restore-profile="${d.name}">Restore</button>` })).join("");
   $("#saveBackupCount").textContent = `${ui.saveBackups.length} kept for this profile`;
   $("#saveBackupList").innerHTML = ui.saveBackups.map((b) => itemRow({ icon: "i-save", title: b.when, sub: b.why, right: `<button class="btn" data-restore="${b.when}">Restore</button>` })).join("") || itemRow({ title: "No backups yet", sub: "One is made before every launch" });
   $("#factProfile").textContent = ui.profile;
   $("#chipPortrait").dataset.hero = heroOf(ui.profile);
+}
+
+// Delete keeps a verified final backup first; the active profile and the last profile cannot be deleted (BUILD_PROMPT 5.3).
+async function deleteProfile(name) {
+  if (name === ui.profile || ui.profiles.length < 2) return;
+  const ok = await confirmSheet(`Delete ${name}?`, "A final backup of its save, mods and settings is kept under Deleted profiles, where you can bring it back. Installed mods stay.", "Delete profile", true);
+  if (!ok) return;
+  ui.profiles = ui.profiles.filter((p) => p !== name);
+  ui.deletedProfiles.unshift({ name, when: new Date().toLocaleString() });
+  renderSaves(); toast(`${name} deleted. Final backup kept.`);
+}
+function restoreProfile(name) {
+  const restored = ui.profiles.includes(name) ? `${name} (restored)` : name;
+  ui.deletedProfiles = ui.deletedProfiles.filter((d) => d.name !== name);
+  ui.profiles.push(restored); renderSaves(); toast(`${restored} restored`);
 }
 
 function modConflicts() {
@@ -931,6 +959,8 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.mod) { const m = ui.mods.find((x) => x.id === t.dataset.mod); m.on = !m.on; return renderMods(); }
   if (t.dataset.qol) { const i = +t.dataset.qol; ui.qol[i] = t.getAttribute("aria-checked") !== "true"; if (ui.mode === "faithful" && ui.qol[i]) { setSeg($("#modeSeg"), $('#modeSeg [data-mode="custom"]')); ui.mode = "custom"; } return renderTuning(); }
   if (t.dataset.profile) { ui.profile = t.dataset.profile; renderSaves(); return toast(`Switched to ${ui.profile}`); }
+  if (t.dataset.deleteProfile) return deleteProfile(t.dataset.deleteProfile);
+  if (t.dataset.restoreProfile) return restoreProfile(t.dataset.restoreProfile);
   if (t.dataset.rollback && await confirmSheet("Roll back the game files?", `The game DLLs go back to the ones saved in ${t.dataset.rollback}. Saves are not touched. You can roll forward again from this list.`, "Roll back")) return toast("Rolled back. Verify to confirm.");
   if (t.dataset.restore && await confirmSheet("Restore this backup?", `Your current save is backed up first, then replaced by the backup from ${t.dataset.restore}.`, "Restore")) return toast("Backup restored");
   if (t.dataset.extract) { const i = t.dataset.extract; return runJob(t, null, $(`#exStatus${i}`), ["Reading asset files", "Writing files", `Done: ${EXTRACTORS[i][1]}`], 1500); }
