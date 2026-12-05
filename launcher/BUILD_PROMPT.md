@@ -43,7 +43,7 @@ Facts you will need: the game exe is `epic.exe`; a first launch shows Unity's "C
 `launcher/concept/launcher-concept.html` is not a mood board. Layout, screen list, wording, tokens, motion values and states are to be reproduced. Any deviation is listed in the phase report with a reason. Its actions are simulated and its numbers are a dated snapshot (`launcher/concept/fill_snapshot.py`); the real app reads live data (§7).
 
 ### 4.2 Governing skills
-- **The look is a game launcher, not a utility** (user direction, 2026-12-05). The model is the HoYoverse and Riot launchers: the home screen is one full-bleed piece of the game's own key art with **Play at the bottom left**. The other screens are **icons at the top left** that show their name when hovered, focused or selected. The materials are Apple's **opaque + glass** pair. The user also named the Dusklight launcher as a reference, but it could not be found, so it is not reflected yet [ASK for a link].
+- **The look is a game launcher, not a utility** (user direction, 2026-12-05). The model is the HoYoverse and Riot launchers: the home screen is one full-bleed piece of the game's own key art with **Play at the bottom left**. The other screens are **icons at the top left** that show their name when hovered, focused or selected. The materials are Apple's **opaque + glass** pair. The user first named the Dusklight launcher as a reference too, then dropped it (2026-12-05); it plays no part in the design.
 - **The game's own visual language comes first** (§4.4): its key art, its Lithos display face, its teal stone buttons and stone rims, its rust buttons, its gold rules and its hero portraits. Invented decoration is avoided.
 - **`/apple-design`** governs feel and materials:
   - Respond on pointer-down.
@@ -283,4 +283,3 @@ What was built (files), checker result, tests run and their results, what was de
 3. §5.3 may a profile be deleted in v1?
 4. §5.4 apply mods persistently (default) or only for the session?
 5. §7.2 support `il-patch` mods (needs a patcher plug-in API)?
-6. §4.2 the Dusklight launcher reference: a link or screenshot, so its cues can be compared with the concept.
