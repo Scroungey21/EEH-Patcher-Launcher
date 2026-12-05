@@ -1,188 +1,263 @@
 <!DOCTYPE html>
 <!-- FILE: launcher/concept/launcher-concept.html
-     WHAT: Interactive concept of the EEH Restoration launcher; the literal visual and interaction reference for the build (BUILD_PROMPT.md section 4).
+     WHAT: Interactive concept of the EEH Restoration launcher; the literal visual and interaction reference for the build (BUILD_PROMPT.md sections 4 and 5).
      ROLE: concept
-     TALKS TO: nothing (self-contained; every action is simulated, data is a dated snapshot of the real project) -->
+     TALKS TO: assets/ (game art and the Lithos font written by extract_art.py; optional, the page falls back to gradients and system fonts without it)
+     WHY LONG: one self-contained concept file by design (markup, styles and script of one screen set stay together) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EEH Restoration launcher (concept)</title>
 <style>
-/* Design floor (hallmark Floor + apple-design): tokens only past this block, no `transition: all`,
-   only transform/opacity animate, focus-visible everywhere, reduced motion / transparency / contrast honoured. */
+/* Design floor (hallmark Floor + apple-design): tokens only past this block, no `transition: all`, only transform/opacity
+   animate, focus-visible everywhere, reduced motion / transparency / contrast honoured.
+   Materials: glass (blurred, translucent) only for chrome that floats over the game art (nav, home cluster, platform switch,
+   toasts); opaque for content (panels, groups, sheets). Never glass on glass. */
+@font-face { font-family: "EEH Lithos"; src: url("assets/lithos.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
 :root {
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-display: "EEH Lithos", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;   /* the game's own display face */
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
-  --bg: #f5f5f7; --surface: #ffffff; --surface-raised: #ffffff; --sidebar: rgba(232, 232, 237, 0.78);
-  --toolbar: rgba(245, 245, 247, 0.72); --text: #1d1d1f; --text-2: #4b4b52; --text-3: #6b6b72;
-  --line: rgba(0, 0, 0, 0.1); --line-strong: rgba(0, 0, 0, 0.18); --fill: rgba(0, 0, 0, 0.05); --fill-strong: rgba(0, 0, 0, 0.09);
-  --accent: #b14b17; --accent-text: #ffffff; --accent-soft: rgba(177, 75, 23, 0.12); --accent-line: rgba(177, 75, 23, 0.35);
-  --ok: #1d7a3b; --ok-soft: rgba(29, 122, 59, 0.12); --warn: #8f5600; --warn-soft: rgba(176, 108, 0, 0.14);
-  --bad: #bf2630; --bad-soft: rgba(191, 38, 48, 0.1); --scrim: rgba(0, 0, 0, 0.3);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
-  --hero-a: #f3d9c6; --hero-b: #d9e4ef; --hero-c: #efe6d2;
-  --knob: #ffffff; --knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --r-sm: 7px; --r-md: 11px; --r-lg: 16px; --r-xl: 22px;
+  /* Game palette, sampled from the game's UI atlases (MainMenuAtlas, CommonScreenAtlas): teal stone buttons, rust buttons, gold rules, stone rims */
+  --teal-top: #1fa9ba; --teal-bottom: #0a6575; --rust-top: #c4561f; --rust-bottom: #8e340f; --gold: #e0b25c; --stone: #a19c93;
+  --on-art: #fbf6ec; --on-art-2: rgba(251, 246, 236, 0.84);
+  --art-fallback: radial-gradient(90% 70% at 70% 20%, #c98a2c, transparent 60%), radial-gradient(70% 60% at 15% 85%, #3d5a1c, transparent 70%), linear-gradient(#5a3a16, #15110c);
+  --panel: #1b1815; --surface: #25211d; --surface-raised: #2f2a25;
+  --text: #f5efe4; --text-2: #d4cabb; --text-3: #a99e8e;
+  --line: rgba(255, 240, 220, 0.1); --line-strong: rgba(255, 240, 220, 0.2); --fill: rgba(255, 240, 220, 0.06); --fill-strong: rgba(255, 240, 220, 0.12);
+  --link: #5fd3e1; --accent-soft: rgba(31, 169, 186, 0.18);
+  --ok: #6fd69a; --ok-soft: rgba(111, 214, 154, 0.15); --warn: #f2bd5c; --warn-soft: rgba(242, 189, 92, 0.15);
+  --bad: #ff8a78; --bad-soft: rgba(255, 138, 120, 0.15); --scrim: rgba(0, 0, 0, 0.5);
+  --glass: rgba(22, 18, 14, 0.5); --glass-strong: rgba(22, 18, 14, 0.7); --glass-edge: rgba(255, 244, 225, 0.18);
+  --glass-text: #f8f2e8; --glass-text-2: rgba(248, 242, 232, 0.76); --glass-well: rgba(0, 0, 0, 0.28); --glass-rim: rgba(255, 244, 225, 0.1);
+  --shadow-sm: 0 0 0 0.5px var(--line-strong); --shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 0.5px rgba(255, 240, 220, 0.16);
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.35); --knob: #ffffff; --knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 24px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
-  --t-fast: 120ms; --t-mid: 220ms; --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --sidebar-w: 232px; --measure: 760px;
-  color-scheme: light;
-}
-:root[data-theme="dark"] {
-  --bg: #1c1c1e; --surface: #2a2a2d; --surface-raised: #323236; --sidebar: rgba(38, 38, 41, 0.82);
-  --toolbar: rgba(28, 28, 30, 0.72); --text: #f5f5f7; --text-2: #d1d1d6; --text-3: #a8a8ae;
-  --line: rgba(255, 255, 255, 0.11); --line-strong: rgba(255, 255, 255, 0.2); --fill: rgba(255, 255, 255, 0.06); --fill-strong: rgba(255, 255, 255, 0.11);
-  --accent: #ff9257; --accent-text: #1d1d1f; --accent-soft: rgba(255, 146, 87, 0.16); --accent-line: rgba(255, 146, 87, 0.45);
-  --ok: #5fd389; --ok-soft: rgba(95, 211, 137, 0.14); --warn: #ffbd5a; --warn-soft: rgba(255, 189, 90, 0.14);
-  --bad: #ff7a72; --bad-soft: rgba(255, 122, 114, 0.14); --scrim: rgba(0, 0, 0, 0.5);
-  --shadow-sm: 0 0 0 0.5px rgba(255, 255, 255, 0.1); --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
-  --hero-a: #4a2a1a; --hero-b: #1e2b3a; --hero-c: #3a3322;
+  --t-fast: 120ms; --t-mid: 240ms; --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --edge: 28px; --rail-button: 42px; --panel-top: 112px;
   color-scheme: dark;
 }
+:root[data-theme="light"] {
+  --panel: #f3eee5; --surface: #fffdf9; --surface-raised: #ffffff;
+  --text: #1f1a15; --text-2: #4a4239; --text-3: #6b6154;
+  --line: rgba(60, 40, 20, 0.12); --line-strong: rgba(60, 40, 20, 0.22); --fill: rgba(60, 40, 20, 0.05); --fill-strong: rgba(60, 40, 20, 0.1);
+  --link: #0a6a78; --accent-soft: rgba(10, 106, 120, 0.12);
+  --ok: #1d7a3b; --ok-soft: rgba(29, 122, 59, 0.12); --warn: #8a5300; --warn-soft: rgba(176, 108, 0, 0.14);
+  --bad: #b8261c; --bad-soft: rgba(184, 38, 28, 0.1); --scrim: rgba(20, 14, 8, 0.35);
+  --glass: rgba(250, 246, 238, 0.62); --glass-strong: rgba(250, 246, 238, 0.82); --glass-edge: rgba(255, 255, 255, 0.7);
+  --glass-text: #1f1a15; --glass-text-2: rgba(31, 26, 21, 0.72); --glass-well: rgba(60, 40, 20, 0.12); --glass-rim: rgba(60, 40, 20, 0.1);
+  --shadow-lg: 0 30px 80px rgba(40, 24, 8, 0.35), 0 0 0 0.5px rgba(60, 40, 20, 0.18);
+  color-scheme: light;
+}
 @media (prefers-reduced-transparency: reduce) {
-  :root { --sidebar: #e8e8ed; --toolbar: #f5f5f7; }
-  :root[data-theme="dark"] { --sidebar: #262629; --toolbar: #1c1c1e; }
+  :root { --glass: #221d18; --glass-strong: #221d18; }
+  :root[data-theme="light"] { --glass: #f6f1e8; --glass-strong: #f6f1e8; }
 }
 @media (prefers-contrast: more) {
-  :root { --line: rgba(0, 0, 0, 0.35); --text-3: #3a3a3f; }
-  :root[data-theme="dark"] { --line: rgba(255, 255, 255, 0.4); --text-3: #e0e0e5; }
+  :root { --line: rgba(255, 240, 220, 0.4); --text-3: #e2d8c8; --glass: rgba(10, 8, 6, 0.9); --glass-strong: rgba(10, 8, 6, 0.94); --glass-edge: rgba(255, 255, 255, 0.6); }
+  :root[data-theme="light"] { --line: rgba(60, 40, 20, 0.45); --text-3: #3a3128; --glass: rgba(255, 255, 255, 0.95); --glass-strong: #ffffff; --glass-edge: rgba(0, 0, 0, 0.5); }
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { overflow-x: clip; margin: 0; height: 100%; }
-body { font: 400 0.875rem/1.45 var(--font); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+html, body { overflow: clip; margin: 0; height: 100%; }
+body { font: 400 0.875rem/1.45 var(--font); color: var(--text); background: #15110c; -webkit-font-smoothing: antialiased; font-synthesis: none; }
 button, input, select { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* ---------- window ---------- */
-.app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: 100vh; }
-.sidebar { position: relative; display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4) var(--s3); background: var(--sidebar);
-  backdrop-filter: blur(30px) saturate(170%); -webkit-backdrop-filter: blur(30px) saturate(170%); border-right: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: var(--s3); padding: var(--s1) var(--s2) var(--s3); }
-.brand-mark { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--accent); color: var(--accent-text); }
-.brand-name { font: 600 0.875rem/1.2 var(--font-display); letter-spacing: -0.01em; }
-.brand-sub { font-size: 0.75rem; color: var(--text-3); }
-.nav { position: relative; display: flex; flex-direction: column; gap: 2px; }
-.nav-pill { position: absolute; left: 0; right: 0; top: 0; height: 32px; border-radius: var(--r-sm); background: var(--fill-strong); will-change: transform; pointer-events: none; }
-.nav-group { font-size: 0.75rem; color: var(--text-3); padding: var(--s3) var(--s2) var(--s1); }
-.nav button { position: relative; display: flex; align-items: center; gap: var(--s3); height: 32px; padding: 0 var(--s2); border: 0; border-radius: var(--r-sm);
-  background: transparent; text-align: left; cursor: default; color: var(--text-2); }
-.nav button[aria-current="page"] { color: var(--text); font-weight: 500; }
-.nav button:active { transform: scale(0.98); }
-.nav svg { width: 17px; height: 17px; flex: none; color: var(--text-3); }
-.nav button[aria-current="page"] svg { color: var(--accent); }
-.nav .count { margin-left: auto; font-size: 0.75rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s2); }
-.foot-label { font-size: 0.75rem; color: var(--text-3); }
+/* ---------- materials ---------- */
+.glass { background: var(--glass); color: var(--glass-text); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim), 0 0 0 0.5px rgba(0, 0, 0, 0.28), var(--shadow-float); }
+.glass-strong { background: var(--glass-strong); }
 
-.main { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-.toolbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--s3); height: 52px; padding: 0 var(--s5);
-  background: var(--toolbar); backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%); }
-.toolbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px; pointer-events: none;
-  background: linear-gradient(var(--toolbar), transparent); opacity: 0; transition: opacity var(--t-mid) var(--ease-out); }
-.toolbar[data-scrolled="true"]::after { opacity: 1; }
-.toolbar h1 { font: 600 1.0625rem/1.2 var(--font-display); letter-spacing: -0.015em; margin: 0; }
-.toolbar .spacer { flex: 1; }
-.concept-tag { font-size: 0.75rem; color: var(--text-3); padding: 3px var(--s2); border: 1px solid var(--line); border-radius: 999px; }
-.scroll { flex: 1; overflow-y: auto; overflow-x: clip; }
-.screen { padding: var(--s3) var(--s5) var(--s7); max-width: 1040px; margin: 0 auto; }
-.screen[hidden] { display: none; }
+/* ---------- the stage: game art, always full bleed ---------- */
+.stage { position: fixed; inset: 0; overflow: hidden; }
+.art { position: absolute; inset: 0; background: var(--art-fallback); }
+.art-layer { position: absolute; inset: 0; background-size: cover; background-position: 50% 38%; background-repeat: no-repeat; }
+.art-sharp { background-image: url("assets/key-art.jpg"); }
+.art-blur { background-image: url("assets/key-art-blur.jpg"); opacity: 0; transform: scale(1.04); }
+.art-shade { background: linear-gradient(180deg, rgba(8, 6, 4, 0.5) 0, transparent 20%),
+  radial-gradient(120% 95% at 0% 100%, rgba(10, 8, 6, 0.88) 0, rgba(10, 8, 6, 0.55) 34%, transparent 64%); }
+
+/* ---------- top bar: nav rail (left), platform and window controls (right) ---------- */
+.topbar { position: absolute; z-index: 10; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s4) var(--edge) 0 calc(var(--edge) - 8px); }
+.rail-wrap { position: relative; }
+.rail { position: relative; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; }
+.rail button { position: relative; z-index: 1; width: var(--rail-button); height: var(--rail-button); flex: none; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: transparent; color: var(--glass-text-2); transition: transform var(--t-fast) var(--ease-out); }
+.rail button:hover, .rail button[aria-current="page"] { color: var(--glass-text); }
+.rail button[aria-current="page"] { color: #ffffff; }
+.rail button:active { transform: scale(0.92); }
+.rail svg { width: 19px; height: 19px; }
+.rail .sep { width: 1px; height: 22px; margin: 0 var(--s1); background: var(--glass-edge); flex: none; }
+.rail-indicator { position: absolute; z-index: 0; top: 4px; left: 0; width: var(--rail-button); height: var(--rail-button); border-radius: 50%; pointer-events: none; will-change: transform;
+  background: linear-gradient(var(--teal-top), var(--teal-bottom)); box-shadow: inset 0 0 0 2px var(--stone), inset 0 2px 0 3px rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.35); }
+.home-mark { width: 34px; height: 30px; display: grid; place-items: center; background: center / contain no-repeat; }
+.has-art .home-mark { background-image: url("assets/hero-warrior.png"); }
+.has-art .home-mark svg { opacity: 0; }
+.rail .count { position: absolute; top: 1px; right: 1px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; display: grid; place-items: center;
+  font-size: 0.6875rem; font-weight: 700; line-height: 1; color: #ffffff; background: linear-gradient(var(--rust-top), var(--rust-bottom)); box-shadow: 0 0 0 1.5px var(--stone); font-variant-numeric: tabular-nums; }
+.name-tag { position: absolute; z-index: 11; top: calc(100% + var(--s2)); left: 0; padding: 5px var(--s3); border-radius: 999px; white-space: nowrap; pointer-events: none;
+  font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.005em; opacity: 0; will-change: transform, opacity; }
+.top-right { margin-left: auto; display: flex; align-items: center; gap: var(--s2); }
+.concept-tag { font-size: 0.75rem; padding: 6px var(--s3); border-radius: 999px; }
+.win { display: flex; gap: 2px; padding: 3px; border-radius: 999px; }
+.win button { width: 30px; height: 30px; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--glass-text-2); }
+.win button:hover { color: var(--glass-text); background: var(--glass-well); }
+.win svg { width: 14px; height: 14px; }
+
+/* ---------- segmented control: equal segments, one sliding thumb ---------- */
+.seg { --i: 0; --n: 2; position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 10px; background: var(--fill-strong); }
+.seg button { position: relative; z-index: 1; height: 28px; padding: 0 var(--s4); border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font-weight: 500; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.seg button[aria-pressed="true"] { color: var(--text); }
+.seg svg { width: 15px; height: 15px; flex: none; }
+.seg-thumb { position: absolute; z-index: 0; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n)); border-radius: 8px; pointer-events: none;
+  background: var(--surface-raised); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22), 0 0 0 0.5px var(--line-strong); transform: translateX(calc(var(--i) * 100%)); transition: transform var(--t-mid) var(--ease-out); }
+.seg.on-glass { background: var(--glass); padding: 3px; border-radius: 999px; }
+.seg.on-glass button { height: 30px; border-radius: 999px; color: var(--glass-text-2); }
+.seg.on-glass button[aria-pressed="true"] { color: #ffffff; }
+.seg.on-glass .seg-thumb { top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 999px; background: linear-gradient(var(--teal-top), var(--teal-bottom)); box-shadow: inset 0 0 0 1.5px var(--stone); }
+
+/* ---------- home: the game art, the title and Play, bottom left ---------- */
+.home { position: absolute; z-index: 2; left: var(--edge); right: var(--edge); bottom: var(--edge); display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s5); will-change: opacity; }
+.home-main { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s4); max-width: 640px; min-width: 0; color: var(--on-art); }
+.game-title { margin: 0; font: 700 clamp(2.5rem, 5.4vw, 4.6rem)/0.92 var(--font-display); color: var(--on-art); overflow-wrap: break-word;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4), 0 10px 32px rgba(0, 0, 0, 0.6); }
+.game-title .title-top { display: block; font-size: 0.5em; color: var(--gold); margin-bottom: 0.12em; }
+.home-line { margin: 0; max-width: 48ch; text-wrap: pretty; font-size: 1rem; color: var(--on-art-2); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7); }
+.play-row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.play { position: relative; width: 264px; height: 79px; border: 0; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; gap: var(--s3);
+  font: 700 1.875rem/1 var(--font-display); color: #ffffff; text-shadow: 0 2px 0 rgba(0, 45, 55, 0.65);
+  background: linear-gradient(#36cddc, var(--teal-top) 40%, var(--teal-bottom)); box-shadow: inset 0 0 0 4px var(--stone), inset 0 0 0 6px rgba(0, 0, 0, 0.25), 0 14px 34px rgba(0, 0, 0, 0.5);
+  transition: transform var(--t-fast) var(--ease-out); }
+.has-art .play { background: url("assets/play-button.png") center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.5)); }
+.play::after { content: ""; position: absolute; inset: 8px 10px; border-radius: 16px; background: rgba(255, 255, 255, 0.16); opacity: 0; transition: opacity var(--t-fast) linear; pointer-events: none; }
+.play:hover::after { opacity: 1; }
+.play:active { transform: scale(0.97); }
+.play svg { width: 24px; height: 24px; filter: drop-shadow(0 2px 0 rgba(0, 45, 55, 0.65)); }
+.round { width: 58px; height: 58px; border: 0; background: var(--glass-strong); border-radius: 50%; display: grid; place-items: center; transition: transform var(--t-fast) var(--ease-out); }
+.round:active { transform: scale(0.94); }
+.round svg { width: 20px; height: 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.chip { display: inline-flex; align-items: center; gap: var(--s2); height: 34px; padding: 0 var(--s3) 0 var(--s2); border: 0; border-radius: 999px; font-size: 0.8125rem; transition: transform var(--t-fast) var(--ease-out); }
+.chip:active { transform: scale(0.97); }
+.chip .k { color: var(--glass-text-2); }
+.chip svg { width: 15px; height: 15px; flex: none; }
+.chip .portrait { width: 24px; height: 24px; }
+.tone-ok { color: var(--ok); } .tone-warn { color: var(--warn); }
+.session { display: none; align-items: center; gap: var(--s4); padding: var(--s3) var(--s4) var(--s3) var(--s5); border-radius: var(--r-xl); }
+.home[data-state="playing"] .session, .home[data-state="starting"] .session { display: flex; }
+.home[data-state="playing"] .idle, .home[data-state="starting"] .idle { display: none; }
+.pulse { position: relative; width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--ok); }
+.pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ok); animation: ring 2s ease-out infinite; }
+@keyframes ring { from { transform: scale(1); opacity: 0.6; } to { transform: scale(2.8); opacity: 0; } }
+.timer { font: 600 1.5rem/1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.session-line { font-size: 0.8125rem; color: var(--glass-text-2); }
+.session-text { flex: 1; min-width: 200px; }
+.session .row-actions { flex-wrap: nowrap; }
+.news { width: 340px; flex: none; padding: var(--s4); border-radius: var(--r-xl); }
+.news h2 { margin: 0 0 var(--s2); font: 600 0.9375rem/1.3 var(--font); }
+.news p { margin: 0 0 var(--s3); font-size: 0.75rem; color: var(--glass-text-2); }
+.news ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.news li { display: flex; align-items: center; gap: var(--s2); font-size: 0.8125rem; }
+.news li svg { width: 15px; height: 15px; flex: none; }
+.news li span { flex: 1; min-width: 0; }
+.news .more { margin-top: var(--s3); border: 0; background: transparent; padding: 0; color: var(--glass-text); font-weight: 600; font-size: 0.8125rem; }
+
+/* ---------- panels: opaque sheets over the blurred art ---------- */
+.panel { position: absolute; z-index: 5; top: var(--panel-top); left: var(--edge); bottom: var(--edge); width: min(1080px, calc(100% - 2 * var(--edge)));
+  display: flex; flex-direction: column; background: var(--panel); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); overflow: hidden;
+  opacity: 0; visibility: hidden; transform-origin: 20px -40px; will-change: transform, opacity; }
+.panel::before { content: ""; position: absolute; top: 0; left: var(--s5); right: var(--s5); height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0.7; }
+.panel-head { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--s3); padding: var(--s4) var(--s5) var(--s3); background: var(--panel); }
+.panel-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -14px; height: 14px; pointer-events: none; background: linear-gradient(var(--panel), transparent); opacity: 0; transition: opacity var(--t-mid) var(--ease-out); }
+.panel-head[data-scrolled="true"]::after { opacity: 1; }
+.panel-head h2 { margin: 0; font: 700 1.625rem/1.1 var(--font-display); }
+.close { margin-left: auto; width: 44px; height: 44px; flex: none; border: 0; border-radius: 12px; display: grid; place-items: center; color: #ffffff;
+  background: linear-gradient(var(--teal-top), var(--teal-bottom)); box-shadow: inset 0 0 0 2px var(--stone); transition: transform var(--t-fast) var(--ease-out); }
+.has-art .close { background: url("assets/close-button.png") center / contain no-repeat; box-shadow: none; }
+.has-art .close svg { opacity: 0; }
+.close:active { transform: scale(0.93); }
+.close svg { width: 18px; height: 18px; }
+.panel-scroll { flex: 1; overflow-y: auto; overflow-x: clip; padding: var(--s1) var(--s5) var(--s6); }
 
 /* ---------- primitives ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); height: 30px; padding: 0 var(--s4); border-radius: var(--r-sm);
-  border: 1px solid var(--line-strong); background: var(--surface-raised); box-shadow: var(--shadow-sm); cursor: default; white-space: nowrap;
-  transition: transform var(--t-fast) var(--ease-out), background-color var(--t-fast) linear; }
-.btn:active { transform: scale(0.97); background: var(--fill-strong); }
-.btn[disabled] { opacity: 0.45; }
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); height: 32px; padding: 0 var(--s4); border-radius: 10px;
+  border: 1px solid var(--line-strong); background: var(--surface-raised); white-space: nowrap; font-weight: 500; transition: transform var(--t-fast) var(--ease-out); }
+.btn:hover { border-color: var(--text-3); }
+.btn:active { transform: scale(0.97); }
+.btn[disabled] { opacity: 0.45; cursor: default; }
 .btn svg { width: 15px; height: 15px; }
-.btn-primary { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 500; }
-.btn-primary:active { background: var(--accent); filter: brightness(0.92); }
+.btn-primary { color: #ffffff; border-color: transparent; background: linear-gradient(#148fa0, #0a6170); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 0 1px var(--stone); }
+.btn-primary:hover { border-color: transparent; }
+.btn-destructive { color: #ffffff; border-color: transparent; background: linear-gradient(var(--rust-top), var(--rust-bottom)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 0 1px var(--stone); }
 .btn-danger { color: var(--bad); }
-.btn-plain { border-color: transparent; background: transparent; box-shadow: none; color: var(--accent); padding: 0 var(--s2); }
-.btn-play { height: 48px; padding: 0 var(--s6); border-radius: var(--r-md); font: 600 1rem/1 var(--font-display); letter-spacing: -0.01em; }
-.btn-play svg { width: 18px; height: 18px; }
+.btn-large { height: 44px; padding: 0 var(--s5); border-radius: var(--r-md); font-size: 0.9375rem; }
+.btn-link { height: auto; padding: 0; border: 0; background: transparent; color: var(--link); }
 .row-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.row-actions.end { justify-content: flex-end; }
+.after-gap { margin-top: var(--s3); }
 
 .group { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
-.group + .group, .section + .section { margin-top: var(--s5); }
-.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin: var(--s5) var(--s1) var(--s2); }
-.section-head h2 { font: 600 0.9375rem/1.3 var(--font-display); letter-spacing: -0.01em; margin: 0; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s4); margin: var(--s5) var(--s1) var(--s2); }
+.section-head.first { margin-top: var(--s2); align-items: center; }
+.section-head h3 { font: 600 0.9375rem/1.3 var(--font); margin: 0; }
 .section-head p { margin: 0; color: var(--text-3); font-size: 0.8125rem; }
-.item { display: flex; align-items: center; gap: var(--s3); min-height: 48px; padding: var(--s3) var(--s4); }
+.item { display: flex; align-items: center; gap: var(--s3); min-height: 52px; padding: var(--s3) var(--s4); }
 .item + .item { border-top: 1px solid var(--line); }
 .item-main { flex: 1; min-width: 0; }
 .item-title { font-weight: 500; overflow-wrap: break-word; }
 .item-sub { color: var(--text-3); font-size: 0.8125rem; overflow-wrap: anywhere; }
 .mono { font-family: var(--font-mono); font-size: 0.78rem; }
-.ico { width: 30px; height: 30px; border-radius: 8px; flex: none; display: grid; place-items: center; background: var(--fill); color: var(--text-2); }
+.ico { width: 32px; height: 32px; border-radius: 9px; flex: none; display: grid; place-items: center; background: var(--fill); color: var(--text-2); }
 .ico svg { width: 16px; height: 16px; }
 .ico.ok { background: var(--ok-soft); color: var(--ok); } .ico.warn { background: var(--warn-soft); color: var(--warn); }
-.ico.bad { background: var(--bad-soft); color: var(--bad); } .ico.accent { background: var(--accent-soft); color: var(--accent); }
-.badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 var(--s2); border-radius: 999px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; background: var(--fill); color: var(--text-2); }
+.ico.bad { background: var(--bad-soft); color: var(--bad); } .ico.accent { background: var(--accent-soft); color: var(--link); }
+.portrait { width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--fill-strong) center / 82% no-repeat; box-shadow: inset 0 0 0 1.5px var(--stone); }
+.has-art .portrait[data-hero="warrior"] { background-image: url("assets/hero-warrior.png"); }
+.has-art .portrait[data-hero="knight"] { background-image: url("assets/hero-knight.png"); }
+.has-art .portrait[data-hero="ranger"] { background-image: url("assets/hero-ranger.png"); }
+.badge { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 var(--s2); border-radius: 999px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; background: var(--fill); color: var(--text-2); }
+.badge svg { width: 12px; height: 12px; }
 .badge.ok { background: var(--ok-soft); color: var(--ok); } .badge.warn { background: var(--warn-soft); color: var(--warn); }
-.badge.bad { background: var(--bad-soft); color: var(--bad); } .badge.accent { background: var(--accent-soft); color: var(--accent); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); } .badge.accent { background: var(--accent-soft); color: var(--link); }
 
-.switch { position: relative; width: 38px; height: 22px; flex: none; border: 0; border-radius: 999px; background: var(--fill-strong); cursor: default;
-  transition: background-color var(--t-mid) var(--ease-out); }
-.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--knob);
-  box-shadow: var(--knob-shadow); transition: transform var(--t-mid) var(--ease-out); }
-.switch[aria-checked="true"] { background: var(--accent); }
-.switch[aria-checked="true"]::after { transform: translateX(16px); }
-.switch[disabled] { opacity: 0.5; }
+.switch { position: relative; width: 42px; height: 25px; flex: none; border: 0; border-radius: 999px; background: var(--fill-strong); }
+.switch::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(var(--teal-top), var(--teal-bottom)); opacity: 0; transition: opacity var(--t-mid) var(--ease-out); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 21px; height: 21px; border-radius: 50%; background: var(--knob); box-shadow: var(--knob-shadow); transition: transform var(--t-mid) var(--ease-out); }
+.switch[aria-checked="true"]::before { opacity: 1; }
+.switch[aria-checked="true"]::after { transform: translateX(17px); }
+.switch[disabled] { opacity: 0.5; cursor: default; }
 .switch:active::after { transform: scale(1.08); }
-.switch[aria-checked="true"]:active::after { transform: translateX(16px) scale(1.08); }
+.switch[aria-checked="true"]:active::after { transform: translateX(17px) scale(1.08); }
 
-.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--r-sm); background: var(--fill-strong); position: relative; }
-.seg button { position: relative; z-index: 1; height: 26px; padding: 0 var(--s3); border: 0; border-radius: 5px; background: transparent; cursor: default; color: var(--text-2); }
-.seg button[aria-pressed="true"] { background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-sm); font-weight: 500; }
-
-.field { display: flex; align-items: center; gap: var(--s2); height: 30px; padding: 0 var(--s3); border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--surface-raised); }
+.field { display: flex; align-items: center; gap: var(--s2); height: 32px; padding: 0 var(--s3); border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-raised); }
 .field input { border: 0; outline: 0; background: transparent; flex: 1; min-width: 0; }
-.field:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field:focus-within { outline: 2px solid var(--link); outline-offset: 1px; }
 .field svg { width: 14px; height: 14px; color: var(--text-3); }
+.field.grow { flex: 1; }
 select.field { padding-right: var(--s2); }
 
 .note { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--fill); color: var(--text-2); font-size: 0.8125rem; }
 .note svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.note .grow { flex: 1; }
 .note.warn { background: var(--warn-soft); color: var(--text); } .note.warn svg { color: var(--warn); }
-.note.accent { background: var(--accent-soft); color: var(--text); } .note.accent svg { color: var(--accent); }
+.note.accent { background: var(--accent-soft); color: var(--text); } .note.accent svg { color: var(--link); }
 
 .progress { height: 6px; border-radius: 999px; background: var(--fill-strong); overflow: hidden; }
-.progress > span { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; transform: scaleX(0); }
-.status-line { min-height: 20px; font-size: 0.8125rem; color: var(--text-3); }
-
-/* ---------- play ---------- */
-.hero { position: relative; overflow: hidden; border-radius: var(--r-xl); padding: var(--s7) var(--s6) var(--s6); min-height: 300px; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--s4);
-  background: radial-gradient(120% 90% at 10% 0%, var(--hero-a), transparent 60%), radial-gradient(90% 80% at 100% 20%, var(--hero-b), transparent 65%), radial-gradient(80% 70% at 60% 100%, var(--hero-c), transparent 70%), var(--surface); box-shadow: var(--shadow-sm); }
-.hero h2 { font: 700 clamp(2rem, 4vw, 2.75rem)/1.04 var(--font-display); letter-spacing: -0.025em; margin: 0; overflow-wrap: break-word; min-width: 0; }
-.hero p { margin: 0; max-width: 44ch; color: var(--text-2); font-size: 0.9375rem; }
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
-.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s4); }
-.fact { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: var(--s3) var(--s4); text-align: left; border: 0; cursor: default; }
-.fact:active { transform: scale(0.98); }
-.fact .k { font-size: 0.75rem; color: var(--text-3); }
-.fact .v { font-weight: 600; margin-top: 2px; display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
-.fact .v svg { width: 14px; height: 14px; flex: none; }
-.session { display: none; align-items: center; gap: var(--s4); }
-.hero[data-state="playing"] .session, .hero[data-state="starting"] .session { display: flex; }
-.hero[data-state="playing"] .idle, .hero[data-state="starting"] .idle { display: none; }
-.pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 var(--ok-soft); animation: pulse 2s ease-out infinite; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--ok-soft); } 70% { box-shadow: 0 0 0 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-.timer { font: 600 1.375rem/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-.android-empty { text-align: center; padding: var(--s7) var(--s5); }
-.android-empty h2 { font: 600 1.375rem/1.2 var(--font-display); letter-spacing: -0.015em; margin: var(--s3) 0 var(--s2); }
-.android-empty p { color: var(--text-2); max-width: 46ch; margin: 0 auto var(--s4); }
-.big-ico { width: 56px; height: 56px; border-radius: 16px; margin: 0 auto; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
-.big-ico svg { width: 28px; height: 28px; }
+.progress > span { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--teal-bottom), var(--teal-top)); transform-origin: left; transform: scaleX(0); }
+.status-line { min-height: 20px; margin-top: var(--s2); font-size: 0.8125rem; color: var(--text-3); }
+.android { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s3); }
+.android .status-line { color: var(--on-art-2); }
 
 /* ---------- mods ---------- */
 .mod-list { position: relative; }
-.mod { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); min-height: 60px; background: var(--surface); border-top: 1px solid var(--line); touch-action: none; will-change: transform; }
+.mod { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); min-height: 62px; background: var(--surface); border-top: 1px solid var(--line); touch-action: none; will-change: transform; }
 .mod:first-child { border-top-color: transparent; }
 .mod.dragging { position: relative; z-index: 3; box-shadow: var(--shadow-lg); border-radius: var(--r-md); border-top-color: transparent; }
 .grip { width: 22px; height: 30px; flex: none; display: grid; place-items: center; color: var(--text-3); border: 0; background: transparent; cursor: grab; border-radius: 5px; }
@@ -191,20 +266,20 @@ select.field { padding-right: var(--s2); }
 .order { width: 22px; text-align: center; color: var(--text-3); font-variant-numeric: tabular-nums; font-size: 0.8125rem; }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .drop { margin-top: var(--s3); border: 1.5px dashed var(--line-strong); border-radius: var(--r-lg); padding: var(--s5); text-align: center; color: var(--text-2); }
-.drop[data-over="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.drop[data-over="true"] { border-color: var(--link); background: var(--accent-soft); }
 .drop strong { color: var(--text); }
 
 /* ---------- health ---------- */
-.score { display: flex; align-items: flex-end; gap: var(--s4); padding: var(--s5) var(--s4) var(--s4); }
-.score .n { font: 700 3rem/0.9 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.score .of { color: var(--text-3); padding-bottom: 4px; }
+.score { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--s2) var(--s4); padding: var(--s5) var(--s4) var(--s4); }
+.score .n { font: 700 3.25rem/0.9 var(--font-display); font-variant-numeric: tabular-nums; }
+.score .of { color: var(--text-3); padding-bottom: 4px; flex: 1; }
 .bars { display: grid; gap: var(--s3); padding: 0 var(--s4) var(--s4); }
 .bar-row { display: grid; grid-template-columns: minmax(0, 1.6fr) 56px minmax(0, 2fr) 48px; gap: var(--s3); align-items: center; font-size: 0.8125rem; }
 .bar-row .w { color: var(--text-3); font-variant-numeric: tabular-nums; }
 .bar-row .s { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 
 /* ---------- logs ---------- */
-.log { font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.6; padding: var(--s3) var(--s4); max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.log { font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.6; padding: var(--s3) var(--s4); max-height: 460px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .log .l { display: block; }
 .log .l[data-k="warn"] { color: var(--warn); } .log .l[data-k="ok"] { color: var(--ok); } .log .l[data-k="dim"] { color: var(--text-3); }
 .log mark { background: var(--accent-soft); color: inherit; border-radius: 3px; }
@@ -212,26 +287,28 @@ select.field { padding-right: var(--s2); }
 /* ---------- sheet, toast ---------- */
 .scrim { position: fixed; inset: 0; z-index: 20; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity var(--t-mid) var(--ease-out); }
 .scrim[data-open="true"] { opacity: 1; pointer-events: auto; }
-.sheet { position: fixed; z-index: 21; top: 52px; left: calc(var(--sidebar-w) + (100vw - var(--sidebar-w)) / 2); width: min(440px, 92vw); margin-left: calc(min(440px, 92vw) / -2);
-  background: var(--surface-raised); border-radius: 0 0 var(--r-lg) var(--r-lg); box-shadow: var(--shadow-lg); padding: var(--s5); opacity: 0; transform: translateY(-24px); pointer-events: none; }
+.sheet { position: fixed; z-index: 21; inset: 0; margin: auto; width: min(440px, 92vw); height: fit-content; padding: var(--s5); border-radius: 20px;
+  background: var(--surface-raised); box-shadow: var(--shadow-lg); opacity: 0; transform: scale(0.96); pointer-events: none; visibility: hidden; }
+.sheet::before { content: ""; position: absolute; top: 0; left: var(--s5); right: var(--s5); height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0.7; }
 .sheet[data-open="true"] { pointer-events: auto; }
-.sheet h3 { font: 600 1.0625rem/1.25 var(--font-display); letter-spacing: -0.01em; margin: 0 0 var(--s2); }
+.sheet h3 { font: 600 1.0625rem/1.25 var(--font); margin: 0 0 var(--s2); }
 .sheet p { margin: 0 0 var(--s5); color: var(--text-2); }
-.sheet .row-actions { justify-content: flex-end; }
-.toasts { position: fixed; z-index: 30; left: calc(var(--sidebar-w) + (100vw - var(--sidebar-w)) / 2); bottom: var(--s5); transform: translateX(-50%); display: flex; flex-direction: column; gap: var(--s2); align-items: center; pointer-events: none; }
-.toast { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); border-radius: 999px; background: var(--text); color: var(--bg); box-shadow: var(--shadow-lg); font-weight: 500; opacity: 0; transform: translateY(16px); }
-.toast svg { width: 15px; height: 15px; }
+.toasts { position: fixed; z-index: 30; left: 0; right: 0; bottom: var(--s5); display: flex; flex-direction: column; align-items: center; gap: var(--s2); pointer-events: none; }
+.toast { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); border-radius: 999px; font-weight: 500; opacity: 0; transform: translateY(16px); }
+.toast svg { width: 15px; height: 15px; color: var(--ok); }
 
+@media (max-width: 1100px) { .news { display: none; } }
 @media (max-width: 900px) {
-  :root { --sidebar-w: 72px; }
-  .brand-name, .brand-sub, .nav-group, .nav .label, .nav .count, .sidebar-foot .foot-label, .sidebar-foot .seg { display: none; }
-  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root { --edge: 16px; --rail-button: 38px; --panel-top: 100px; }
+  .concept-tag, .seg.on-glass .label { display: none; }
+  .seg.on-glass button { padding: 0 var(--s3); }
   .bar-row { grid-template-columns: minmax(0, 1fr) 48px; } .bar-row .progress, .bar-row .w { display: none; }
 }
+@media (max-width: 640px) { .play { width: 224px; height: 67px; font-size: 1.625rem; } .win { display: none; } .panel-scroll { padding: var(--s1) var(--s4) var(--s5); } }
 @media (prefers-reduced-motion: reduce) {
-  .btn, .switch, .switch::after, .scrim, .toolbar::after { transition: opacity 150ms linear, background-color 150ms linear; }
-  .btn:active, .nav button:active, .fact:active { transform: none; }
-  .pulse { animation: none; }
+  .seg-thumb, .switch::before, .switch::after, .scrim, .panel-head::after { transition: opacity 150ms linear; }
+  .btn:active, .rail button:active, .chip:active, .play:active, .round:active, .close:active { transform: none; }
+  .pulse::after { animation: none; }
 }
 </style>
 </head>
@@ -239,104 +316,116 @@ select.field { padding-right: var(--s2); }
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
-    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.6 7 9 4.1-1.4 7-4.7 7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10" stroke-linecap="round"/></symbol>
-    <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5.5 4h10l3 3v11.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4.5 18.5v-13A1.5 1.5 0 0 1 6 4z"/><path d="M8 4v4h7V4M8 20v-6h8v6"/></symbol>
-    <symbol id="i-puzzle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 4.5a2 2 0 1 1 4 0V6h4v4h-1.5a2 2 0 1 0 0 4H18v4.5h-4.5V17a2 2 0 1 0-4 0v1.5H5.5V14H7a2 2 0 1 0 0-4H5.5V6H10z"/></symbol>
-    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
-    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m12 3.5 7.5 4v9L12 20.5l-7.5-4v-9z"/><path d="m4.5 7.5 7.5 4 7.5-4M12 11.5v9"/></symbol>
-    <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12h4l2-5 4 10 2-5h5"/></symbol>
-    <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A1.5 1.5 0 0 1 6 19V4.5a1 1 0 0 1 1-1z"/><path d="M9 12h6M9 15.5h6" stroke-linecap="round"/></symbol>
-    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6" stroke-linecap="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4.5 11 12 4.5l7.5 6.5V19a1 1 0 0 1-1 1h-4v-5.5h-5V20h-4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.6 7 9 4.1-1.4 7-4.7 7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10" stroke-linecap="round"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5.5 4h10l3 3v11.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4.5 18.5v-13A1.5 1.5 0 0 1 6 4z"/><path d="M8 4v4h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-puzzle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 4.5a2 2 0 1 1 4 0V6h4v4h-1.5a2 2 0 1 0 0 4H18v4.5h-4.5V17a2 2 0 1 0-4 0v1.5H5.5V14H7a2 2 0 1 0 0-4H5.5V6H10z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m12 3.5 7.5 4v9L12 20.5l-7.5-4v-9z"/><path d="m4.5 7.5 7.5 4 7.5-4M12 11.5v9"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12h4l2-5 4 10 2-5h5"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A1.5 1.5 0 0 1 6 19V4.5a1 1 0 0 1 1-1z"/><path d="M9 12h6M9 15.5h6" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6" stroke-linecap="round"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 12.5 4 4 9-9"/></symbol>
-    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
     <symbol id="i-grip" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
-    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2" stroke-linecap="round"/></symbol>
-    <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8 5 12l4 4"/><path d="M5 12h9a5 5 0 0 1 0 10h-2"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2" stroke-linecap="round"/></symbol>
+    <symbol id="i-desktop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="11.5" rx="1.5"/><path d="M9 20h6M12 16v4" stroke-linecap="round"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8 5 12l4 4"/><path d="M5 12h9a5 5 0 0 1 0 10h-2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></symbol>
   </defs>
 </svg>
 
-<div class="app">
-  <!-- ======================= sidebar ======================= -->
-  <aside class="sidebar" aria-label="Launcher">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true"><svg width="16" height="16"><use href="#i-shield"/></svg></div>
-      <div><div class="brand-name">Epic Heroes</div><div class="brand-sub">Offline restoration</div></div>
+<div class="stage">
+  <div class="art" aria-hidden="true">
+    <div class="art-layer art-sharp"></div>
+    <div class="art-layer art-blur" id="artBlur"></div>
+    <div class="art-layer art-shade"></div>
+  </div>
+
+  <!-- ======================= top bar ======================= -->
+  <header class="topbar" data-tauri-drag-region>
+    <div class="rail-wrap">
+      <nav class="rail glass" id="nav" aria-label="Launcher">
+        <div class="rail-indicator" id="railIndicator" aria-hidden="true"></div>
+        <button data-screen="home" aria-label="Home" aria-current="page"><span class="home-mark"><svg><use href="#i-home"/></svg></span></button>
+        <span class="sep" aria-hidden="true"></span>
+        <button data-screen="files" aria-label="Game files"><svg><use href="#i-folder"/></svg></button>
+        <button data-screen="saves" aria-label="Saves"><svg><use href="#i-save"/></svg></button>
+        <button data-screen="mods" aria-label="Mods"><svg><use href="#i-puzzle"/></svg><span class="count" id="modCount" aria-hidden="true">0</span></button>
+        <button data-screen="tuning" aria-label="Gameplay and graphics"><svg><use href="#i-sliders"/></svg></button>
+        <span class="sep" aria-hidden="true"></span>
+        <button data-screen="tools" aria-label="Tools"><svg><use href="#i-box"/></svg></button>
+        <button data-screen="health" aria-label="Health"><svg><use href="#i-pulse"/></svg></button>
+        <button data-screen="logs" aria-label="Logs"><svg><use href="#i-doc"/></svg></button>
+        <button data-screen="settings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+      </nav>
+      <div class="name-tag glass glass-strong" id="nameTag" aria-hidden="true"></div>
     </div>
-    <nav class="nav" id="nav">
-      <div class="nav-pill" id="navPill" aria-hidden="true"></div>
-      <button data-screen="play" aria-current="page"><svg><use href="#i-play"/></svg><span class="label">Play</span></button>
-      <button data-screen="files"><svg><use href="#i-folder"/></svg><span class="label">Game files</span></button>
-      <button data-screen="saves"><svg><use href="#i-save"/></svg><span class="label">Saves</span></button>
-      <button data-screen="mods"><svg><use href="#i-puzzle"/></svg><span class="label">Mods</span><span class="count" id="modCount">0</span></button>
-      <button data-screen="tuning"><svg><use href="#i-sliders"/></svg><span class="label">Gameplay and graphics</span></button>
-      <div class="nav-group">Workshop</div>
-      <button data-screen="tools"><svg><use href="#i-box"/></svg><span class="label">Tools</span></button>
-      <button data-screen="health"><svg><use href="#i-pulse"/></svg><span class="label">Health</span></button>
-      <button data-screen="logs"><svg><use href="#i-doc"/></svg><span class="label">Logs</span></button>
-      <button data-screen="settings"><svg><use href="#i-gear"/></svg><span class="label">Settings</span></button>
-    </nav>
-    <div class="sidebar-foot">
-      <span class="foot-label" id="platformLabel">Platform</span>
-      <div class="seg" role="group" aria-labelledby="platformLabel" id="platformSeg">
-        <button aria-pressed="true" data-platform="windows">Windows</button>
-        <button aria-pressed="false" data-platform="android">Android</button>
+    <div class="top-right">
+      <span class="concept-tag glass" title="Every action is simulated. Numbers are a snapshot of the project on the date shown in Health.">Concept: actions are simulated</span>
+      <div class="glass seg on-glass" role="group" aria-label="Platform" id="platformSeg">
+        <button aria-pressed="true" data-platform="windows" aria-label="Windows"><svg><use href="#i-desktop"/></svg><span class="label">Windows</span></button>
+        <button aria-pressed="false" data-platform="android" aria-label="Android"><svg><use href="#i-phone"/></svg><span class="label">Android</span></button>
+      </div>
+      <div class="win glass" role="group" aria-label="Window">
+        <button id="minimizeBtn" aria-label="Minimize"><svg><use href="#i-minus"/></svg></button>
+        <button id="quitBtn" aria-label="Close the launcher"><svg><use href="#i-close"/></svg></button>
       </div>
     </div>
-  </aside>
+  </header>
 
-  <!-- ======================= main ======================= -->
-  <div class="main">
-    <header class="toolbar" id="toolbar">
-      <h1 id="screenTitle">Play</h1>
-      <div class="spacer"></div>
-      <span class="concept-tag" title="Every action is simulated. Numbers are a snapshot of the project on the date shown in Health.">Concept: actions are simulated</span>
-    </header>
-    <div class="scroll" id="scroll">
-
-      <!-- ---------- PLAY ---------- -->
-      <section class="screen" id="screen-play" data-title="Play">
-        <div id="playWindows">
-          <div class="hero" id="hero" data-state="idle">
-            <div class="idle">
-              <h2>Elements: Epic Heroes</h2>
-              <p id="heroLine">Ready to play offline. Your save was backed up before this session.</p>
-            </div>
-            <div class="session" aria-live="polite">
-              <span class="pulse" aria-hidden="true"></span>
-              <div><div class="timer" id="timer">0:00</div><div class="item-sub" id="sessionLine">Starting the game</div></div>
-            </div>
-            <div class="hero-actions">
-              <button class="btn btn-primary btn-play idle" id="playBtn"><svg><use href="#i-play"/></svg>Play</button>
-              <button class="btn idle" id="launchOptsBtn">Launch options</button>
-              <button class="btn session" id="exitSimBtn" hidden>Simulate game closing</button>
-              <button class="btn btn-danger session" id="forceQuitBtn" hidden>Force quit</button>
-            </div>
-          </div>
-          <div class="facts">
-            <button class="fact" data-go="files"><div class="k">Install</div><div class="v"><svg class="ok-c" style="color:var(--ok)"><use href="#i-check"/></svg>Found, unchanged</div></button>
-            <button class="fact" data-go="files"><div class="k">Offline patch</div><div class="v" id="factPatch"><svg style="color:var(--ok)"><use href="#i-check"/></svg>Applied and verified</div></button>
-            <button class="fact" data-go="saves"><div class="k">Profile</div><div class="v" id="factProfile">Main</div></button>
-            <button class="fact" data-go="tuning"><div class="k">Mode</div><div class="v" id="factMode">Faithful restoration</div></button>
-          </div>
-          <div class="section-head"><h2>Since last time</h2><p>From the project's test ledger</p></div>
-          <div class="group" id="recentList"></div>
+  <!-- ======================= home: art, title, Play ======================= -->
+  <main class="home" id="home" data-state="idle">
+    <div class="home-main">
+      <h1 class="game-title"><span class="title-top">Elements</span>Epic Heroes</h1>
+      <div id="homeWindows" class="home-main">
+        <p class="home-line idle" id="homeLine">Ready to play offline. Your save is backed up before every session.</p>
+        <div class="play-row idle">
+          <button class="play" id="playBtn"><svg><use href="#i-play"/></svg>Play</button>
+          <button class="round glass" id="launchOptsBtn" aria-label="Launch options"><svg><use href="#i-sliders"/></svg></button>
         </div>
-        <div id="playAndroid" hidden>
-          <div class="group android-empty">
-            <div class="big-ico" aria-hidden="true"><svg><use href="#i-phone"/></svg></div>
-            <h2>Waiting for the Android build</h2>
-            <p>The Android version needs its APK before it can be inspected, patched and tested. Everything on the Windows side keeps working meanwhile.</p>
-            <button class="btn btn-primary" id="apkBtn">Choose APK file</button>
-            <div class="status-line" id="apkStatus" style="margin-top:var(--s3)"></div>
+        <div class="session glass glass-strong" aria-live="polite">
+          <span class="pulse" aria-hidden="true"></span>
+          <div class="session-text"><div class="timer" id="timer">0:00</div><div class="session-line" id="sessionLine">Starting the game</div></div>
+          <div class="row-actions">
+            <button class="btn" id="exitSimBtn">Simulate game closing</button>
+            <button class="btn btn-destructive" id="forceQuitBtn">Force quit</button>
           </div>
         </div>
-      </section>
+        <div class="chips idle">
+          <button class="chip glass" data-go="files"><svg class="tone-ok" id="patchChipIco"><use href="#i-shield"/></svg><span class="k">Offline patch</span><span id="factPatch">Applied and verified</span></button>
+          <button class="chip glass" data-go="saves"><span class="portrait" data-hero="warrior" id="chipPortrait"></span><span class="k">Profile</span><span id="factProfile">Main</span></button>
+          <button class="chip glass" data-go="tuning"><svg><use href="#i-sliders"/></svg><span class="k">Mode</span><span id="factMode">Faithful restoration</span></button>
+        </div>
+      </div>
+      <div id="homeAndroid" class="android" hidden>
+        <p class="home-line">Waiting for the Android build. Choose its APK so it can be inspected, patched and tested. Windows keeps working meanwhile.</p>
+        <button class="btn btn-primary btn-large" id="apkBtn"><svg><use href="#i-phone"/></svg>Choose APK file</button>
+        <div class="status-line" id="apkStatus" aria-live="polite"></div>
+      </div>
+    </div>
+    <aside class="news glass glass-strong" aria-labelledby="newsTitle">
+      <h2 id="newsTitle">Since last time</h2>
+      <p>Latest results from the project's test ledger</p>
+      <ul id="recentList"></ul>
+      <button class="more" data-go="health">Open Health</button>
+    </aside>
+  </main>
+
+  <!-- ======================= panels: every other screen ======================= -->
+  <section class="panel" id="panel" aria-labelledby="panelTitle" inert>
+    <div class="panel-head" id="panelHead">
+      <h2 id="panelTitle">Game files</h2>
+      <button class="close" id="closePanelBtn" aria-label="Back to Home"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="panel-scroll" id="panelScroll">
 
       <!-- ---------- GAME FILES ---------- -->
-      <section class="screen" id="screen-files" data-title="Game files" hidden>
+      <div class="screen" id="screen-files" data-title="Game files" hidden>
         <div class="group">
           <div class="item"><div class="ico ok"><svg><use href="#i-folder"/></svg></div>
             <div class="item-main"><div class="item-title">Install found</div><div class="item-sub mono" id="gamePath"></div></div>
@@ -344,12 +433,12 @@ select.field { padding-right: var(--s2); }
           <div class="item"><div class="ico"><svg><use href="#i-box"/></svg></div>
             <div class="item-main"><div class="item-title">Engine</div><div class="item-sub" id="engineLine"></div></div></div>
         </div>
-        <div class="section-head"><h2>Check files</h2><p>Finds changes made since the restoration started</p></div>
+        <div class="section-head"><h3>Check files</h3><p>Finds changes made since the restoration started</p></div>
         <div class="group"><div class="item"><div class="item-main">
           <div class="progress" aria-hidden="true"><span id="validateBar"></span></div>
-          <div class="status-line" id="validateStatus" aria-live="polite" style="margin-top:var(--s2)">Not checked in this session</div></div>
+          <div class="status-line" id="validateStatus" aria-live="polite">Not checked in this session</div></div>
           <button class="btn" id="validateBtn">Check files</button></div></div>
-        <div class="section-head"><h2>Offline patch</h2><p id="patchSummary"></p></div>
+        <div class="section-head"><h3>Offline patch</h3><p id="patchSummary"></p></div>
         <div class="group">
           <div class="item"><div class="ico ok" id="patchIco"><svg><use href="#i-shield"/></svg></div>
             <div class="item-main"><div class="item-title" id="patchState">Applied and verified</div><div class="item-sub mono" id="patchHashes"></div></div>
@@ -360,61 +449,61 @@ select.field { padding-right: var(--s2); }
             </div></div>
           <div class="item"><div class="item-main"><div class="status-line" id="patchStatus" aria-live="polite"></div></div></div>
         </div>
-        <div class="section-head"><h2>Roll back</h2><p>Every deploy keeps the files it replaced</p></div>
+        <div class="section-head"><h3>Roll back</h3><p>Every deploy keeps the files it replaced</p></div>
         <div class="group" id="backupList"></div>
-      </section>
+      </div>
 
       <!-- ---------- SAVES ---------- -->
-      <section class="screen" id="screen-saves" data-title="Saves" hidden>
+      <div class="screen" id="screen-saves" data-title="Saves" hidden>
         <div class="note warn" id="crashNote" hidden><svg><use href="#i-alert"/></svg>
-          <div style="flex:1"><strong>The last session ended without closing normally.</strong> The save from before it started is kept as a backup. Keep the current save or go back to that one.</div>
+          <div class="grow"><strong>The last session ended without closing normally.</strong> The save from before it started is kept as a backup. Keep the current save or go back to that one.</div>
           <div class="row-actions"><button class="btn" id="crashKeepBtn">Keep current</button><button class="btn btn-primary" id="crashRestoreBtn">Restore backup</button></div></div>
-        <div class="section-head"><h2>Profiles</h2><p>A profile is a save, a mod set and gameplay settings</p></div>
+        <div class="section-head first"><h3>Profiles</h3><p>A profile is a save, a mod set and gameplay settings</p></div>
         <div class="group" id="profileList"></div>
-        <div class="row-actions" style="margin-top:var(--s3)"><button class="btn" id="newProfileBtn">New profile</button><button class="btn" id="simulateCrashBtn">Simulate an interrupted session</button></div>
-        <div class="section-head"><h2>Save of this profile</h2><p>Backups are made before every launch and before every reset</p></div>
+        <div class="row-actions after-gap"><button class="btn" id="newProfileBtn">New profile</button><button class="btn" id="simulateCrashBtn">Simulate an interrupted session</button></div>
+        <div class="section-head"><h3>Save of this profile</h3><p>Backups are made before every launch and before every reset</p></div>
         <div class="group">
           <div class="item"><div class="item-main"><div class="item-title">Back up now</div><div class="item-sub">Copies the registry save and the local database</div></div><button class="btn" id="backupNowBtn">Back up</button></div>
           <div class="item"><div class="item-main"><div class="item-title">Start over</div><div class="item-sub">The game starts like a first launch. A backup is made first.</div></div><button class="btn btn-danger" id="resetBtn">Reset save</button></div>
         </div>
-        <div class="section-head"><h2>Backups</h2><p id="saveBackupCount"></p></div>
+        <div class="section-head"><h3>Backups</h3><p id="saveBackupCount"></p></div>
         <div class="group" id="saveBackupList"></div>
-        <div class="section-head"><h2>Save integrity</h2><p>Latest automated results</p></div>
+        <div class="section-head"><h3>Save integrity</h3><p>Latest automated results</p></div>
         <div class="group" id="integrityList"></div>
-      </section>
+      </div>
 
       <!-- ---------- MODS ---------- -->
-      <section class="screen" id="screen-mods" data-title="Mods" hidden>
-        <div class="section-head" style="margin-top:var(--s3)">
+      <div class="screen" id="screen-mods" data-title="Mods" hidden>
+        <div class="section-head first">
           <div class="seg" role="group" aria-label="Mods view" id="modsSeg">
             <button aria-pressed="true" data-view="installed">Installed</button><button aria-pressed="false" data-view="browse">Browse</button>
           </div>
           <p>Order matters: later mods win. Drag to reorder.</p>
         </div>
         <div id="modsInstalled">
-          <div class="note accent" style="margin-bottom:var(--s3)"><svg><use href="#i-puzzle"/></svg><div>These are sample mods that show how the manager behaves. None of them exist yet.</div></div>
-          <div class="group mod-list" id="modList" role="list"></div>
-          <div class="drop" id="dropZone"><strong>Drop a mod ZIP here</strong> or <button class="btn-plain btn" id="pickZipBtn">choose a file</button><div class="status-line" id="zipStatus" aria-live="polite"></div></div>
+          <div class="note accent"><svg><use href="#i-puzzle"/></svg><div>These are sample mods that show how the manager behaves. None of them exist yet.</div></div>
+          <div class="group mod-list after-gap" id="modList" role="list"></div>
+          <div class="drop" id="dropZone"><strong>Drop a mod ZIP here</strong> or <button class="btn btn-link" id="pickZipBtn">choose a file</button><div class="status-line" id="zipStatus" aria-live="polite"></div></div>
         </div>
         <div id="modsBrowse" hidden>
           <div class="group" id="repoList"></div>
-          <div class="row-actions" style="margin-top:var(--s3)"><div class="field" style="flex:1"><svg><use href="#i-search"/></svg><input id="repoUrl" placeholder="Add a repository index URL" aria-label="Repository index URL"></div><button class="btn" id="addRepoBtn">Add</button></div>
-          <div class="note" style="margin-top:var(--s3)"><svg><use href="#i-alert"/></svg><div>Repositories are only contacted when you open this tab or press Refresh. The game itself never goes online.</div></div>
+          <div class="row-actions after-gap"><div class="field grow"><svg><use href="#i-search"/></svg><input id="repoUrl" placeholder="Add a repository index URL" aria-label="Repository index URL"></div><button class="btn" id="addRepoBtn">Add</button></div>
+          <div class="note after-gap"><svg><use href="#i-alert"/></svg><div>Repositories are only contacted when you open this tab or press Refresh. The game itself never goes online.</div></div>
         </div>
-      </section>
+      </div>
 
       <!-- ---------- GAMEPLAY AND GRAPHICS ---------- -->
-      <section class="screen" id="screen-tuning" data-title="Gameplay and graphics" hidden>
-        <div class="section-head" style="margin-top:var(--s3)">
+      <div class="screen" id="screen-tuning" data-title="Gameplay and graphics" hidden>
+        <div class="section-head first">
           <div class="seg" role="group" aria-label="Mode" id="modeSeg"><button aria-pressed="true" data-mode="faithful">Faithful restoration</button><button aria-pressed="false" data-mode="custom">Custom</button></div>
           <p id="modeLine">The game as it shipped, only made to work offline</p>
         </div>
         <div class="note warn"><svg><use href="#i-lock"/></svg><div><strong>Some changes are still built into the patch.</strong> The ones marked locked cannot be turned off yet, so faithful mode is not fully faithful today. Tracked as ISS-005.</div></div>
-        <div class="section-head"><h2>Gameplay changes</h2><p>Off in faithful mode once they can be switched</p></div>
+        <div class="section-head"><h3>Gameplay changes</h3><p>Off in faithful mode once they can be switched</p></div>
         <div class="group" id="gameplayList"></div>
-        <div class="section-head"><h2>Comfort</h2><p>Quality of life, never changes balance</p></div>
+        <div class="section-head"><h3>Comfort</h3><p>Quality of life, never changes balance</p></div>
         <div class="group" id="qolList"></div>
-        <div class="section-head"><h2>Graphics</h2><p>Optional enhancements</p></div>
+        <div class="section-head"><h3>Graphics</h3><p>Optional enhancements</p></div>
         <div class="group">
           <div class="item"><div class="item-main"><div class="item-title">ReShade post-processing</div><div class="item-sub">Can delay quitting while effects compile (ISS-015)</div></div><button class="switch" role="switch" aria-checked="true" aria-label="ReShade post-processing" id="reshadeSw"></button></div>
           <div class="item"><div class="item-main"><div class="item-title">Display</div><div class="item-sub">Applied as launch arguments</div></div>
@@ -422,55 +511,55 @@ select.field { padding-right: var(--s2); }
             <select class="field" id="winSel" aria-label="Window mode"><option>Windowed</option><option selected>Fullscreen</option></select></div>
           <div class="item"><div class="item-main"><div class="item-title">Texture pack</div><div class="item-sub">Installed and ordered in Mods</div></div><button class="btn" data-go="mods">Open Mods</button></div>
         </div>
-      </section>
+      </div>
 
       <!-- ---------- TOOLS ---------- -->
-      <section class="screen" id="screen-tools" data-title="Tools" hidden>
-        <div class="section-head" style="margin-top:var(--s3)"><h2>Extract game assets</h2><p>For modding and preservation; written to a folder you choose</p></div>
+      <div class="screen" id="screen-tools" data-title="Tools" hidden>
+        <div class="section-head first"><h3>Extract game assets</h3><p>For modding and preservation; written to a folder you choose</p></div>
         <div class="group" id="extractList"></div>
-        <div class="section-head"><h2>Unity and SDKs</h2><p>Only needed to rebuild assets or the Android package</p></div>
+        <div class="section-head"><h3>Unity and SDKs</h3><p>Only needed to rebuild assets or the Android package</p></div>
         <div class="group" id="sdkList"></div>
-      </section>
+      </div>
 
       <!-- ---------- HEALTH ---------- -->
-      <section class="screen" id="screen-health" data-title="Health" hidden>
+      <div class="screen" id="screen-health" data-title="Health" hidden>
         <div class="group">
-          <div class="score"><div class="n" id="scoreN"></div><div class="of">of 100, restoration score</div><div class="spacer" style="flex:1"></div><div class="item-sub" id="scoreMeta"></div></div>
+          <div class="score"><div class="n" id="scoreN"></div><div class="of">of 100, restoration score</div><div class="item-sub" id="scoreMeta"></div></div>
           <div class="bars" id="bars"></div>
         </div>
-        <div class="note" style="margin-top:var(--s3)"><svg><use href="#i-pulse"/></svg><div>Only features whose latest automated test passed count. Untested counts as zero, so the score rises as coverage grows.</div></div>
-        <div class="section-head"><h2>Open issues</h2><p id="issueCount"></p></div>
+        <div class="note after-gap"><svg><use href="#i-pulse"/></svg><div>Only features whose latest automated test passed count. Untested counts as zero, so the score rises as coverage grows.</div></div>
+        <div class="section-head"><h3>Open issues</h3><p id="issueCount"></p></div>
         <div class="group" id="issueList"></div>
-      </section>
+      </div>
 
       <!-- ---------- LOGS ---------- -->
-      <section class="screen" id="screen-logs" data-title="Logs" hidden>
-        <div class="section-head" style="margin-top:var(--s3)">
+      <div class="screen" id="screen-logs" data-title="Logs" hidden>
+        <div class="section-head first">
           <div class="seg" role="group" aria-label="Log source" id="logSeg"><button aria-pressed="true" data-log="game">Game</button><button aria-pressed="false" data-log="launcher">Launcher</button><button aria-pressed="false" data-log="patcher">Patcher</button></div>
           <div class="row-actions"><div class="field"><svg><use href="#i-search"/></svg><input id="logFilter" placeholder="Filter" aria-label="Filter log lines"></div><button class="btn" id="copyLogBtn">Copy</button></div>
         </div>
         <div class="group"><div class="log" id="logView" tabindex="0" aria-label="Log lines"></div></div>
-      </section>
+      </div>
 
       <!-- ---------- SETTINGS ---------- -->
-      <section class="screen" id="screen-settings" data-title="Settings" hidden>
-        <div class="group" style="margin-top:var(--s3)">
-          <div class="item"><div class="item-main"><div class="item-title">Appearance</div></div>
-            <div class="seg" role="group" aria-label="Appearance" id="themeSeg"><button aria-pressed="true" data-theme-choice="system">System</button><button aria-pressed="false" data-theme-choice="light">Light</button><button aria-pressed="false" data-theme-choice="dark">Dark</button></div></div>
+      <div class="screen" id="screen-settings" data-title="Settings" hidden>
+        <div class="group">
+          <div class="item"><div class="item-main"><div class="item-title">Appearance</div><div class="item-sub">Panels only; the home screen always shows the game art</div></div>
+            <div class="seg" role="group" aria-label="Appearance" id="themeSeg"><button aria-pressed="true" data-theme-choice="dark">Dark</button><button aria-pressed="false" data-theme-choice="light">Light</button><button aria-pressed="false" data-theme-choice="system">System</button></div></div>
           <div class="item"><div class="item-main"><div class="item-title">Return to the launcher when the game closes</div></div><button class="switch" role="switch" aria-checked="true" aria-label="Return to the launcher when the game closes" id="returnSw"></button></div>
           <div class="item"><div class="item-main"><div class="item-title">Keep backups</div><div class="item-sub">Older ones are removed only after a newer backup is verified</div></div>
             <select class="field" id="keepSel" aria-label="Backups to keep"><option>10</option><option selected>30</option><option>All</option></select></div>
           <div class="item"><div class="item-main"><div class="item-title">Check mod repositories automatically</div><div class="item-sub">Off: the launcher stays fully offline unless you ask</div></div><button class="switch" role="switch" aria-checked="false" aria-label="Check mod repositories automatically" id="autoRepoSw"></button></div>
         </div>
-      </section>
+      </div>
     </div>
-  </div>
+  </section>
 </div>
 
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <h3 id="sheetTitle"></h3><p id="sheetBody"></p>
-  <div class="row-actions"><button class="btn" id="sheetCancel">Cancel</button><button class="btn btn-primary" id="sheetOk"></button></div>
+  <div class="row-actions end"><button class="btn" id="sheetCancel">Cancel</button><button class="btn btn-primary" id="sheetOk"></button></div>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
@@ -535,54 +624,62 @@ const SAMPLE_MODS = [
 const REPOS = [["Community index (example)", "https://example.org/eeh-mods/index.json", "Not refreshed"]];
 const EXTRACTORS = [["Textures", "PNG, original names"], ["Audio", "WAV and OGG"], ["Models", "glTF with materials"], ["Text and localisation", "JSON"]];
 const SDKS = [["Unity 4.6.3f1 editor", "Not installed", "Rebuilds asset bundles"], ["Java and Android SDK", "Not found", "Builds and signs the Android package"], ["apktool", "Not found", "Unpacks the APK"]];
+const HEROES = ["warrior", "knight", "ranger"];       // profile portraits, cropped from the game's MainMenuAtlas
+const ART_PROBE = "assets/key-art.jpg";               // present only after extract_art.py ran
 
 const SPRING = { response: 0.35, damping: 1 };        // apple-design default: critically damped
 const SPRING_DROP = { response: 0.3, damping: 0.8 };  // drag release carries momentum
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-const ui = { screen: "play", platform: "windows", playing: null, profiles: ["Main"], profile: "Main", saveBackups: [], mods: SAMPLE_MODS.map((m) => ({ ...m })), mode: "faithful", qol: {}, log: "game" };
+const ui = { screen: "home", platform: "windows", playing: null, profiles: ["Main"], profile: "Main", saveBackups: [], mods: SAMPLE_MODS.map((m) => ({ ...m })), mode: "faithful", qol: {}, log: "game", tagShown: 0 };
 const springs = new WeakMap();
 
-// ===== 2. FUNCTIONS: motion, feedback, renderers =====
+// ===== 2. FUNCTIONS: motion, feedback, navigation, renderers =====
 // Spring on one numeric property; interruptible: retargeting keeps the live value and velocity.
 function springTo(el, key, target, opts = SPRING, apply) {
   const s = springs.get(el)?.[key] ?? { x: target, v: 0, raf: 0 };
   const all = springs.get(el) ?? {}; all[key] = s; springs.set(el, all);
   s.target = target; if (opts.velocity !== undefined) s.v = opts.velocity;
+  cancelAnimationFrame(s.raf);
   if (reduceMotion.matches) { s.x = target; s.v = 0; apply(target); return; }
   const w = (2 * Math.PI) / opts.response, z = opts.damping;
   let last = performance.now();
-  cancelAnimationFrame(s.raf);
   const step = (now) => {
-    const dt = Math.min(0.032, (now - last) / 1000); last = now;
-    s.v += (-w * w * (s.x - s.target) - 2 * z * w * s.v) * dt;
-    s.x += s.v * dt;
-    if (Math.abs(s.x - s.target) < 0.05 && Math.abs(s.v) < 0.05) { s.x = s.target; s.v = 0; apply(s.x); return; }
+    // Real elapsed time in small fixed substeps: a slow frame catches up instead of playing in slow motion.
+    let left = Math.min(0.25, (now - last) / 1000); last = now;
+    while (left > 0) {
+      const dt = Math.min(1 / 240, left); left -= dt;
+      s.v += (-w * w * (s.x - s.target) - 2 * z * w * s.v) * dt;
+      s.x += s.v * dt;
+    }
+    if (Math.abs(s.x - s.target) < 0.002 && Math.abs(s.v) < 0.01) { s.x = s.target; s.v = 0; apply(s.x); return; }
     apply(s.x); s.raf = requestAnimationFrame(step);
   };
   s.raf = requestAnimationFrame(step);
 }
+function jumpTo(el, key, value) { const all = springs.get(el) ?? {}; cancelAnimationFrame(all[key]?.raf); all[key] = { x: value, v: 0, raf: 0 }; springs.set(el, all); }
 
 function toast(text) {
   const t = document.createElement("div");
-  t.className = "toast"; t.innerHTML = '<svg><use href="#i-check"/></svg>'; t.append(text);
+  t.className = "toast glass glass-strong"; t.innerHTML = '<svg><use href="#i-check"/></svg>'; t.append(text);
   $("#toasts").append(t);
-  springTo(t, "in", 1, SPRING, (p) => { t.style.opacity = p; t.style.transform = `translateY(${(1 - p) * 16}px)`; });
-  setTimeout(() => springTo(t, "in", 0, SPRING, (p) => { t.style.opacity = p; t.style.transform = `translateY(${(1 - p) * 16}px)`; if (p === 0) t.remove(); }), 2600);
+  const place = (p) => { t.style.opacity = p; t.style.transform = `translateY(${(1 - p) * 16}px)`; };
+  springTo(t, "in", 1, SPRING, place);
+  setTimeout(() => springTo(t, "in", 0, SPRING, (p) => { place(p); if (p === 0) t.remove(); }), 2600);
 }
 
 let sheetResolve = null;
 function confirmSheet(title, body, okLabel, danger) {
   $("#sheetTitle").textContent = title; $("#sheetBody").textContent = body;
-  const ok = $("#sheetOk"); ok.textContent = okLabel; ok.className = danger ? "btn btn-danger" : "btn btn-primary";
+  const ok = $("#sheetOk"); ok.textContent = okLabel; ok.className = danger ? "btn btn-destructive" : "btn btn-primary";
   setSheet(true); ok.focus();
   return new Promise((resolve) => { sheetResolve = resolve; });
 }
 function setSheet(open, answer) {
   const sheet = $("#sheet");
   sheet.dataset.open = open; $("#scrim").dataset.open = open;
-  springTo(sheet, "p", open ? 1 : 0, SPRING, (p) => { sheet.style.opacity = p; sheet.style.transform = `translateY(${(1 - p) * -24}px) scale(${0.98 + p * 0.02})`; });
+  springTo(sheet, "p", open ? 1 : 0, SPRING, (p) => { sheet.style.opacity = p; sheet.style.transform = `scale(${0.96 + p * 0.04})`; sheet.style.visibility = p < 0.01 && !open ? "hidden" : "visible"; });
   if (!open && sheetResolve) { sheetResolve(answer); sheetResolve = null; }
 }
 
@@ -601,29 +698,65 @@ function runJob(btn, bar, status, lines, ms = 1600) {
   });
 }
 
-function show(screen) {
-  const target = $(`#screen-${screen}`);
-  if (!target) return;
-  $$(".screen").forEach((s) => { s.hidden = s !== target; });
-  ui.screen = screen;
-  $("#screenTitle").textContent = target.dataset.title;
-  const btn = $(`#nav button[data-screen="${screen}"]`);
-  $$("#nav button").forEach((b) => b.toggleAttribute("aria-current", b === btn));
-  btn.setAttribute("aria-current", "page");
-  springTo($("#navPill"), "y", btn.offsetTop, SPRING, (y) => { $("#navPill").style.transform = `translateY(${y}px)`; });
-  springs.set(target, { enter: { x: 0, v: 0, raf: 0 } });   // every visit enters from below
-  springTo(target, "enter", 1, SPRING, (p) => { target.style.opacity = 0.4 + p * 0.6; target.style.transform = `translateY(${(1 - p) * 8}px)`; });
-  $("#scroll").scrollTop = 0;
+// The teal disc behind the selected rail icon springs sideways to the new one.
+function moveIndicator(btn) {
+  const ind = $("#railIndicator");
+  springTo(ind, "x", btn.offsetLeft, SPRING, (x) => { ind.style.transform = `translateX(${x}px)`; });
+}
+// One name tag under the rail: follows the hovered or focused icon, rests under the selected one (hidden on Home).
+function placeTag(btn, visible) {
+  const tag = $("#nameTag");
+  if (visible && btn) {
+    tag.textContent = btn.getAttribute("aria-label");
+    const x = Math.max(0, btn.offsetLeft + btn.offsetWidth / 2 - tag.offsetWidth / 2);
+    if (ui.tagShown < 0.05) jumpTo(tag, "x", x);   // appearing: start under the icon instead of sliding in from the last one
+    springTo(tag, "x", x, SPRING, (v) => { tag.style.transform = `translateX(${v}px) translateY(${(1 - ui.tagShown) * -4}px)`; });
+  }
+  springTo(tag, "o", visible ? 1 : 0, SPRING, (o) => { ui.tagShown = o; tag.style.opacity = o; });
+}
+function restTag() {
+  const selected = $('#nav button[aria-current="page"]');
+  placeTag(selected, ui.screen !== "home");
 }
 
-function itemRow({ icon, tone = "", title, sub = "", right = "" }) {
-  return `<div class="item">${icon ? `<div class="ico ${tone}"><svg><use href="#${icon}"/></svg></div>` : ""}<div class="item-main"><div class="item-title">${title}</div>${sub ? `<div class="item-sub">${sub}</div>` : ""}</div>${right}</div>`;
+function show(screen) {
+  const target = screen === "home" ? null : $(`#screen-${screen}`);
+  const btn = $(`#nav button[data-screen="${screen}"]`);
+  if ((screen !== "home" && !target) || !btn) return;
+  const panelWasOpen = ui.screen !== "home";
+  ui.screen = screen;
+  $$("#nav button[data-screen]").forEach((b) => { if (b === btn) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  moveIndicator(btn); restTag();
+  if (target) {
+    $$(".screen").forEach((s) => { s.hidden = s !== target; });
+    $("#panelTitle").textContent = target.dataset.title;
+    $("#panelScroll").scrollTop = 0; $("#panelHead").dataset.scrolled = false;
+    if (panelWasOpen) { jumpTo(target, "enter", 0); springTo(target, "enter", 1, SPRING, (p) => { target.style.opacity = 0.3 + p * 0.7; }); }
+  }
+  setPanel(Boolean(target));
 }
+// Panels open downward from the rail and close back up the same path; the art behind crossfades to its blurred copy.
+function setPanel(open) {
+  const panel = $("#panel"), home = $("#home"), blur = $("#artBlur");
+  panel.inert = !open; home.inert = open;
+  springTo(panel, "p", open ? 1 : 0, SPRING, (p) => {
+    panel.style.opacity = p; panel.style.transform = `translateY(${(1 - p) * -18}px) scale(${0.97 + p * 0.03})`;
+    panel.style.visibility = p < 0.01 && !open ? "hidden" : "visible";
+  });
+  springTo(blur, "o", open ? 1 : 0, SPRING, (p) => { blur.style.opacity = p; });
+  springTo(home, "o", open ? 0 : 1, SPRING, (p) => { home.style.opacity = p; home.style.visibility = p < 0.01 && open ? "hidden" : "visible"; });
+}
+
+function itemRow({ icon, tone = "", lead = "", title, sub = "", right = "" }) {
+  const leading = lead || (icon ? `<div class="ico ${tone}"><svg><use href="#${icon}"/></svg></div>` : "");
+  return `<div class="item">${leading}<div class="item-main"><div class="item-title">${title}</div>${sub ? `<div class="item-sub">${sub}</div>` : ""}</div>${right}</div>`;
+}
+function heroOf(profile) { return HEROES[ui.profiles.indexOf(profile) % HEROES.length]; }
 
 function renderRecent() {
-  const rows = SNAPSHOT.ledger.slice(0, 4).map((r) => itemRow({ icon: r.passed ? "i-check" : "i-alert", tone: r.passed ? "ok" : "bad", title: r.label, sub: `Test ${r.test}, run ${r.run}`, right: `<span class="badge ${r.passed ? "ok" : "bad"}">${r.passed ? "Passed" : "Failed"}</span>` }));
-  $("#recentList").innerHTML = rows.join("") || itemRow({ title: "No test results in this snapshot" });
-  $("#integrityList").innerHTML = rows.join("") || itemRow({ title: "No test results in this snapshot" });
+  const rows = SNAPSHOT.ledger;
+  $("#recentList").innerHTML = rows.slice(0, 4).map((r) => `<li><svg class="${r.passed ? "tone-ok" : "tone-warn"}"><use href="#${r.passed ? "i-check" : "i-alert"}"/></svg><span>${r.label}</span>${r.passed ? "Passed" : "Failed"}</li>`).join("") || "<li><span>No test results in this snapshot</span></li>";
+  $("#integrityList").innerHTML = rows.map((r) => itemRow({ icon: r.passed ? "i-check" : "i-alert", tone: r.passed ? "ok" : "bad", title: r.label, sub: `Test ${r.test}, run ${r.run}`, right: `<span class="badge ${r.passed ? "ok" : "bad"}">${r.passed ? "Passed" : "Failed"}</span>` })).join("") || itemRow({ title: "No test results in this snapshot" });
 }
 
 function renderFiles() {
@@ -636,10 +769,11 @@ function renderFiles() {
 }
 
 function renderSaves() {
-  $("#profileList").innerHTML = ui.profiles.map((p) => itemRow({ icon: "i-save", tone: p === ui.profile ? "accent" : "", title: p, sub: p === ui.profile ? "Active" : "Mods and settings of its own", right: p === ui.profile ? `<span class="badge accent">Active</span>` : `<button class="btn" data-profile="${p}">Switch</button>` })).join("");
+  $("#profileList").innerHTML = ui.profiles.map((p) => itemRow({ lead: `<span class="portrait" data-hero="${heroOf(p)}"></span>`, title: p, sub: p === ui.profile ? "Active" : "Mods and settings of its own", right: p === ui.profile ? `<span class="badge accent">Active</span>` : `<button class="btn" data-profile="${p}">Switch</button>` })).join("");
   $("#saveBackupCount").textContent = `${ui.saveBackups.length} kept for this profile`;
   $("#saveBackupList").innerHTML = ui.saveBackups.map((b) => itemRow({ icon: "i-save", title: b.when, sub: b.why, right: `<button class="btn" data-restore="${b.when}">Restore</button>` })).join("") || itemRow({ title: "No backups yet", sub: "One is made before every launch" });
   $("#factProfile").textContent = ui.profile;
+  $("#chipPortrait").dataset.hero = heroOf(ui.profile);
 }
 
 function modConflicts() {
@@ -656,17 +790,19 @@ function renderMods() {
       missing ? `<span class="badge bad">Needs ${m.needs}</span>` : ""].join("");
     return `<div class="mod" role="listitem" data-id="${m.id}"><button class="grip" aria-label="Reorder ${m.name}. Use arrow keys"><svg><use href="#i-grip"/></svg></button><span class="order">${i + 1}</span><div class="item-main"><div class="item-title">${m.name}</div><div class="tags">${tags}</div></div><button class="switch" role="switch" aria-checked="${m.on}" aria-label="Enable ${m.name}" data-mod="${m.id}"></button></div>`;
   }).join("");
-  $("#modCount").textContent = ui.mods.filter((m) => m.on).length;
+  const on = ui.mods.filter((m) => m.on).length;
+  $("#modCount").textContent = on; $("#modCount").hidden = on === 0;
 }
 
 function renderTuning() {
   const faithful = ui.mode === "faithful";
+  const locked = (t) => `<span class="badge"><svg><use href="#i-lock"/></svg>Locked on</span><button class="switch" role="switch" aria-checked="true" disabled aria-label="${t} (locked)"></button>`;
   $("#modeLine").textContent = faithful ? "The game as it shipped, only made to work offline" : "Pick the changes you want, per profile";
   $("#factMode").textContent = faithful ? "Faithful restoration" : "Custom";
-  $("#gameplayList").innerHTML = SNAPSHOT.gameplay.map(([t, p]) => itemRow({ title: t, sub: `${p}, built in`, right: `<span class="badge"><svg width="12" height="12"><use href="#i-lock"/></svg>Locked on</span><button class="switch" role="switch" aria-checked="true" disabled aria-label="${t} (locked)"></button>` })).join("");
-  $("#qolList").innerHTML = SNAPSHOT.qol.map(([t, p, locked], i) => {
-    const on = locked ? true : (ui.qol[i] ?? !faithful);
-    return itemRow({ title: t, sub: locked ? `${p}, built in` : `${p}, optional`, right: locked ? `<span class="badge"><svg width="12" height="12"><use href="#i-lock"/></svg>Locked on</span><button class="switch" role="switch" aria-checked="true" disabled aria-label="${t} (locked)"></button>` : `<button class="switch" role="switch" aria-checked="${on}" aria-label="${t}" data-qol="${i}"></button>` });
+  $("#gameplayList").innerHTML = SNAPSHOT.gameplay.map(([t, p]) => itemRow({ title: t, sub: `${p}, built in`, right: locked(t) })).join("");
+  $("#qolList").innerHTML = SNAPSHOT.qol.map(([t, p, isLocked], i) => {
+    const on = isLocked ? true : (ui.qol[i] ?? !faithful);
+    return itemRow({ title: t, sub: isLocked ? `${p}, built in` : `${p}, optional`, right: isLocked ? locked(t) : `<button class="switch" role="switch" aria-checked="${on}" aria-label="${t}" data-qol="${i}"></button>` });
   }).join("");
 }
 
@@ -692,24 +828,37 @@ function renderLog() {
     .map(([k, t]) => { let h = esc(t); if (q) h = h.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), (m) => `<mark>${m}</mark>`); return `<span class="l" data-k="${k}">${h}</span>`; }).join("") || '<span class="l" data-k="dim">No matching lines</span>';
 }
 
-function setSeg(seg, btn) { seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === btn)); }
+// Segmented controls: equal columns; the thumb slides to the pressed segment.
+function setSeg(seg, btn) {
+  const buttons = [...seg.querySelectorAll("button")];
+  buttons.forEach((b) => b.setAttribute("aria-pressed", b === btn));
+  seg.style.setProperty("--i", buttons.indexOf(btn));
+}
+function initSegs() {
+  $$(".seg").forEach((seg) => {
+    const buttons = [...seg.querySelectorAll("button")];
+    seg.prepend(Object.assign(document.createElement("span"), { className: "seg-thumb" }));
+    seg.style.setProperty("--n", buttons.length);
+    seg.style.setProperty("--i", Math.max(0, buttons.findIndex((b) => b.getAttribute("aria-pressed") === "true")));
+  });
+}
 
 function startPlay() {
-  const hero = $("#hero");
+  const home = $("#home");
   ui.saveBackups.unshift({ when: new Date().toLocaleString(), why: "Before launch" }); renderSaves();
-  hero.dataset.state = "starting"; $("#sessionLine").textContent = "Save backed up. Starting the game";
-  $$(".session").forEach((e) => { e.hidden = false; });
+  home.dataset.state = "starting"; $("#sessionLine").textContent = "Save backed up. Starting the game";
   const t0 = Date.now();
   ui.playing = setInterval(() => {
     const s = Math.floor((Date.now() - t0) / 1000);
     $("#timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    if (s >= 1) { hero.dataset.state = "playing"; $("#sessionLine").textContent = "Playing. The launcher comes back when the game closes."; }
+    if (s >= 1) { home.dataset.state = "playing"; $("#sessionLine").textContent = "Playing. The launcher comes back when the game closes."; }
   }, 250);
+  $("#exitSimBtn").focus();
 }
 function endPlay(message) {
   clearInterval(ui.playing); ui.playing = null;
-  $("#hero").dataset.state = "idle"; $$(".session").forEach((e) => { e.hidden = true; });
-  $("#heroLine").textContent = message; $("#timer").textContent = "0:00";
+  $("#home").dataset.state = "idle"; $("#homeLine").textContent = message; $("#timer").textContent = "0:00";
+  $("#playBtn").focus();
   toast("Welcome back");
 }
 
@@ -728,7 +877,7 @@ function startDrag(e, row) {
   const up = () => {
     e.target.removeEventListener("pointermove", move); e.target.removeEventListener("pointerup", up); e.target.removeEventListener("pointercancel", up);
     const current = parseFloat(row.style.transform.replace(/[^-\d.]/g, "")) || 0, target = (to - from) * h;
-    springs.set(row, { y: { x: current, v: 0, raf: 0 } });
+    jumpTo(row, "y", current);
     springTo(row, "y", target, { ...SPRING_DROP, velocity: vel }, (y) => {
       row.style.transform = `translateY(${y}px)`;
       if (y === target) { row.classList.remove("dragging"); moveMod(from, to); }
@@ -738,7 +887,7 @@ function startDrag(e, row) {
 }
 function moveMod(from, to) {
   const [m] = ui.mods.splice(from, 1); ui.mods.splice(to, 0, m);
-  renderMods(); if (from !== to) toast(`Load order saved`);
+  renderMods(); if (from !== to) toast("Load order saved");
 }
 
 function fakeZip(name) {
@@ -749,25 +898,32 @@ function fakeZip(name) {
 }
 
 function applyTheme(choice) {
-  const dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  const light = choice === "light" || (choice === "system" && matchMedia("(prefers-color-scheme: light)").matches);
+  document.documentElement.dataset.theme = light ? "light" : "dark";
+}
+
+function setPlatform(btn) {
+  setSeg($("#platformSeg"), btn); ui.platform = btn.dataset.platform;
+  $("#homeWindows").hidden = ui.platform !== "windows"; $("#homeAndroid").hidden = ui.platform !== "android";
+  show("home");
 }
 
 // ===== 3. RUN: wire events, first render =====
-async function loadSnapshot() {   // benchmark + ledger rows are injected by the generator below the marker
+function loadSnapshot() {   // benchmark + ledger rows are injected by fill_snapshot.py between the SNAPSHOT-DATA markers
   const data = window.EEH_SNAPSHOT_DATA;
   if (data) { SNAPSHOT.benchmark = data.benchmark; SNAPSHOT.ledger = data.ledger; }
+}
+function probeArt() {       // game art is optional: a fresh clone has no assets/ until extract_art.py runs
+  const img = new Image();
+  img.onload = () => document.documentElement.classList.add("has-art");
+  img.src = ART_PROBE;
 }
 
 document.addEventListener("click", async (e) => {
   const t = e.target.closest("button"); if (!t || t.disabled) return;
   if (t.dataset.screen) return show(t.dataset.screen);
   if (t.dataset.go) return show(t.dataset.go);
-  if (t.dataset.platform) {
-    setSeg($("#platformSeg"), t); ui.platform = t.dataset.platform;
-    $("#playWindows").hidden = ui.platform !== "windows"; $("#playAndroid").hidden = ui.platform !== "android";
-    return show("play");
-  }
+  if (t.dataset.platform) return setPlatform(t);
   if (t.dataset.view) { setSeg($("#modsSeg"), t); $("#modsInstalled").hidden = t.dataset.view !== "installed"; $("#modsBrowse").hidden = t.dataset.view !== "browse"; return; }
   if (t.dataset.mode) { setSeg($("#modeSeg"), t); ui.mode = t.dataset.mode; ui.qol = {}; renderTuning(); return toast(ui.mode === "faithful" ? "Faithful restoration on" : "Custom mode on"); }
   if (t.dataset.log) { setSeg($("#logSeg"), t); ui.log = t.dataset.log; return renderLog(); }
@@ -786,12 +942,18 @@ document.addEventListener("click", async (e) => {
     case "exitSimBtn": return endPlay("Welcome back. The session ended normally and the save was kept.");
     case "forceQuitBtn": if (await confirmSheet("Force quit the game?", "Progress since the last in-game save may be lost. The backup from before this session stays available in Saves.", "Force quit", true)) endPlay("The game was force quit. The backup from before the session is in Saves."); return;
     case "launchOptsBtn": return show("tuning");
+    case "closePanelBtn": return show("home");
+    case "minimizeBtn": return toast("Minimize (concept)");
+    case "quitBtn": return toast("Close the launcher (concept)");
     case "apkBtn": return runJob(t, null, $("#apkStatus"), ["Reading the APK", "Not supported in the concept: the Android pipeline arrives with the APK"], 1200);
     case "changeFolderBtn": return toast("Folder picker (concept)");
     case "validateBtn": return runJob(t, $("#validateBar"), $("#validateStatus"), ["Hashing game files", "Comparing with the baseline manifest", `All ${SNAPSHOT.baselineFiles} files checked against the restoration baseline. Only files owned by the patch differ.`], 1800);
     case "verifyBtn": return runJob(t, null, $("#patchStatus"), ["Rebuilding the patch from the original DLL", "Comparing byte for byte", "Verified: identical to a fresh patch"], 1500);
     case "repairBtn": return runJob(t, null, $("#patchStatus"), ["Backing up current files", "Re-applying the patch from the original DLL", "Repaired and verified"], 1500);
-    case "uninstallBtn": if (await confirmSheet("Remove the offline patch?", "The original game DLL is put back and the helper removed. Saves, mods and backups stay. Without the patch the game cannot reach its dead servers.", "Remove patch", true)) { $("#patchState").textContent = "Not applied"; $("#patchIco").className = "ico warn"; $("#factPatch").textContent = "Not applied"; toast("Patch removed"); } return;
+    case "uninstallBtn": if (await confirmSheet("Remove the offline patch?", "The original game DLL is put back and the helper removed. Saves, mods and backups stay. Without the patch the game cannot reach its dead servers.", "Remove patch", true)) {
+      $("#patchState").textContent = "Not applied"; $("#patchIco").className = "ico warn"; $("#factPatch").textContent = "Not applied";
+      $("#patchChipIco").setAttribute("class", "tone-warn"); $("#patchChipIco use").setAttribute("href", "#i-alert"); toast("Patch removed");
+    } return;
     case "backupNowBtn": ui.saveBackups.unshift({ when: new Date().toLocaleString(), why: "Manual" }); renderSaves(); return toast("Save backed up");
     case "resetBtn": if (await confirmSheet("Reset this profile's save?", "The game will start like a first launch. The current save is backed up first and can be restored from Backups.", "Reset save", true)) { ui.saveBackups.unshift({ when: new Date().toLocaleString(), why: "Before reset" }); renderSaves(); toast("Save reset. Backup kept."); } return;
     case "newProfileBtn": ui.profiles.push(`Profile ${ui.profiles.length + 1}`); renderSaves(); return toast("Profile created with a first-launch save");
@@ -807,27 +969,32 @@ document.addEventListener("click", async (e) => {
 });
 $("#scrim").addEventListener("click", () => setSheet(false, false));
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && $("#sheet").dataset.open === "true") setSheet(false, false);
+  if (e.key === "Escape") { if ($("#sheet").dataset.open === "true") return setSheet(false, false); if (ui.screen !== "home") return show("home"); }
   const grip = e.target.closest?.(".grip");
   if (grip && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
     e.preventDefault(); const id = grip.closest(".mod").dataset.id, i = ui.mods.findIndex((m) => m.id === id), j = i + (e.key === "ArrowUp" ? -1 : 1);
     if (j >= 0 && j < ui.mods.length) { moveMod(i, j); $(`.mod[data-id="${id}"] .grip`).focus(); }
   }
 });
+const nav = $("#nav");
+nav.addEventListener("pointerover", (e) => { const b = e.target.closest("button"); if (b) placeTag(b, true); });
+nav.addEventListener("pointerleave", restTag);
+nav.addEventListener("focusin", (e) => { const b = e.target.closest("button"); if (b && b.matches(":focus-visible")) placeTag(b, true); });
+nav.addEventListener("focusout", (e) => { if (!nav.contains(e.relatedTarget)) restTag(); });
 $("#modList").addEventListener("pointerdown", (e) => { const g = e.target.closest(".grip"); if (g) startDrag(e, g.closest(".mod")); });
 const drop = $("#dropZone");
 drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.dataset.over = "true"; });
 drop.addEventListener("dragleave", () => { drop.dataset.over = "false"; });
 drop.addEventListener("drop", (e) => { e.preventDefault(); drop.dataset.over = "false"; const f = e.dataTransfer.files[0]; fakeZip(f ? f.name : "dropped-mod.zip"); });
 $("#logFilter").addEventListener("input", renderLog);
-$("#scroll").addEventListener("scroll", () => { $("#toolbar").dataset.scrolled = $("#scroll").scrollTop > 4; });
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if ($('#themeSeg [data-theme-choice="system"]').getAttribute("aria-pressed") === "true") applyTheme("system"); });
+$("#panelScroll").addEventListener("scroll", () => { $("#panelHead").dataset.scrolled = $("#panelScroll").scrollTop > 4; });
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if ($('#themeSeg [data-theme-choice="system"]').getAttribute("aria-pressed") === "true") applyTheme("system"); });
+addEventListener("resize", () => { const sel = $('#nav button[aria-current="page"]'); jumpTo($("#railIndicator"), "x", sel.offsetLeft); $("#railIndicator").style.transform = `translateX(${sel.offsetLeft}px)`; restTag(); });
 
-loadSnapshot().then(() => {
-  applyTheme("system");
-  renderRecent(); renderFiles(); renderSaves(); renderMods(); renderTuning(); renderTools(); renderHealth(); renderLog();
-  $("#navPill").style.transform = `translateY(${$('#nav button[aria-current="page"]').offsetTop}px)`;
-});
+loadSnapshot(); probeArt(); initSegs(); applyTheme("dark");
+renderRecent(); renderFiles(); renderSaves(); renderMods(); renderTuning(); renderTools(); renderHealth(); renderLog();
+const firstSelected = $('#nav button[aria-current="page"]');
+jumpTo($("#railIndicator"), "x", firstSelected.offsetLeft); $("#railIndicator").style.transform = `translateX(${firstSelected.offsetLeft}px)`;
 </script>
 </body>
 </html>

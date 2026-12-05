@@ -59,3 +59,6 @@ restoration/runs/.guard_active
 restoration/runs/**/before_reset/
 restoration/runs/**/reset_backup/
 restoration/runs/**/after_restore/
+
+# Launcher concept art: extracted from the user's own game copy by launcher/concept/extract_art.py (publisher material, never committed)
+launcher/concept/assets/
