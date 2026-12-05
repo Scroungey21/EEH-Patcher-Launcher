@@ -7,12 +7,74 @@ using System.Linq;
 
 class Program
 {
-    static string srcPath = @"D:\Downloads\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Assembly-CSharp.dll.orig";
-    static string dstPath = @"D:\Downloads\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Assembly-CSharp.dll";
+    // Usage: IlPatcher <original Assembly-CSharp.dll(.orig)> <output dll> [--report <json>]
+    // The original is only ever read. The output path is chosen by the caller (launcher /
+    // restoration pipeline stage it first, verify, then swap in), so nothing here hardcodes
+    // an install location. The report lists every patch with applied / no-op / failed and the
+    // methods it changed; restoration/tools generate the patch manifest from it.
+    static string srcPath = "";
+    static string dstPath = "";
     static ModuleDefinition module;
 
-    static void Main()
+    record PatchResult(string name, string status, string? error, List<string> changedMethods);
+    static readonly List<PatchResult> results = new();
+
+    static void Apply(string name, Action patch)
     {
+        var before = Fingerprints();
+        try
+        {
+            patch();
+            var after = Fingerprints();
+            var changed = after.Where(kv => !before.TryGetValue(kv.Key, out var h) || h != kv.Value)
+                               .Select(kv => kv.Key).OrderBy(x => x).ToList();
+            results.Add(new PatchResult(name, changed.Count > 0 ? "applied" : "no-op", null, changed));
+        }
+        catch (Exception ex)
+        {
+            results.Add(new PatchResult(name, "failed", ex.Message, new List<string>()));
+            throw;   // fail fast: never write a half-patched assembly
+        }
+    }
+
+    // One hash per method body (opcodes + operands + locals + handlers) to see what a patch touched.
+    static Dictionary<string, int> Fingerprints()
+    {
+        var d = new Dictionary<string, int>();
+        foreach (var top in module.Types)
+        foreach (var t in NestedTypes(top))
+        foreach (var m in t.Methods)
+        {
+            if (!m.HasBody) continue;
+            var hc = new HashCode();
+            foreach (var i in m.Body.Instructions) { hc.Add(i.OpCode.Value); hc.Add(i.Operand is Instruction ti ? ti.Offset.ToString() : i.Operand?.ToString()); }
+            hc.Add(m.Body.Variables.Count); hc.Add(m.Body.ExceptionHandlers.Count);
+            d[m.FullName] = hc.ToHashCode();
+        }
+        return d;
+    }
+
+    static void Main(string[] args)
+    {
+        string? reportPath = null;
+        var pos = new List<string>();
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--report" && i + 1 < args.Length) reportPath = args[++i];
+            else pos.Add(args[i]);
+        }
+        if (pos.Count != 2)
+        {
+            Console.WriteLine("Usage: IlPatcher <Assembly-CSharp.dll.orig> <output.dll> [--report <report.json>]");
+            Environment.Exit(2);
+        }
+        srcPath = Path.GetFullPath(pos[0]);
+        dstPath = Path.GetFullPath(pos[1]);
+        if (string.Equals(srcPath, dstPath, StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine("ERROR: refusing to overwrite the original assembly");
+            Environment.Exit(2);
+        }
         if (!File.Exists(srcPath))
         {
             Console.WriteLine("ERROR: original backup not found at " + srcPath);
@@ -21,129 +83,148 @@ class Program
 
         var resolver = new DefaultAssemblyResolver();
         resolver.AddSearchDirectory(Path.GetDirectoryName(srcPath));
-        var readerParams = new ReaderParameters { AssemblyResolver = resolver, ReadWrite = false };
 
         module = ModuleDefinition.ReadModule(srcPath, new ReaderParameters { AssemblyResolver = resolver, ReadWrite = false });
+        try { RunAll(); }
+        finally
+        {
+            if (reportPath != null)
+            {
+                var json = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    source = srcPath,
+                    sourceSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(srcPath))),
+                    output = dstPath,
+                    patches = results
+                }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+                File.WriteAllText(reportPath, json);
+            }
+            Console.WriteLine($"[report] {results.Count(r => r.status == "applied")} applied, {results.Count(r => r.status == "no-op")} no-op, {results.Count(r => r.status == "failed")} failed");
+        }
+    }
 
-        Patch_SteamManager_Initialized();
-        Patch_SteamManager_Awake();
-        Patch_CredentialsManager_Ctor();
-        Patch_CredentialsGuest_IsLoggedIn();
-        Patch_PhotonSettings_GetPhotonServerSettings();
-        Patch_SteamUserSession_StartSession();
-        Patch_Connection_SyncInfoWithServer();
-        Patch_Connection_SyncUserInfoIfNeed();
-        Patch_Connection_SyncStorageIfNeed();
-        Patch_Connection_SyncClientDataIfNeed();
-        Patch_Connection_ShowReconnect();
-        Patch_Connection_HaveInternetConnection();
-        Patch_Connection_ShowReconnectAlert();
-        Patch_ChooseHeroMenu_Start();
-        Patch_EnterNameSection_OnCreateClick();
-        Patch_PhotonNetwork_ConnectUsingSettings();
-        Patch_AccountState_RollbackExp();
-        Patch_BaseGameManager_Awake();
-        Patch_BaseGameManager_Awake_RestoreHeroExp();
-        Patch_BaseGameManager_SendResult();
-        Patch_LevelProgress_MakeSerializedRequest();
+    static void RunAll()
+    {
 
-        Patch_AccountProgress_SynchronizeWithServer();
-        Patch_AccountProgress_RecievedFirstSyncFromServer();
-        Patch_BaseGameManager_FinishLevel_PersistProgress();
-        Patch_SendResult_PersistFunds();
-        Patch_HomeGameManager_SendCompleteQuest();
+        Apply("Patch_SteamManager_Initialized", () => Patch_SteamManager_Initialized());
+        Apply("Patch_SteamManager_Awake", () => Patch_SteamManager_Awake());
+        Apply("Patch_CredentialsManager_Ctor", () => Patch_CredentialsManager_Ctor());
+        Apply("Patch_CredentialsGuest_IsLoggedIn", () => Patch_CredentialsGuest_IsLoggedIn());
+        Apply("Patch_PhotonSettings_GetPhotonServerSettings", () => Patch_PhotonSettings_GetPhotonServerSettings());
+        Apply("Patch_SteamUserSession_StartSession", () => Patch_SteamUserSession_StartSession());
+        Apply("Patch_Connection_SyncInfoWithServer", () => Patch_Connection_SyncInfoWithServer());
+        Apply("Patch_Connection_SyncUserInfoIfNeed", () => Patch_Connection_SyncUserInfoIfNeed());
+        Apply("Patch_Connection_SyncStorageIfNeed", () => Patch_Connection_SyncStorageIfNeed());
+        Apply("Patch_Connection_SyncClientDataIfNeed", () => Patch_Connection_SyncClientDataIfNeed());
+        Apply("Patch_Connection_ShowReconnect", () => Patch_Connection_ShowReconnect());
+        Apply("Patch_Connection_HaveInternetConnection", () => Patch_Connection_HaveInternetConnection());
+        Apply("Patch_Connection_ShowReconnectAlert", () => Patch_Connection_ShowReconnectAlert());
+        Apply("Patch_ChooseHeroMenu_Start", () => Patch_ChooseHeroMenu_Start());
+        Apply("Patch_EnterNameSection_OnCreateClick", () => Patch_EnterNameSection_OnCreateClick());
+        Apply("Patch_PhotonNetwork_ConnectUsingSettings", () => Patch_PhotonNetwork_ConnectUsingSettings());
+        Apply("Patch_AccountState_RollbackExp", () => Patch_AccountState_RollbackExp());
+        Apply("Patch_BaseGameManager_Awake", () => Patch_BaseGameManager_Awake());
+        Apply("Patch_BaseGameManager_Awake_RestoreHeroExp", () => Patch_BaseGameManager_Awake_RestoreHeroExp());
+        Apply("Patch_BaseGameManager_SendResult", () => Patch_BaseGameManager_SendResult());
+        Apply("Patch_LevelProgress_MakeSerializedRequest", () => Patch_LevelProgress_MakeSerializedRequest());
+
+        Apply("Patch_AccountProgress_SynchronizeWithServer", () => Patch_AccountProgress_SynchronizeWithServer());
+        Apply("Patch_AccountProgress_RecievedFirstSyncFromServer", () => Patch_AccountProgress_RecievedFirstSyncFromServer());
+        Apply("Patch_BaseGameManager_FinishLevel_PersistProgress", () => Patch_BaseGameManager_FinishLevel_PersistProgress());
+        Apply("Patch_SendResult_PersistFunds", () => Patch_SendResult_PersistFunds());
+        Apply("Patch_HomeGameManager_SendCompleteQuest", () => Patch_HomeGameManager_SendCompleteQuest());
 
         // ===== party change, merchant prices+buy, sound default =====
-        Patch_ChooseHeroMenu_OnHeroSelectionConfirm();
-        Patch_Connection_FinisConnection_SyncPrices();
-        Patch_SceneLoader_NoPersistMuteOnLoad();
-        Patch_Inventory_BuyItem_ServerExchange();
-        Patch_WingsSlot_OfflineBuy();
+        Apply("Patch_ChooseHeroMenu_OnHeroSelectionConfirm", () => Patch_ChooseHeroMenu_OnHeroSelectionConfirm());
+        Apply("Patch_Connection_FinisConnection_SyncPrices", () => Patch_Connection_FinisConnection_SyncPrices());
+        Apply("Patch_SceneLoader_NoPersistMuteOnLoad", () => Patch_SceneLoader_NoPersistMuteOnLoad());
+        Apply("Patch_Inventory_BuyItem_ServerExchange", () => Patch_Inventory_BuyItem_ServerExchange());
+        Apply("Patch_WingsSlot_OfflineBuy", () => Patch_WingsSlot_OfflineBuy());
 
         // ===== hero names + tutorial scroll grant =====
-        Patch_HeroData_CreateNewHero_Name();
-        Patch_ShopSlot_Confirm_GrantScroll();
-        Patch_HomeTutorial_BoughtScroll();
+        Apply("Patch_HeroData_CreateNewHero_Name", () => Patch_HeroData_CreateNewHero_Name());
+        Apply("Patch_ShopSlot_Confirm_GrantScroll", () => Patch_ShopSlot_Confirm_GrantScroll());
+        Apply("Patch_HomeTutorial_BoughtScroll", () => Patch_HomeTutorial_BoughtScroll());
 
         // ===== optional full tutorial skip (toggled by skip_tutorial.flag) =====
-        Patch_HomeTeleportArrive_SkipTutorial();
+        Apply("Patch_HomeTeleportArrive_SkipTutorial", () => Patch_HomeTeleportArrive_SkipTutorial());
 
         // ===== economy/UI bugfixes discovered via real gameplay =====
-        Patch_AccountState_AddExp_FixPartyExp();
-        Patch_UIInventory_OpenInventory_SafeTail();
-        Patch_UIInventory_OpenInventory_EnsureIdentity();
-        Patch_Connection_ConnectToRoom_SkipNetworking();
+        Apply("Patch_AccountState_AddExp_FixPartyExp", () => Patch_AccountState_AddExp_FixPartyExp());
+        Apply("Patch_UIInventory_OpenInventory_SafeTail", () => Patch_UIInventory_OpenInventory_SafeTail());
+        Apply("Patch_UIInventory_OpenInventory_EnsureIdentity", () => Patch_UIInventory_OpenInventory_EnsureIdentity());
+        Apply("Patch_Connection_ConnectToRoom_SkipNetworking", () => Patch_Connection_ConnectToRoom_SkipNetworking());
 
         // ===== merchant price race fix =====
-        Patch_InvDatabase_Instance_SyncPrices();
+        Apply("Patch_InvDatabase_Instance_SyncPrices", () => Patch_InvDatabase_Instance_SyncPrices());
 
         // ===== inventory-screen crash fix (item sort NRE when Hero.instance null) =====
-        Patch_InvGameItem_CompareTo_SafeSort();
+        Apply("Patch_InvGameItem_CompareTo_SafeSort", () => Patch_InvGameItem_CompareTo_SafeSort());
 
         // ===== local server (file-backed offline backend) =====
-        Patch_CustomNetwork_InstallLocalServer();
+        Apply("Patch_CustomNetwork_InstallLocalServer", () => Patch_CustomNetwork_InstallLocalServer());
 
         Console.WriteLine($"\nWriting to {dstPath} ...");
 
         // ===== popup suppression + party/leader persistence =====
-        Patch_AlertManager_SuppressLoadingAlert();
-        Patch_HeroData_ChangeParty_Persist();
+        Apply("Patch_AlertManager_SuppressLoadingAlert", () => Patch_AlertManager_SuppressLoadingAlert());
+        Apply("Patch_HeroData_ChangeParty_Persist", () => Patch_HeroData_ChangeParty_Persist());
 
         // ===== session 2: item persistence, profile leader-change, faster companion xp =====
-        Patch_Inventory_PersistOnChange();
-        Patch_UIProfile_ShowChangeHero();
-        Patch_FinishLevelHelper_GetPartyExp_Rate();
+        Apply("Patch_Inventory_PersistOnChange", () => Patch_Inventory_PersistOnChange());
+        Apply("Patch_UIProfile_ShowChangeHero", () => Patch_UIProfile_ShowChangeHero());
+        Apply("Patch_FinishLevelHelper_GetPartyExp_Rate", () => Patch_FinishLevelHelper_GetPartyExp_Rate());
 
         // ===== session 2b: unlock heroes, gem<->coin swap =====
-        Patch_HeroData_AddDefaultItem_NullGuard();
-        Patch_HeroType_IsAvailable_UnlockAll();
-        Patch_ResourcesShopItem_ButtonClicked();
+        Apply("Patch_HeroData_AddDefaultItem_NullGuard", () => Patch_HeroData_AddDefaultItem_NullGuard());
+        Apply("Patch_HeroType_IsAvailable_UnlockAll", () => Patch_HeroType_IsAvailable_UnlockAll());
+        Apply("Patch_ResourcesShopItem_ButtonClicked", () => Patch_ResourcesShopItem_ButtonClicked());
 
         // ===== session 3: sky-island crash, premium hero render, quest rewards, robust persist =====
-        Patch_NetworkGameManager_InstantiateHero_Offline();
-        Patch_BaseGameManager_PrefabPath_MapPremium();
-        Patch_EnumExtensions_HeroIcons_MapPremium();
-        Patch_Inventory_AddItem_Persist();
-        Patch_GameManagers_OnApplicationPause_Persist();
-        Patch_UIQuestDetails_OnCompleteQuest_GrantReward();
+        Apply("Patch_NetworkGameManager_InstantiateHero_Offline", () => Patch_NetworkGameManager_InstantiateHero_Offline());
+        Apply("Patch_BaseGameManager_PrefabPath_MapPremium", () => Patch_BaseGameManager_PrefabPath_MapPremium());
+        Apply("Patch_EnumExtensions_HeroIcons_MapPremium", () => Patch_EnumExtensions_HeroIcons_MapPremium());
+        Apply("Patch_Inventory_AddItem_Persist", () => Patch_Inventory_AddItem_Persist());
+        Apply("Patch_GameManagers_OnApplicationPause_Persist", () => Patch_GameManagers_OnApplicationPause_Persist());
+        Apply("Patch_UIQuestDetails_OnCompleteQuest_GrantReward", () => Patch_UIQuestDetails_OnCompleteQuest_GrantReward());
 
         // ===== session 4: sky-island cutscene =====
-        Patch_TutorialScroll_SkipCastle();
+        Apply("Patch_TutorialScroll_SkipCastle", () => Patch_TutorialScroll_SkipCastle());
 
         // ===== session 5: left-click roll, map drag, solo raid entry, castle->map exit =====
-        Patch_HeroControl_NoLeftRoll();
-        Patch_FollowFinger_MapDragSpeed();
-        Patch_RaidTeleportManager_SoloReady();
-        Patch_BaseGameManager_CastleExitToMap();
+        Apply("Patch_HeroControl_NoLeftRoll", () => Patch_HeroControl_NoLeftRoll());
+        Apply("Patch_FollowFinger_MapDragSpeed", () => Patch_FollowFinger_MapDragSpeed());
+        Apply("Patch_RaidTeleportManager_SoloReady", () => Patch_RaidTeleportManager_SoloReady());
+        Apply("Patch_BaseGameManager_CastleExitToMap", () => Patch_BaseGameManager_CastleExitToMap());
 
         // ===== session 6: skyrock portal exit, solo raids end-to-end, resource-shop amounts =====
-        Patch_Connection_LeaveRoom_FireCallback();
-        Patch_Connection_LeaveAndCreateNewRoom_JoinOffline();
-        PatchCanBeStartTrue("DarkTowerRaidGameManager");
-        PatchCanBeStartTrue("BossRaidGameManager");
-        Patch_NazgulArenaGameManager_OnFightAreaEntered_Solo();
-        Patch_ResourcesShopItem_SetProduct_ShowAmount();
-        Patch_ResourcesShopItem_SetProductInfo_ShowAmount();
+        Apply("Patch_Connection_LeaveRoom_FireCallback", () => Patch_Connection_LeaveRoom_FireCallback());
+        Apply("Patch_Connection_LeaveAndCreateNewRoom_JoinOffline", () => Patch_Connection_LeaveAndCreateNewRoom_JoinOffline());
+        Apply("PatchCanBeStartTrue(DarkTowerRaidGameManager)", () => PatchCanBeStartTrue("DarkTowerRaidGameManager"));
+        Apply("PatchCanBeStartTrue(BossRaidGameManager)", () => PatchCanBeStartTrue("BossRaidGameManager"));
+        Apply("Patch_NazgulArenaGameManager_OnFightAreaEntered_Solo", () => Patch_NazgulArenaGameManager_OnFightAreaEntered_Solo());
+        Apply("Patch_ResourcesShopItem_SetProduct_ShowAmount", () => Patch_ResourcesShopItem_SetProduct_ShowAmount());
+        Apply("Patch_ResourcesShopItem_SetProductInfo_ShowAmount", () => Patch_ResourcesShopItem_SetProductInfo_ShowAmount());
 
         // ===== session 7: revive gems, repeated-mission exp, solo-raid teleport, raid intro,
         //        premium sets bought with gems =====
-        Patch_LevelProgress_UseRevive_PayCrystal();
-        Patch_LevelProgress_GetLocalCrystal_Real();
-        Patch_FinishLevelHelper_GetFullExp_RepeatBonus();
-        Patch_RaidTeleportManager_RequestAddNewPlayer_Offline();
-        Patch_RaidIntroDelay_Halve("DarkTowerRaidGameManager");
-        Patch_RaidIntroDelay_Halve("BossRaidGameManager");
-        Patch_PremiumPackage_OnBuy_Gems();
-        Patch_PremiumPackage_SetPackage_GemLabel();
+        Apply("Patch_LevelProgress_UseRevive_PayCrystal", () => Patch_LevelProgress_UseRevive_PayCrystal());
+        Apply("Patch_LevelProgress_GetLocalCrystal_Real", () => Patch_LevelProgress_GetLocalCrystal_Real());
+        Apply("Patch_FinishLevelHelper_GetFullExp_RepeatBonus", () => Patch_FinishLevelHelper_GetFullExp_RepeatBonus());
+        Apply("Patch_RaidTeleportManager_RequestAddNewPlayer_Offline", () => Patch_RaidTeleportManager_RequestAddNewPlayer_Offline());
+        Apply("Patch_RaidIntroDelay_Halve(DarkTowerRaidGameManager)", () => Patch_RaidIntroDelay_Halve("DarkTowerRaidGameManager"));
+        Apply("Patch_RaidIntroDelay_Halve(BossRaidGameManager)", () => Patch_RaidIntroDelay_Halve("BossRaidGameManager"));
+        Apply("Patch_PremiumPackage_OnBuy_Gems", () => Patch_PremiumPackage_OnBuy_Gems());
+        Apply("Patch_PremiumPackage_SetPackage_GemLabel", () => Patch_PremiumPackage_SetPackage_GemLabel());
 
         // ===== session 8: dead party members get exp, solo-raid spawner (offline room) =====
-        Patch_AccountState_AddExp_DeadGetExp();
-        Patch_RaidManager_EnsureOfflineRoom("DarkTowerRaidGameManager");
-        Patch_RaidManager_EnsureOfflineRoom("BossRaidGameManager");
-        Patch_RaidManager_EnsureOfflineRoom("NazgulArenaGameManager");
+        Apply("Patch_AccountState_AddExp_DeadGetExp", () => Patch_AccountState_AddExp_DeadGetExp());
+        Apply("Patch_RaidManager_EnsureOfflineRoom(DarkTowerRaidGameManager)", () => Patch_RaidManager_EnsureOfflineRoom("DarkTowerRaidGameManager"));
+        Apply("Patch_RaidManager_EnsureOfflineRoom(BossRaidGameManager)", () => Patch_RaidManager_EnsureOfflineRoom("BossRaidGameManager"));
+        Apply("Patch_RaidManager_EnsureOfflineRoom(NazgulArenaGameManager)", () => Patch_RaidManager_EnsureOfflineRoom("NazgulArenaGameManager"));
 
         // ===== diagnostics: entry-trace logging (MUST be last so no later body rewrite wipes it) =====
-        InjectTraceLogging();
+        Apply("InjectTraceLogging", () => InjectTraceLogging());
 
         ValidateAllMethods();
         module.Write(dstPath);
