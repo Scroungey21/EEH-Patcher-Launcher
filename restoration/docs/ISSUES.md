@@ -11,13 +11,13 @@
 | ISS-011 | medium | open | docs | Existing docs are stale or inaccurate |
 | ISS-012 | medium | open | android | Android version not yet provided |
 | ISS-013 | medium | open | testing | Gameplay coverage needs an in-process test driver |
+| ISS-015 | medium | open | enhancement | Quit hangs while ReShade is still compiling effects |
 | ISS-003 | low | open | patch | Patch_Connection_ShowReconnectAlert is a no-op |
 | ISS-007 | low | open | preservation | mainData modified in place by _DepthFix/qualitypatch.py |
 | ISS-009 | low | open | ux | Unity 'Configuration' dialog blocks first launch |
 | ISS-010 | low | open | patch | Diagnostic trace logging ships in the release assembly |
 | ISS-016 | low | open | restoration | Hero.OnDestroy NullReferenceException during application shutdown (original game bug) |
 | ISS-008 | medium | resolved | build | Patcher hardcoded D:\Downloads paths; project moved to H:\ |
-| ISS-015 | medium | resolved | enhancement | Game hangs on quit when ReShade is installed |
 
 ## ISS-001 — Plaintext API key in re-agent.yaml (root and eeh-unity/)
 
@@ -40,8 +40,8 @@
 ## ISS-014 — Patched game still opens outbound HTTPS connections to the publisher's S3 CDN
 
 - Severity: high · State: open · Area: offline
-- Evidence: smoke run 20261205_182616_smoke_returning_l14: psutil saw 16.15.4.223:443 and 52.219.193.136:443 (ESTABLISHED), and the latter reverse-resolves to s3-us-west-1.amazonaws.com. Hardcoded CDN URLs: BannerManager.ShowBannersFirst -> com.zadzen.cdn/android-banner.png (decompiled 137099), and InvDatabase.URL = com.zadzen.cdn/store/database.db (95003). Other WWW sites to audit: 32799, 39769, 86557 (PlayMaker), 109230 (CustomHttpRequest), 135800 (profile pictures), 136600. Connection.HaveInternetConnection is already patched.
-- Plan: 1) Log every WWW url at runtime to pin down exactly which call fires (a small trace patch). 2) With the owner's permission, archive the CDN files while they still exist, as preservation evidence. 3) Serve them from a local copy, or skip the call (offline adaptation), so the game opens zero sockets. 4) Re-run smoke.offline.no_network until it passes.
+- Evidence: smoke run 20261205_182616_smoke_returning_l14: psutil saw 16.15.4.223:443 and 52.219.193.136:443 (ESTABLISHED), and the latter reverse-resolves to s3-us-west-1.amazonaws.com. Still present with ReShade set aside (scenario runs 20261205_185331 and _185717: 16.15.x / 52.219.x on port 443), so the traffic comes from the game, not from ReShade's update check. Hardcoded CDN URLs: BannerManager.ShowBannersFirst -> com.zadzen.cdn/android-banner.png (decompiled 137099), and InvDatabase.URL = com.zadzen.cdn/store/database.db (95003). Other WWW sites to audit: 32799, 39769, 86557 (PlayMaker), 109230 (CustomHttpRequest), 135800 (profile pictures), 136600. Connection.HaveInternetConnection is already patched.
+- Plan: 2026-12-05 HEAD check: both CDN files (android-banner.png, store/database.db) return 404 Not Found, so they are already lost and there is nothing to archive; the calls only fail. 1) Log every WWW url at runtime to pin down exactly which call fires (a small trace patch). 2) Skip the calls (offline adaptation), so the game opens zero sockets. 3) Re-run smoke.offline.no_network until it passes.
 
 ## ISS-004 — UnlockTheDungeon server op has no local handler
 
@@ -72,6 +72,12 @@
 - Severity: medium · State: open · Area: testing
 - Evidence: The smoke tests cover boot only. 390+ inventory items are untested.
 - Plan: Add a scenario runner inside EEHOffline.dll, active only when a test scenario file exists. It loads scenes, calls game APIs, asserts state, and writes JSON results the ledger can read.
+
+## ISS-015 — Quit hangs while ReShade is still compiling effects
+
+- Severity: medium · State: open · Area: enhancement
+- Evidence: With d3d9.dll (ReShade 6.7.3) present, the process did not exit within 40 s of Application.Quit (runs 20261205_184229 and _184839). With ReShade set aside it exited in 0.5 s (run 20261205_185331). A no-op patch on SteamManager.Update/OnDestroy was tried first and did NOT help, so it was reverted.
+- Plan: Diagnosed but not fixed for the user (their live install still has ReShade). Only quits ~45 s after launch were tested, while ReShade was still compiling 242 effects; a quit after compilation finishes is untested. The cause is the ReShade enhancement, not the game or the patch. Baseline tests run with ReShade off (scenario.py --reshade off, which restores it afterwards). The launcher must expose ReShade as an optional toggle and warn about the quit hang (see ISS-006).
 
 ## ISS-003 — Patch_Connection_ShowReconnectAlert is a no-op
 
@@ -108,9 +114,3 @@
 - Severity: medium · State: resolved · Area: build
 - Evidence: patcher/IlPatcher/Program.cs lines 10-11 (before commit d2767ac).
 - Resolution: The patcher now takes the source and output paths as arguments, refuses to overwrite the original, and writes a per-patch report. verify_build.py proves the output is byte-identical to the live DLL.
-
-## ISS-015 — Game hangs on quit when ReShade is installed
-
-- Severity: medium · State: resolved · Area: enhancement
-- Evidence: With d3d9.dll (ReShade 6.7.3) present, the process did not exit within 40 s of Application.Quit (runs 20261205_184229 and _184839). With ReShade set aside it exited in 0.5 s (run 20261205_185331). A no-op patch on SteamManager.Update/OnDestroy was tried first and did NOT help, so it was reverted.
-- Resolution: Diagnosed: the cause is the ReShade enhancement, not the game or the patch. Baseline tests run with ReShade off (scenario.py --reshade off, which restores it afterwards). The launcher must expose ReShade as an optional toggle and warn about the quit hang (see ISS-006).

@@ -18,6 +18,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", default="clean")
     ap.add_argument("--seconds", type=int, default=60)
+    ap.add_argument("--reshade", choices=("on", "off"), default="off")
     a = ap.parse_args()
 
     profile = a.profile
@@ -25,8 +26,14 @@ def main():
         profile = str(paths.FIXTURES / profile)          # named fixture, e.g. returning_l14
     tag = a.profile if a.profile in ("clean", "current") else Path(profile).name
     run_dir = paths.RUNS / f"{time.strftime('%Y%m%d_%H%M%S')}_smoke_{tag}"
-    with SaveGuard(run_dir, profile):
-        proc = game.run(run_dir, seconds=a.seconds, shots=(15, 30, a.seconds - 3))
+    had_reshade = game.RESHADE.exists()
+    try:
+        with SaveGuard(run_dir, profile):
+            game.set_reshade(a.reshade == "on")      # faithful baseline by default
+            proc = game.run(run_dir, seconds=a.seconds, shots=(15, 30, a.seconds - 3))
+            proc["reshade"] = game.RESHADE.exists()
+    finally:
+        game.set_reshade(had_reshade)
     log = run_dir / "output_log.txt"
     scan = logscan.scan_file(log) if log.exists() else {}
 

@@ -40,8 +40,8 @@
   "status": "working",
   "evidence": {
    "test": "smoke.home_scene",
-   "run": "20261205_185815_smoke_returning_l14",
-   "time": "2026-12-05T18:59:18"
+   "run": "20261205_190518_smoke_returning_l14",
+   "time": "2026-12-05T19:06:21"
   }
  },
  {
@@ -3475,8 +3475,8 @@
   "status": "working",
   "evidence": {
    "test": "smoke.boot",
-   "run": "20261205_185815_smoke_returning_l14",
-   "time": "2026-12-05T18:59:18"
+   "run": "20261205_190518_smoke_returning_l14",
+   "time": "2026-12-05T19:06:21"
   }
  },
  {
@@ -3487,8 +3487,8 @@
   "status": "working",
   "evidence": {
    "test": "smoke.local_server",
-   "run": "20261205_185815_smoke_returning_l14",
-   "time": "2026-12-05T18:59:18"
+   "run": "20261205_190518_smoke_returning_l14",
+   "time": "2026-12-05T19:06:21"
   }
  },
  {
@@ -3499,8 +3499,8 @@
   "status": "broken",
   "evidence": {
    "test": "smoke.offline.no_network",
-   "run": "20261205_185815_smoke_returning_l14",
-   "time": "2026-12-05T18:59:18"
+   "run": "20261205_190518_smoke_returning_l14",
+   "time": "2026-12-05T19:06:21"
   }
  },
  {
