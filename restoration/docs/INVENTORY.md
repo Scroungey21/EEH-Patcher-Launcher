@@ -16,7 +16,7 @@ Regenerate with `python restoration/tools/inventory.py`. Status comes only from 
 | scene | 50 | 47 | 3 | 0 | 0 | 0 | 0 | 0 |
 | server_op | 75 | 75 | 0 | 0 | 0 | 0 | 0 | 0 |
 | shop_item | 70 | 70 | 0 | 0 | 0 | 0 | 0 | 0 |
-| system | 46 | 38 | 8 | 0 | 0 | 0 | 0 | 0 |
+| system | 46 | 31 | 12 | 0 | 0 | 3 | 0 | 0 |
 
 ## Items
 
@@ -404,10 +404,10 @@ Regenerate with `python restoration/tools/inventory.py`. Status comes only from 
 | `system:tutorial.scrolls` | quests | untested |  |
 | `system:quests.server_list` | quests | untested |  |
 | `system:quests.daily` | quests | untested |  |
-| `system:map.progression` | quests | untested |  |
+| `system:map.progression` | quests | working | next mission opened from its map flag and finished with a forced victory; combat is not exercised |
 | `system:inventory.open` | economy | untested |  |
 | `system:inventory.equip` | economy | untested |  |
-| `system:merchant.buy` | economy | untested |  |
+| `system:merchant.buy` | economy | working | driven through Inventory.BuyItem (the call the shop's Buy button makes) with no shop UI open; the shop screen itself is not exercised |
 | `system:merchant.sell` | economy | untested |  |
 | `system:item.extend_upgrade` | economy | untested |  |
 | `system:resource_shop` | economy | untested |  |
@@ -416,11 +416,11 @@ Regenerate with `python restoration/tools/inventory.py`. Status comes only from 
 | `system:hero.unlock_premium` | economy | untested |  |
 | `system:wings` | economy | untested |  |
 | `system:currency.consistency` | economy | untested |  |
-| `system:save.persist_progress` | save | untested |  |
-| `system:save.persist_inventory` | save | untested |  |
-| `system:save.persist_currency` | save | untested |  |
-| `system:save.kill_resilience` | save | untested |  |
-| `system:save.reset` | save | untested |  |
+| `system:save.persist_progress` | save | partial | restart tested on FinishedLevel only (10 -> 11 survived); hero exp/level did not change in the run (forced victory, no kills), so their persistence is unproven |
+| `system:save.persist_inventory` | save | partial | restart tested on the shared item bag (common items, bought item came back); equipped items did not change in the run |
+| `system:save.persist_currency` | save | partial | restart tested on gold only (merchant purchase); crystal and teeth did not change in the run |
+| `system:save.kill_resilience` | save | working | hard kill (TerminateProcess) after the purchase and mission finish; a kill landing inside a write is not timed or tested |
+| `system:save.reset` | save | working |  |
 | `system:regression.patcher_reproducible` | compat | working |  |
 | `system:regression.helper_reproducible` | compat | working |  |
 | `system:regression.il_valid` | compat | working |  |

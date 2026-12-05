@@ -1,15 +1,17 @@
 """Run a gameplay scenario through the in-process TestDriver (OfflineHelper/TestDriver.cs).
 
-    python scenario.py <name|path> [--keep-scenario]
+    python scenario.py <name|path> [--reshade on|off]
 
 Scenario files live in restoration/scenarios/*.txt. Header lines:
     # test: <ledger test id>
     # covers: <inventory ids, space separated>      (credited only if everything passes)
     # profile: clean | current | <fixture name>      (default returning_l14)
     # timeout: <seconds>                              (default 240)
+    # end: quit | kill                                (kill = TerminateProcess once the last step ran)
     # expect: <python expression over S[label]>       (any number; S = {label: state dict})
 The body is TestDriver commands. The scenario file is removed from the game folder after the
 run (also on crash recovery), so normal play never triggers the driver.
+Other tools (saveload.py) call run() with a profile folder of their own.
 """
 import argparse
 import json
@@ -25,8 +27,10 @@ TEST_DIR = paths.GAME / "eeh_test"
 SCENARIOS = paths.RESTORATION / "scenarios"
 
 
+# ============================================================================ parse ==
 def parse(path: Path):
-    meta = {"test": path.stem, "covers": [], "profile": "returning_l14", "timeout": 240, "expect": []}
+    meta = {"test": path.stem, "covers": [], "profile": "returning_l14", "timeout": 240,
+            "end": "quit", "expect": []}
     for line in path.read_text().splitlines():
         if line.startswith("# ") and ":" in line:
             key, _, val = line[2:].partition(":")
@@ -37,9 +41,14 @@ def parse(path: Path):
                 meta["expect"].append(val)
             elif key == "timeout":
                 meta["timeout"] = int(val)
-            elif key in ("test", "profile"):
+            elif key in ("test", "profile", "end"):
                 meta[key] = val
     return meta
+
+
+def find(name: str) -> Path:
+    path = Path(name)
+    return path if path.exists() else SCENARIOS / f"{name}.txt"
 
 
 class Unreadable:
@@ -75,18 +84,13 @@ def driver_log_segment(text: str):
     return (text[i:j], text[j:]) if j >= 0 else (text[i:], "")
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("scenario")
-    ap.add_argument("--reshade", choices=("on", "off"), default="off",
-                    help="faithful-baseline runs set ReShade aside (restored afterwards)")
-    a = ap.parse_args()
-    path = Path(a.scenario)
-    if not path.exists():
-        path = SCENARIOS / f"{a.scenario}.txt"
+# ============================================================================== run ==
+def run(path: Path, profile: str = None, reshade: str = "off", record: bool = True) -> dict:
+    """Run one scenario under SaveGuard. profile overrides the header (a save folder made by
+    SaveGuard, e.g. an earlier run's save_after). Returns the result dict (also result.json)."""
     meta = parse(path)
-    profile = meta["profile"]
-    if profile not in ("clean", "current"):
+    profile = profile or meta["profile"]
+    if profile not in ("clean", "current") and not Path(profile).is_dir():
         profile = str(paths.FIXTURES / profile)
 
     run_dir = paths.RUNS / f"{time.strftime('%Y%m%d_%H%M%S')}_scn_{path.stem}"
@@ -96,8 +100,9 @@ def main():
     had_reshade = game.RESHADE.exists()
     try:
         with SaveGuard(run_dir, profile):
-            game.set_reshade(a.reshade == "on")
-            proc = game.run(run_dir, seconds=meta["timeout"], done_file=TEST_DIR / "done.json")
+            game.set_reshade(reshade == "on")
+            proc = game.run(run_dir, seconds=meta["timeout"], done_file=TEST_DIR / "done.json",
+                            kill_on_done=meta["end"] == "kill")
             proc["reshade"] = game.RESHADE.exists()
     finally:
         game.set_reshade(had_reshade)
@@ -110,7 +115,8 @@ def main():
     res = run_dir / "results.jsonl"
     if res.exists():
         steps = [json.loads(l) for l in res.read_text().splitlines() if l.strip()]
-    S = {s["label"]: guard(s["state"]) for s in steps if "state" in s}
+    raw_states = {s["label"]: s["state"] for s in steps if "state" in s}
+    S = {k: guard(v) for k, v in raw_states.items()}
     log = (run_dir / "output_log.txt").read_text(errors="replace") if (run_dir / "output_log.txt").exists() else ""
     play_text, shutdown_text = driver_log_segment(log)
     seg = logscan.scan_text(play_text)
@@ -124,7 +130,9 @@ def main():
     }
     body = [l.strip() for l in path.read_text().splitlines() if l.strip() and not l.startswith("#")]
     if body and body[-1] == "quit":
-        checks["graceful_quit"] = proc["exited_by_itself_after_done_s"] is not None
+        checks["graceful_quit"] = proc["exited_by_itself_after_done_s"] is not None and proc["exit_code"] == 0
+    if meta["end"] == "kill":
+        checks["hard_killed"] = proc["exit_code"] == "killed"
     expectations = []
     for e in meta["expect"]:
         try:
@@ -136,23 +144,41 @@ def main():
     checks["expectations"] = all(x["ok"] for x in expectations)
     passed = all(checks.values())
 
-    result = {"test": meta["test"], "scenario": path.name, "passed": passed, "checks": checks,
-              "expectations": expectations, "steps": steps, "process": proc,
+    result = {"test": meta["test"], "scenario": path.name, "run": run_dir.name, "run_dir": str(run_dir),
+              "profile": profile, "passed": passed, "checks": checks, "expectations": expectations,
+              "states": raw_states, "steps": steps, "process": proc,
               "exceptions": seg["exceptions"], "shutdown_exceptions": shutdown["exceptions"]}
     (run_dir / "result.json").write_text(json.dumps(result, indent=2))
-    ledger.record(meta["test"], passed, meta["covers"], run_dir,
-                  notes="; ".join(s["cmd"] + ": " + s["detail"] for s in steps if not s["ok"])[:500])
-    if "graceful_quit" in checks:
-        ledger.record("scenario.quit", checks["graceful_quit"] and not shutdown["exceptions"],
-                      ["system:quit.clean"], run_dir,
-                      notes=f"reshade={proc.get('reshade')}; shutdown exceptions: " +
-                            ", ".join(e["what"][:80] for e in shutdown["exceptions"]))
-    print(json.dumps({"run": run_dir.name, "passed": passed, "checks": checks,
-                      "failed_steps": [f"{s['n']} {s['cmd']}: {s['detail'][:200]}" for s in steps if not s["ok"]],
-                      "expectations": expectations,
-                      "exceptions": [e["what"] for e in seg["exceptions"]][:8],
-                      "shutdown_exceptions": [e["what"] for e in shutdown["exceptions"]][:4]}, indent=2))
-    return 0 if passed else 1
+    if record:
+        ledger.record(meta["test"], passed, meta["covers"], run_dir,
+                      notes="; ".join(s["cmd"] + ": " + s["detail"] for s in steps if not s["ok"])[:500])
+        if "graceful_quit" in checks:
+            ledger.record("scenario.quit", checks["graceful_quit"] and not shutdown["exceptions"],
+                          ["system:quit.clean"], run_dir,
+                          notes=f"reshade={proc.get('reshade')}; shutdown exceptions: " +
+                                ", ".join(e["what"][:80] for e in shutdown["exceptions"]))
+    return result
+
+
+def summary(result: dict) -> dict:
+    steps = result["steps"]
+    return {"run": result["run"], "passed": result["passed"], "checks": result["checks"],
+            "failed_steps": [f"{s['n']} {s['cmd']}: {s['detail'][:200]}" for s in steps if not s["ok"]],
+            "expectations": result["expectations"],
+            "exceptions": [e["what"] for e in result["exceptions"]][:8],
+            "shutdown_exceptions": [e["what"] for e in result["shutdown_exceptions"]][:4]}
+
+
+# ============================================================================= main ==
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("scenario")
+    ap.add_argument("--reshade", choices=("on", "off"), default="off",
+                    help="faithful-baseline runs set ReShade aside (restored afterwards)")
+    a = ap.parse_args()
+    result = run(find(a.scenario), reshade=a.reshade)
+    print(json.dumps(summary(result), indent=2))
+    return 0 if result["passed"] else 1
 
 
 if __name__ == "__main__":

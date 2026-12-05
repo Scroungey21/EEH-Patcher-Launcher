@@ -35,7 +35,7 @@
 
 - Severity: high · State: open · Area: fidelity
 - Evidence: patch_classes.json: 4 gameplay_modification patches (unlock all heroes, 60% party exp, x3 replay exp, dead members get exp) and 4 qol patches (no left-click roll, map drag speed, raid intro halved x2) have toggle=false. The spec requires the faithful restoration to be playable without optional changes.
-- Plan: Move each one behind a config flag that EEHOffline reads at runtime, the same way skip_tutorial.flag works, with defaults matching the original game. Unlocking premium heroes needs a decision: those heroes were real-money content, so the offline economy has to make them obtainable somehow.
+- Plan: Move each one behind a config flag that EEHOffline reads at runtime, the same way skip_tutorial.flag works, with defaults matching the original game. Unlocking premium heroes needs a decision: those heroes were real-money content, so the offline economy has to make them obtainable somehow. Mechanism and the launcher side are specified in launcher/BUILD_PROMPT.md 7.7 (EEHOffline.Flags, eeh_flags.json written per profile at launch) and phase 5, marked required.
 
 ## ISS-004 — UnlockTheDungeon server op has no local handler
 

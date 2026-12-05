@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<!-- FILE: launcher/concept/launcher-concept.html
+     WHAT: Interactive concept of the EEH Restoration launcher; the literal visual and interaction reference for the build (BUILD_PROMPT.md section 4).
+     ROLE: concept
+     TALKS TO: nothing (self-contained; every action is simulated, data is a dated snapshot of the real project) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EEH Restoration launcher (concept)</title>
+<style>
+/* Design floor (hallmark Floor + apple-design): tokens only past this block, no `transition: all`,
+   only transform/opacity animate, focus-visible everywhere, reduced motion / transparency / contrast honoured. */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --bg: #f5f5f7; --surface: #ffffff; --surface-raised: #ffffff; --sidebar: rgba(232, 232, 237, 0.78);
+  --toolbar: rgba(245, 245, 247, 0.72); --text: #1d1d1f; --text-2: #4b4b52; --text-3: #6b6b72;
+  --line: rgba(0, 0, 0, 0.1); --line-strong: rgba(0, 0, 0, 0.18); --fill: rgba(0, 0, 0, 0.05); --fill-strong: rgba(0, 0, 0, 0.09);
+  --accent: #b14b17; --accent-text: #ffffff; --accent-soft: rgba(177, 75, 23, 0.12); --accent-line: rgba(177, 75, 23, 0.35);
+  --ok: #1d7a3b; --ok-soft: rgba(29, 122, 59, 0.12); --warn: #8f5600; --warn-soft: rgba(176, 108, 0, 0.14);
+  --bad: #bf2630; --bad-soft: rgba(191, 38, 48, 0.1); --scrim: rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  --hero-a: #f3d9c6; --hero-b: #d9e4ef; --hero-c: #efe6d2;
+  --r-sm: 7px; --r-md: 11px; --r-lg: 16px; --r-xl: 22px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --t-fast: 120ms; --t-mid: 220ms; --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sidebar-w: 232px; --measure: 760px;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #1c1c1e; --surface: #2a2a2d; --surface-raised: #323236; --sidebar: rgba(38, 38, 41, 0.82);
+  --toolbar: rgba(28, 28, 30, 0.72); --text: #f5f5f7; --text-2: #d1d1d6; --text-3: #a8a8ae;
+  --line: rgba(255, 255, 255, 0.11); --line-strong: rgba(255, 255, 255, 0.2); --fill: rgba(255, 255, 255, 0.06); --fill-strong: rgba(255, 255, 255, 0.11);
+  --accent: #ff9257; --accent-text: #1d1d1f; --accent-soft: rgba(255, 146, 87, 0.16); --accent-line: rgba(255, 146, 87, 0.45);
+  --ok: #5fd389; --ok-soft: rgba(95, 211, 137, 0.14); --warn: #ffbd5a; --warn-soft: rgba(255, 189, 90, 0.14);
+  --bad: #ff7a72; --bad-soft: rgba(255, 122, 114, 0.14); --scrim: rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 0 0 0.5px rgba(255, 255, 255, 0.1); --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  --hero-a: #4a2a1a; --hero-b: #1e2b3a; --hero-c: #3a3322;
+  color-scheme: dark;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --sidebar: #e8e8ed; --toolbar: #f5f5f7; }
+  :root[data-theme="dark"] { --sidebar: #262629; --toolbar: #1c1c1e; }
+}
+@media (prefers-contrast: more) {
+  :root { --line: rgba(0, 0, 0, 0.35); --text-3: #3a3a3f; }
+  :root[data-theme="dark"] { --line: rgba(255, 255, 255, 0.4); --text-3: #e0e0e5; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { overflow-x: clip; margin: 0; height: 100%; }
+body { font: 400 0.875rem/1.45 var(--font); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- window ---------- */
+.app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: 100vh; }
+.sidebar { position: relative; display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4) var(--s3); background: var(--sidebar);
+  backdrop-filter: blur(30px) saturate(170%); -webkit-backdrop-filter: blur(30px) saturate(170%); border-right: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: var(--s3); padding: var(--s1) var(--s2) var(--s3); }
+.brand-mark { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--accent); color: var(--accent-text); }
+.brand-name { font: 600 0.875rem/1.2 var(--font-display); letter-spacing: -0.01em; }
+.brand-sub { font-size: 0.75rem; color: var(--text-3); }
+.nav { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.nav-pill { position: absolute; left: 0; right: 0; top: 0; height: 32px; border-radius: var(--r-sm); background: var(--fill-strong); will-change: transform; pointer-events: none; }
+.nav-group { font-size: 0.75rem; color: var(--text-3); padding: var(--s3) var(--s2) var(--s1); }
+.nav button { position: relative; display: flex; align-items: center; gap: var(--s3); height: 32px; padding: 0 var(--s2); border: 0; border-radius: var(--r-sm);
+  background: transparent; text-align: left; cursor: default; color: var(--text-2); }
+.nav button[aria-current="page"] { color: var(--text); font-weight: 500; }
+.nav button:active { transform: scale(0.98); }
+.nav svg { width: 17px; height: 17px; flex: none; color: var(--text-3); }
+.nav button[aria-current="page"] svg { color: var(--accent); }
+.nav .count { margin-left: auto; font-size: 0.75rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s2); }
+.foot-label { font-size: 0.75rem; color: var(--text-3); }
+
+.main { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.toolbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--s3); height: 52px; padding: 0 var(--s5);
+  background: var(--toolbar); backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%); }
+.toolbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px; pointer-events: none;
+  background: linear-gradient(var(--toolbar), transparent); opacity: 0; transition: opacity var(--t-mid) var(--ease-out); }
+.toolbar[data-scrolled="true"]::after { opacity: 1; }
+.toolbar h1 { font: 600 1.0625rem/1.2 var(--font-display); letter-spacing: -0.015em; margin: 0; }
+.toolbar .spacer { flex: 1; }
+.concept-tag { font-size: 0.75rem; color: var(--text-3); padding: 3px var(--s2); border: 1px solid var(--line); border-radius: 999px; }
+.scroll { flex: 1; overflow-y: auto; overflow-x: clip; }
+.screen { padding: var(--s3) var(--s5) var(--s7); max-width: 1040px; margin: 0 auto; }
+.screen[hidden] { display: none; }
+
+/* ---------- primitives ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); height: 30px; padding: 0 var(--s4); border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong); background: var(--surface-raised); box-shadow: var(--shadow-sm); cursor: default; white-space: nowrap;
+  transition: transform var(--t-fast) var(--ease-out), background-color var(--t-fast) linear; }
+.btn:active { transform: scale(0.97); background: var(--fill-strong); }
+.btn[disabled] { opacity: 0.45; }
+.btn svg { width: 15px; height: 15px; }
+.btn-primary { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 500; }
+.btn-primary:active { background: var(--accent); filter: brightness(0.92); }
+.btn-danger { color: var(--bad); }
+.btn-plain { border-color: transparent; background: transparent; box-shadow: none; color: var(--accent); padding: 0 var(--s2); }
+.btn-play { height: 48px; padding: 0 var(--s6); border-radius: var(--r-md); font: 600 1rem/1 var(--font-display); letter-spacing: -0.01em; }
+.btn-play svg { width: 18px; height: 18px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+
+.group { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+.group + .group, .section + .section { margin-top: var(--s5); }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin: var(--s5) var(--s1) var(--s2); }
+.section-head h2 { font: 600 0.9375rem/1.3 var(--font-display); letter-spacing: -0.01em; margin: 0; }
+.section-head p { margin: 0; color: var(--text-3); font-size: 0.8125rem; }
+.item { display: flex; align-items: center; gap: var(--s3); min-height: 48px; padding: var(--s3) var(--s4); }
+.item + .item { border-top: 1px solid var(--line); }
+.item-main { flex: 1; min-width: 0; }
+.item-title { font-weight: 500; overflow-wrap: break-word; }
+.item-sub { color: var(--text-3); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.mono { font-family: var(--font-mono); font-size: 0.78rem; }
+.ico { width: 30px; height: 30px; border-radius: 8px; flex: none; display: grid; place-items: center; background: var(--fill); color: var(--text-2); }
+.ico svg { width: 16px; height: 16px; }
+.ico.ok { background: var(--ok-soft); color: var(--ok); } .ico.warn { background: var(--warn-soft); color: var(--warn); }
+.ico.bad { background: var(--bad-soft); color: var(--bad); } .ico.accent { background: var(--accent-soft); color: var(--accent); }
+.badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 var(--s2); border-radius: 999px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; background: var(--fill); color: var(--text-2); }
+.badge.ok { background: var(--ok-soft); color: var(--ok); } .badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); } .badge.accent { background: var(--accent-soft); color: var(--accent); }
+
+.switch { position: relative; width: 38px; height: 22px; flex: none; border: 0; border-radius: 999px; background: var(--fill-strong); cursor: default;
+  transition: background-color var(--t-mid) var(--ease-out); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform var(--t-mid) var(--ease-out); }
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
+.switch[disabled] { opacity: 0.5; }
+.switch:active::after { transform: scale(1.08); }
+.switch[aria-checked="true"]:active::after { transform: translateX(16px) scale(1.08); }
+
+.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--r-sm); background: var(--fill-strong); position: relative; }
+.seg button { position: relative; z-index: 1; height: 26px; padding: 0 var(--s3); border: 0; border-radius: 5px; background: transparent; cursor: default; color: var(--text-2); }
+.seg button[aria-pressed="true"] { background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-sm); font-weight: 500; }
+
+.field { display: flex; align-items: center; gap: var(--s2); height: 30px; padding: 0 var(--s3); border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--surface-raised); }
+.field input { border: 0; outline: 0; background: transparent; flex: 1; min-width: 0; }
+.field:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field svg { width: 14px; height: 14px; color: var(--text-3); }
+select.field { padding-right: var(--s2); }
+
+.note { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--fill); color: var(--text-2); font-size: 0.8125rem; }
+.note svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.note.warn { background: var(--warn-soft); color: var(--text); } .note.warn svg { color: var(--warn); }
+.note.accent { background: var(--accent-soft); color: var(--text); } .note.accent svg { color: var(--accent); }
+
+.progress { height: 6px; border-radius: 999px; background: var(--fill-strong); overflow: hidden; }
+.progress > span { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+.status-line { min-height: 20px; font-size: 0.8125rem; color: var(--text-3); }
+
+/* ---------- play ---------- */
+.hero { position: relative; overflow: hidden; border-radius: var(--r-xl); padding: var(--s7) var(--s6) var(--s6); min-height: 300px; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--s4);
+  background: radial-gradient(120% 90% at 10% 0%, var(--hero-a), transparent 60%), radial-gradient(90% 80% at 100% 20%, var(--hero-b), transparent 65%), radial-gradient(80% 70% at 60% 100%, var(--hero-c), transparent 70%), var(--surface); box-shadow: var(--shadow-sm); }
+.hero h2 { font: 700 clamp(2rem, 4vw, 2.75rem)/1.04 var(--font-display); letter-spacing: -0.025em; margin: 0; overflow-wrap: break-word; min-width: 0; }
+.hero p { margin: 0; max-width: 44ch; color: var(--text-2); font-size: 0.9375rem; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s4); }
+.fact { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: var(--s3) var(--s4); text-align: left; border: 0; cursor: default; }
+.fact:active { transform: scale(0.98); }
+.fact .k { font-size: 0.75rem; color: var(--text-3); }
+.fact .v { font-weight: 600; margin-top: 2px; display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.fact .v svg { width: 14px; height: 14px; flex: none; }
+.session { display: none; align-items: center; gap: var(--s4); }
+.hero[data-state="playing"] .session, .hero[data-state="starting"] .session { display: flex; }
+.hero[data-state="playing"] .idle, .hero[data-state="starting"] .idle { display: none; }
+.pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 var(--ok-soft); animation: pulse 2s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--ok-soft); } 70% { box-shadow: 0 0 0 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.timer { font: 600 1.375rem/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.android-empty { text-align: center; padding: var(--s7) var(--s5); }
+.android-empty h2 { font: 600 1.375rem/1.2 var(--font-display); letter-spacing: -0.015em; margin: var(--s3) 0 var(--s2); }
+.android-empty p { color: var(--text-2); max-width: 46ch; margin: 0 auto var(--s4); }
+.big-ico { width: 56px; height: 56px; border-radius: 16px; margin: 0 auto; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.big-ico svg { width: 28px; height: 28px; }
+
+/* ---------- mods ---------- */
+.mod-list { position: relative; }
+.mod { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); min-height: 60px; background: var(--surface); border-top: 1px solid var(--line); touch-action: none; will-change: transform; }
+.mod:first-child { border-top-color: transparent; }
+.mod.dragging { position: relative; z-index: 3; box-shadow: var(--shadow-lg); border-radius: var(--r-md); border-top-color: transparent; }
+.grip { width: 22px; height: 30px; flex: none; display: grid; place-items: center; color: var(--text-3); border: 0; background: transparent; cursor: grab; border-radius: 5px; }
+.grip:active { cursor: grabbing; }
+.grip svg { width: 14px; height: 14px; }
+.order { width: 22px; text-align: center; color: var(--text-3); font-variant-numeric: tabular-nums; font-size: 0.8125rem; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.drop { margin-top: var(--s3); border: 1.5px dashed var(--line-strong); border-radius: var(--r-lg); padding: var(--s5); text-align: center; color: var(--text-2); }
+.drop[data-over="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.drop strong { color: var(--text); }
+
+/* ---------- health ---------- */
+.score { display: flex; align-items: flex-end; gap: var(--s4); padding: var(--s5) var(--s4) var(--s4); }
+.score .n { font: 700 3rem/0.9 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.score .of { color: var(--text-3); padding-bottom: 4px; }
+.bars { display: grid; gap: var(--s3); padding: 0 var(--s4) var(--s4); }
+.bar-row { display: grid; grid-template-columns: minmax(0, 1.6fr) 56px minmax(0, 2fr) 48px; gap: var(--s3); align-items: center; font-size: 0.8125rem; }
+.bar-row .w { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.bar-row .s { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* ---------- logs ---------- */
+.log { font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.6; padding: var(--s3) var(--s4); max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.log .l { display: block; }
+.log .l[data-k="warn"] { color: var(--warn); } .log .l[data-k="ok"] { color: var(--ok); } .log .l[data-k="dim"] { color: var(--text-3); }
+.log mark { background: var(--accent-soft); color: inherit; border-radius: 3px; }
+
+/* ---------- sheet, toast ---------- */
+.scrim { position: fixed; inset: 0; z-index: 20; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity var(--t-mid) var(--ease-out); }
+.scrim[data-open="true"] { opacity: 1; pointer-events: auto; }
+.sheet { position: fixed; z-index: 21; top: 52px; left: calc(var(--sidebar-w) + (100vw - var(--sidebar-w)) / 2); width: min(440px, 92vw); margin-left: calc(min(440px, 92vw) / -2);
+  background: var(--surface-raised); border-radius: 0 0 var(--r-lg) var(--r-lg); box-shadow: var(--shadow-lg); padding: var(--s5); opacity: 0; transform: translateY(-24px); pointer-events: none; }
+.sheet[data-open="true"] { pointer-events: auto; }
+.sheet h3 { font: 600 1.0625rem/1.25 var(--font-display); letter-spacing: -0.01em; margin: 0 0 var(--s2); }
+.sheet p { margin: 0 0 var(--s5); color: var(--text-2); }
+.sheet .row-actions { justify-content: flex-end; }
+.toasts { position: fixed; z-index: 30; left: calc(var(--sidebar-w) + (100vw - var(--sidebar-w)) / 2); bottom: var(--s5); transform: translateX(-50%); display: flex; flex-direction: column; gap: var(--s2); align-items: center; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); border-radius: 999px; background: var(--text); color: var(--bg); box-shadow: var(--shadow-lg); font-weight: 500; opacity: 0; transform: translateY(16px); }
+.toast svg { width: 15px; height: 15px; }
+
+@media (max-width: 900px) {
+  :root { --sidebar-w: 72px; }
+  .brand-name, .brand-sub, .nav-group, .nav .label, .nav .count, .sidebar-foot .foot-label, .sidebar-foot .seg { display: none; }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bar-row { grid-template-columns: minmax(0, 1fr) 48px; } .bar-row .progress, .bar-row .w { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn, .switch, .switch::after, .scrim, .toolbar::after { transition: opacity 150ms linear, background-color 150ms linear; }
+  .btn:active, .nav button:active, .fact:active { transform: none; }
+  .pulse { animation: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.6 7 9 4.1-1.4 7-4.7 7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10" stroke-linecap="round"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5.5 4h10l3 3v11.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4.5 18.5v-13A1.5 1.5 0 0 1 6 4z"/><path d="M8 4v4h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-puzzle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 4.5a2 2 0 1 1 4 0V6h4v4h-1.5a2 2 0 1 0 0 4H18v4.5h-4.5V17a2 2 0 1 0-4 0v1.5H5.5V14H7a2 2 0 1 0 0-4H5.5V6H10z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m12 3.5 7.5 4v9L12 20.5l-7.5-4v-9z"/><path d="m4.5 7.5 7.5 4 7.5-4M12 11.5v9"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12h4l2-5 4 10 2-5h5"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A1.5 1.5 0 0 1 6 19V4.5a1 1 0 0 1 1-1z"/><path d="M9 12h6M9 15.5h6" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 12.5 4 4 9-9"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2" stroke-linecap="round"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8 5 12l4 4"/><path d="M5 12h9a5 5 0 0 1 0 10h-2"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- ======================= sidebar ======================= -->
+  <aside class="sidebar" aria-label="Launcher">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg width="16" height="16"><use href="#i-shield"/></svg></div>
+      <div><div class="brand-name">Epic Heroes</div><div class="brand-sub">Offline restoration</div></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-pill" id="navPill" aria-hidden="true"></div>
+      <button data-screen="play" aria-current="page"><svg><use href="#i-play"/></svg><span class="label">Play</span></button>
+      <button data-screen="files"><svg><use href="#i-folder"/></svg><span class="label">Game files</span></button>
+      <button data-screen="saves"><svg><use href="#i-save"/></svg><span class="label">Saves</span></button>
+      <button data-screen="mods"><svg><use href="#i-puzzle"/></svg><span class="label">Mods</span><span class="count" id="modCount">0</span></button>
+      <button data-screen="tuning"><svg><use href="#i-sliders"/></svg><span class="label">Gameplay and graphics</span></button>
+      <div class="nav-group">Workshop</div>
+      <button data-screen="tools"><svg><use href="#i-box"/></svg><span class="label">Tools</span></button>
+      <button data-screen="health"><svg><use href="#i-pulse"/></svg><span class="label">Health</span></button>
+      <button data-screen="logs"><svg><use href="#i-doc"/></svg><span class="label">Logs</span></button>
+      <button data-screen="settings"><svg><use href="#i-gear"/></svg><span class="label">Settings</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="foot-label" id="platformLabel">Platform</span>
+      <div class="seg" role="group" aria-labelledby="platformLabel" id="platformSeg">
+        <button aria-pressed="true" data-platform="windows">Windows</button>
+        <button aria-pressed="false" data-platform="android">Android</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ======================= main ======================= -->
+  <div class="main">
+    <header class="toolbar" id="toolbar">
+      <h1 id="screenTitle">Play</h1>
+      <div class="spacer"></div>
+      <span class="concept-tag" title="Every action is simulated. Numbers are a snapshot of the project on the date shown in Health.">Concept: actions are simulated</span>
+    </header>
+    <div class="scroll" id="scroll">
+
+      <!-- ---------- PLAY ---------- -->
+      <section class="screen" id="screen-play" data-title="Play">
+        <div id="playWindows">
+          <div class="hero" id="hero" data-state="idle">
+            <div class="idle">
+              <h2>Elements: Epic Heroes</h2>
+              <p id="heroLine">Ready to play offline. Your save was backed up before this session.</p>
+            </div>
+            <div class="session" aria-live="polite">
+              <span class="pulse" aria-hidden="true"></span>
+              <div><div class="timer" id="timer">0:00</div><div class="item-sub" id="sessionLine">Starting the game</div></div>
+            </div>
+            <div class="hero-actions">
+              <button class="btn btn-primary btn-play idle" id="playBtn"><svg><use href="#i-play"/></svg>Play</button>
+              <button class="btn idle" id="launchOptsBtn">Launch options</button>
+              <button class="btn session" id="exitSimBtn" hidden>Simulate game closing</button>
+              <button class="btn btn-danger session" id="forceQuitBtn" hidden>Force quit</button>
+            </div>
+          </div>
+          <div class="facts">
+            <button class="fact" data-go="files"><div class="k">Install</div><div class="v"><svg class="ok-c" style="color:var(--ok)"><use href="#i-check"/></svg>Found, unchanged</div></button>
+            <button class="fact" data-go="files"><div class="k">Offline patch</div><div class="v" id="factPatch"><svg style="color:var(--ok)"><use href="#i-check"/></svg>Applied and verified</div></button>
+            <button class="fact" data-go="saves"><div class="k">Profile</div><div class="v" id="factProfile">Main</div></button>
+            <button class="fact" data-go="tuning"><div class="k">Mode</div><div class="v" id="factMode">Faithful restoration</div></button>
+          </div>
+          <div class="section-head"><h2>Since last time</h2><p>From the project's test ledger</p></div>
+          <div class="group" id="recentList"></div>
+        </div>
+        <div id="playAndroid" hidden>
+          <div class="group android-empty">
+            <div class="big-ico" aria-hidden="true"><svg><use href="#i-phone"/></svg></div>
+            <h2>Waiting for the Android build</h2>
+            <p>The Android version needs its APK before it can be inspected, patched and tested. Everything on the Windows side keeps working meanwhile.</p>
+            <button class="btn btn-primary" id="apkBtn">Choose APK file</button>
+            <div class="status-line" id="apkStatus" style="margin-top:var(--s3)"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- GAME FILES ---------- -->
+      <section class="screen" id="screen-files" data-title="Game files" hidden>
+        <div class="group">
+          <div class="item"><div class="ico ok"><svg><use href="#i-folder"/></svg></div>
+            <div class="item-main"><div class="item-title">Install found</div><div class="item-sub mono" id="gamePath"></div></div>
+            <button class="btn" id="changeFolderBtn">Change</button></div>
+          <div class="item"><div class="ico"><svg><use href="#i-box"/></svg></div>
+            <div class="item-main"><div class="item-title">Engine</div><div class="item-sub" id="engineLine"></div></div></div>
+        </div>
+        <div class="section-head"><h2>Check files</h2><p>Compares every game file with the baseline taken before patching</p></div>
+        <div class="group"><div class="item"><div class="item-main">
+          <div class="progress" aria-hidden="true"><span id="validateBar"></span></div>
+          <div class="status-line" id="validateStatus" aria-live="polite" style="margin-top:var(--s2)">Not checked in this session</div></div>
+          <button class="btn" id="validateBtn">Check files</button></div></div>
+        <div class="section-head"><h2>Offline patch</h2><p id="patchSummary"></p></div>
+        <div class="group">
+          <div class="item"><div class="ico ok" id="patchIco"><svg><use href="#i-shield"/></svg></div>
+            <div class="item-main"><div class="item-title" id="patchState">Applied and verified</div><div class="item-sub mono" id="patchHashes"></div></div>
+            <div class="row-actions">
+              <button class="btn" id="verifyBtn">Verify</button>
+              <button class="btn" id="repairBtn">Repair</button>
+              <button class="btn btn-danger" id="uninstallBtn">Remove patch</button>
+            </div></div>
+          <div class="item"><div class="item-main"><div class="status-line" id="patchStatus" aria-live="polite"></div></div></div>
+        </div>
+        <div class="section-head"><h2>Roll back</h2><p>Every deploy keeps the files it replaced</p></div>
+        <div class="group" id="backupList"></div>
+      </section>
+
+      <!-- ---------- SAVES ---------- -->
+      <section class="screen" id="screen-saves" data-title="Saves" hidden>
+        <div class="note warn" id="crashNote" hidden><svg><use href="#i-alert"/></svg>
+          <div style="flex:1"><strong>The last session ended without closing normally.</strong> The save from before it started is kept as a backup. Keep the current save or go back to that one.</div>
+          <div class="row-actions"><button class="btn" id="crashKeepBtn">Keep current</button><button class="btn btn-primary" id="crashRestoreBtn">Restore backup</button></div></div>
+        <div class="section-head"><h2>Profiles</h2><p>A profile is a save, a mod set and gameplay settings</p></div>
+        <div class="group" id="profileList"></div>
+        <div class="row-actions" style="margin-top:var(--s3)"><button class="btn" id="newProfileBtn">New profile</button><button class="btn" id="simulateCrashBtn">Simulate an interrupted session</button></div>
+        <div class="section-head"><h2>Save of this profile</h2><p>Backups are made before every launch and before every reset</p></div>
+        <div class="group">
+          <div class="item"><div class="item-main"><div class="item-title">Back up now</div><div class="item-sub">Copies the registry save and the local database</div></div><button class="btn" id="backupNowBtn">Back up</button></div>
+          <div class="item"><div class="item-main"><div class="item-title">Start over</div><div class="item-sub">The game starts like a first launch. A backup is made first.</div></div><button class="btn btn-danger" id="resetBtn">Reset save</button></div>
+        </div>
+        <div class="section-head"><h2>Backups</h2><p id="saveBackupCount"></p></div>
+        <div class="group" id="saveBackupList"></div>
+        <div class="section-head"><h2>Save integrity</h2><p>Latest automated results</p></div>
+        <div class="group" id="integrityList"></div>
+      </section>
+
+      <!-- ---------- MODS ---------- -->
+      <section class="screen" id="screen-mods" data-title="Mods" hidden>
+        <div class="section-head" style="margin-top:var(--s3)">
+          <div class="seg" role="group" aria-label="Mods view" id="modsSeg">
+            <button aria-pressed="true" data-view="installed">Installed</button><button aria-pressed="false" data-view="browse">Browse</button>
+          </div>
+          <p>Order matters: later mods win. Drag to reorder.</p>
+        </div>
+        <div id="modsInstalled">
+          <div class="note accent" style="margin-bottom:var(--s3)"><svg><use href="#i-puzzle"/></svg><div>These are sample mods that show how the manager behaves. None of them exist yet.</div></div>
+          <div class="group mod-list" id="modList" role="list"></div>
+          <div class="drop" id="dropZone"><strong>Drop a mod ZIP here</strong> or <button class="btn-plain btn" id="pickZipBtn">choose a file</button><div class="status-line" id="zipStatus" aria-live="polite"></div></div>
+        </div>
+        <div id="modsBrowse" hidden>
+          <div class="group" id="repoList"></div>
+          <div class="row-actions" style="margin-top:var(--s3)"><div class="field" style="flex:1"><svg><use href="#i-search"/></svg><input id="repoUrl" placeholder="Add a repository index URL" aria-label="Repository index URL"></div><button class="btn" id="addRepoBtn">Add</button></div>
+          <div class="note" style="margin-top:var(--s3)"><svg><use href="#i-alert"/></svg><div>Repositories are only contacted when you open this tab or press Refresh. The game itself never goes online.</div></div>
+        </div>
+      </section>
+
+      <!-- ---------- GAMEPLAY AND GRAPHICS ---------- -->
+      <section class="screen" id="screen-tuning" data-title="Gameplay and graphics" hidden>
+        <div class="section-head" style="margin-top:var(--s3)">
+          <div class="seg" role="group" aria-label="Mode" id="modeSeg"><button aria-pressed="true" data-mode="faithful">Faithful restoration</button><button aria-pressed="false" data-mode="custom">Custom</button></div>
+          <p id="modeLine">The game as it shipped, only made to work offline</p>
+        </div>
+        <div class="note warn"><svg><use href="#i-lock"/></svg><div><strong>Some changes are still built into the patch.</strong> The ones marked locked cannot be turned off yet, so faithful mode is not fully faithful today. Tracked as ISS-005.</div></div>
+        <div class="section-head"><h2>Gameplay changes</h2><p>Off in faithful mode once they can be switched</p></div>
+        <div class="group" id="gameplayList"></div>
+        <div class="section-head"><h2>Comfort</h2><p>Quality of life, never changes balance</p></div>
+        <div class="group" id="qolList"></div>
+        <div class="section-head"><h2>Graphics</h2><p>Optional enhancements</p></div>
+        <div class="group">
+          <div class="item"><div class="item-main"><div class="item-title">ReShade post-processing</div><div class="item-sub">Can delay quitting while effects compile (ISS-015)</div></div><button class="switch" role="switch" aria-checked="true" aria-label="ReShade post-processing" id="reshadeSw"></button></div>
+          <div class="item"><div class="item-main"><div class="item-title">Display</div><div class="item-sub">Applied as launch arguments</div></div>
+            <select class="field" id="resSel" aria-label="Resolution"><option>1280 x 720</option><option selected>1920 x 1080</option><option>2560 x 1440</option></select>
+            <select class="field" id="winSel" aria-label="Window mode"><option>Windowed</option><option selected>Fullscreen</option></select></div>
+          <div class="item"><div class="item-main"><div class="item-title">Texture pack</div><div class="item-sub">Installed and ordered in Mods</div></div><button class="btn" data-go="mods">Open Mods</button></div>
+        </div>
+      </section>
+
+      <!-- ---------- TOOLS ---------- -->
+      <section class="screen" id="screen-tools" data-title="Tools" hidden>
+        <div class="section-head" style="margin-top:var(--s3)"><h2>Extract game assets</h2><p>For modding and preservation; written to a folder you choose</p></div>
+        <div class="group" id="extractList"></div>
+        <div class="section-head"><h2>Unity and SDKs</h2><p>Only needed to rebuild assets or the Android package</p></div>
+        <div class="group" id="sdkList"></div>
+      </section>
+
+      <!-- ---------- HEALTH ---------- -->
+      <section class="screen" id="screen-health" data-title="Health" hidden>
+        <div class="group">
+          <div class="score"><div class="n" id="scoreN"></div><div class="of">of 100, restoration score</div><div class="spacer" style="flex:1"></div><div class="item-sub" id="scoreMeta"></div></div>
+          <div class="bars" id="bars"></div>
+        </div>
+        <div class="note" style="margin-top:var(--s3)"><svg><use href="#i-pulse"/></svg><div>Only features whose latest automated test passed count. Untested counts as zero, so the score rises as coverage grows.</div></div>
+        <div class="section-head"><h2>Open issues</h2><p id="issueCount"></p></div>
+        <div class="group" id="issueList"></div>
+      </section>
+
+      <!-- ---------- LOGS ---------- -->
+      <section class="screen" id="screen-logs" data-title="Logs" hidden>
+        <div class="section-head" style="margin-top:var(--s3)">
+          <div class="seg" role="group" aria-label="Log source" id="logSeg"><button aria-pressed="true" data-log="game">Game</button><button aria-pressed="false" data-log="launcher">Launcher</button><button aria-pressed="false" data-log="patcher">Patcher</button></div>
+          <div class="row-actions"><div class="field"><svg><use href="#i-search"/></svg><input id="logFilter" placeholder="Filter" aria-label="Filter log lines"></div><button class="btn" id="copyLogBtn">Copy</button></div>
+        </div>
+        <div class="group"><div class="log" id="logView" tabindex="0" aria-label="Log lines"></div></div>
+      </section>
+
+      <!-- ---------- SETTINGS ---------- -->
+      <section class="screen" id="screen-settings" data-title="Settings" hidden>
+        <div class="group" style="margin-top:var(--s3)">
+          <div class="item"><div class="item-main"><div class="item-title">Appearance</div></div>
+            <div class="seg" role="group" aria-label="Appearance" id="themeSeg"><button aria-pressed="true" data-theme-choice="system">System</button><button aria-pressed="false" data-theme-choice="light">Light</button><button aria-pressed="false" data-theme-choice="dark">Dark</button></div></div>
+          <div class="item"><div class="item-main"><div class="item-title">Return to the launcher when the game closes</div></div><button class="switch" role="switch" aria-checked="true" aria-label="Return to the launcher when the game closes" id="returnSw"></button></div>
+          <div class="item"><div class="item-main"><div class="item-title">Keep backups</div><div class="item-sub">Older ones are removed only after a newer backup is verified</div></div>
+            <select class="field" id="keepSel" aria-label="Backups to keep"><option>10</option><option selected>30</option><option>All</option></select></div>
+          <div class="item"><div class="item-main"><div class="item-title">Check mod repositories automatically</div><div class="item-sub">Off: the launcher stays fully offline unless you ask</div></div><button class="switch" role="switch" aria-checked="false" aria-label="Check mod repositories automatically" id="autoRepoSw"></button></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <h3 id="sheetTitle"></h3><p id="sheetBody"></p>
+  <div class="row-actions"><button class="btn" id="sheetCancel">Cancel</button><button class="btn btn-primary" id="sheetOk"></button></div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- SNAPSHOT-DATA (generated by launcher/concept/fill_snapshot.py; do not edit by hand) -->
+<script>window.EEH_SNAPSHOT_DATA = {"benchmark": {"overall": 12.15, "coverage": 18.15, "failures": 0, "categories": [{"title": "Core gameplay and stability", "weight": 20, "score": 20.8}, {"title": "Quests, progression and story completeness", "weight": 20, "score": 1.4}, {"title": "Dungeons, encounters and gameplay content", "weight": 15, "score": 1.8}, {"title": "Economy, purchases, collectibles and unlocks", "weight": 15, "score": 1.2}, {"title": "Offline functionality and dependency removal", "weight": 10, "score": 2.6}, {"title": "Save/load integrity and persistence", "weight": 10, "score": 40.0}, {"title": "Compatibility and regression testing", "weight": 5, "score": 60.0}, {"title": "Modding, extraction and launcher functionality", "weight": 5, "score": 0.0}]}, "ledger": [{"test": "save.reset", "label": "Reset and restore round trip", "passed": true, "run": "20261205_194627_saveload_reset"}, {"test": "save.kill", "label": "Save survives a forced kill", "passed": true, "run": "20261205_194612_scn_save_probe"}, {"test": "save.restart.persist_currency", "label": "Restart keeps gold", "passed": true, "run": "20261205_194235_scn_save_probe"}, {"test": "save.restart.persist_inventory", "label": "Restart keeps bought items", "passed": true, "run": "20261205_194235_scn_save_probe"}, {"test": "save.restart.persist_progress", "label": "Restart keeps mission progress", "passed": true, "run": "20261205_194235_scn_save_probe"}]};</script>
+<!-- /SNAPSHOT-DATA -->
+<script>
+// ===== 1. SETUP: data snapshot, state, tunables =====
+// Snapshot of the real project on SNAPSHOT.date (restoration/data, docs). Not live: the launcher reads these at runtime.
+const SNAPSHOT = {
+  date: "2026-12-05",
+  gamePath: "H:\\Projects\\Elements Epic Heroes - Steam Copy",
+  engine: "Unity 4.6.3f1, 32-bit, Direct3D 9, 50 scenes",
+  baselineFiles: 156,
+  patch: { total: 82, applied: 81, noop: 1, assembly: "7dea6f83b04b54eb", helper: "c445e6ed772199d7" },
+  backups: ["live_20261205_193835", "live_20261205_191859", "live_20261205_185330", "live_20261205_184839", "live_20261205_184226", "live_20261205_183713"],
+  benchmark: { overall: 0, coverage: 0, failures: 0, categories: [] },   // filled from benchmark_latest.json
+  ledger: [],                                                              // latest save/load rows
+  issues: [
+    ["ISS-001", "high", "Plaintext API key in re-agent.yaml"],
+    ["ISS-002", "high", "Shipped _EEH_Patch package is stale"],
+    ["ISS-005", "high", "Gameplay changes are built into the core patch with no switch"],
+    ["ISS-004", "medium", "UnlockTheDungeon has no local handler"],
+    ["ISS-006", "medium", "ReShade injects into every run"],
+    ["ISS-011", "medium", "Existing docs are stale"],
+    ["ISS-012", "medium", "Android version not yet provided"],
+    ["ISS-013", "medium", "Gameplay coverage needs the in-process test driver"],
+    ["ISS-015", "medium", "Quit hangs while ReShade compiles effects"],
+  ],
+  gameplay: [
+    ["Companions get 60% experience", "Patch_FinishLevelHelper_GetPartyExp_Rate"],
+    ["All heroes available", "Patch_HeroType_IsAvailable_UnlockAll"],
+    ["Three times the experience on replayed missions", "Patch_FinishLevelHelper_GetFullExp_RepeatBonus"],
+    ["Fallen party members still earn experience", "Patch_AccountState_AddExp_DeadGetExp"],
+  ],
+  qol: [
+    ["Skip the home tutorial", "skip_tutorial.flag", false, true],
+    ["Raid intro shortened from 10 to 5 seconds", "Patch_RaidIntroDelay_Halve", true, true],
+    ["No roll on left double-click", "Patch_HeroControl_NoLeftRoll", true, true],
+    ["Faster world map drag with a mouse", "Patch_FollowFinger_MapDragSpeed", true, true],
+  ],
+  logs: {
+    game: [
+      ["dim", "Platform assembly: epic_Data\\Managed\\System.Xml.dll"],
+      ["warn", "[NetGuard] blocked https://s3-us-west-1.amazonaws.com/com.zadzen.cdn/android-banner.png (caller ZadzenBanner.ShowBannersFirst)"],
+      ["", "[OfflinePatch] LogInvDatabaseSync: synced 622 items"],
+      ["", "[OfflinePatch] EnsureAccountIdentity: UserInfo.Id 0 -> 1"],
+      ["", "[OfflinePatch] RestorePartyLeader: leader=1 + party restored from registry"],
+      ["", "[OfflinePatch] RestoreInventory: items restored from registry"],
+      ["ok", "[LocalServer] Install: RequestAction -> LocalServer.Dispatch (choke point captured)"],
+      ["", "[LocalServer] >> dispatch op=179 (RelationList) params=0"],
+    ],
+    launcher: [["", "Install detected"], ["", "Baseline manifest loaded: 156 files"], ["ok", "Patch verified: Assembly-CSharp matches the patcher output"], ["", "Save backed up before launch"]],
+    patcher: [["", "[patch] Inventory.BuyItem -> drop ShowLoadingAlert"], ["", "[patch] SceneLoader mute-on-load -> neutralized"], ["warn", "Patch_Connection_ShowReconnectAlert: no-op (target method absent, ISS-003)"], ["ok", "applied 81, no-op 1, failed 0"]],
+  },
+};
+const SAMPLE_MODS = [
+  { id: "sample.hd-textures", name: "HD textures (sample)", kind: "Textures", platforms: ["Windows", "Android"], files: ["epic_Data/sharedassets3.assets"], on: true },
+  { id: "sample.ui-scale", name: "Larger interface text (sample)", kind: "Assets", platforms: ["Windows"], files: ["epic_Data/sharedassets3.assets", "epic_Data/level2"], on: true },
+  { id: "sample.cinematic", name: "Cinematic ReShade preset (sample)", kind: "ReShade preset", platforms: ["Windows"], files: ["reshade-presets/cinematic.ini"], on: false, needs: "sample.hd-textures" },
+];
+const REPOS = [["Community index (example)", "https://example.org/eeh-mods/index.json", "Not refreshed"]];
+const EXTRACTORS = [["Textures", "PNG, original names"], ["Audio", "WAV and OGG"], ["Models", "glTF with materials"], ["Text and localisation", "JSON"]];
+const SDKS = [["Unity 4.6.3f1 editor", "Not installed", "Rebuilds asset bundles"], ["Java and Android SDK", "Not found", "Builds and signs the Android package"], ["apktool", "Not found", "Unpacks the APK"]];
+
+const SPRING = { response: 0.35, damping: 1 };        // apple-design default: critically damped
+const SPRING_DROP = { response: 0.3, damping: 0.8 };  // drag release carries momentum
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const ui = { screen: "play", platform: "windows", playing: null, profiles: ["Main"], profile: "Main", saveBackups: [], mods: SAMPLE_MODS.map((m) => ({ ...m })), mode: "faithful", qol: {}, log: "game" };
+const springs = new WeakMap();
+
+// ===== 2. FUNCTIONS: motion, feedback, renderers =====
+// Spring on one numeric property; interruptible: retargeting keeps the live value and velocity.
+function springTo(el, key, target, opts = SPRING, apply) {
+  const s = springs.get(el)?.[key] ?? { x: target, v: 0, raf: 0 };
+  const all = springs.get(el) ?? {}; all[key] = s; springs.set(el, all);
+  s.target = target; if (opts.velocity !== undefined) s.v = opts.velocity;
+  if (reduceMotion.matches) { s.x = target; s.v = 0; apply(target); return; }
+  const w = (2 * Math.PI) / opts.response, z = opts.damping;
+  let last = performance.now();
+  cancelAnimationFrame(s.raf);
+  const step = (now) => {
+    const dt = Math.min(0.032, (now - last) / 1000); last = now;
+    s.v += (-w * w * (s.x - s.target) - 2 * z * w * s.v) * dt;
+    s.x += s.v * dt;
+    if (Math.abs(s.x - s.target) < 0.05 && Math.abs(s.v) < 0.05) { s.x = s.target; s.v = 0; apply(s.x); return; }
+    apply(s.x); s.raf = requestAnimationFrame(step);
+  };
+  s.raf = requestAnimationFrame(step);
+}
+
+function toast(text) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.innerHTML = '<svg><use href="#i-check"/></svg>'; t.append(text);
+  $("#toasts").append(t);
+  springTo(t, "in", 1, SPRING, (p) => { t.style.opacity = p; t.style.transform = `translateY(${(1 - p) * 16}px)`; });
+  setTimeout(() => springTo(t, "in", 0, SPRING, (p) => { t.style.opacity = p; t.style.transform = `translateY(${(1 - p) * 16}px)`; if (p === 0) t.remove(); }), 2600);
+}
+
+let sheetResolve = null;
+function confirmSheet(title, body, okLabel, danger) {
+  $("#sheetTitle").textContent = title; $("#sheetBody").textContent = body;
+  const ok = $("#sheetOk"); ok.textContent = okLabel; ok.className = danger ? "btn btn-danger" : "btn btn-primary";
+  setSheet(true); ok.focus();
+  return new Promise((resolve) => { sheetResolve = resolve; });
+}
+function setSheet(open, answer) {
+  const sheet = $("#sheet");
+  sheet.dataset.open = open; $("#scrim").dataset.open = open;
+  springTo(sheet, "p", open ? 1 : 0, SPRING, (p) => { sheet.style.opacity = p; sheet.style.transform = `translateY(${(1 - p) * -24}px) scale(${0.98 + p * 0.02})`; });
+  if (!open && sheetResolve) { sheetResolve(answer); sheetResolve = null; }
+}
+
+// Runs a simulated job: fills a bar and writes status lines, then resolves.
+function runJob(btn, bar, status, lines, ms = 1600) {
+  btn.disabled = true; btn.setAttribute("aria-busy", "true");
+  return new Promise((resolve) => {
+    let i = 0;
+    const tick = () => {
+      if (bar) springTo(bar, "w", (i + 1) / lines.length, SPRING, (p) => { bar.style.transform = `scaleX(${p})`; });
+      status.textContent = lines[i];
+      if (++i < lines.length) return setTimeout(tick, ms / lines.length);
+      btn.disabled = false; btn.removeAttribute("aria-busy"); resolve();
+    };
+    tick();
+  });
+}
+
+function show(screen) {
+  const target = $(`#screen-${screen}`);
+  if (!target) return;
+  $$(".screen").forEach((s) => { s.hidden = s !== target; });
+  ui.screen = screen;
+  $("#screenTitle").textContent = target.dataset.title;
+  const btn = $(`#nav button[data-screen="${screen}"]`);
+  $$("#nav button").forEach((b) => b.toggleAttribute("aria-current", b === btn));
+  btn.setAttribute("aria-current", "page");
+  springTo($("#navPill"), "y", btn.offsetTop, SPRING, (y) => { $("#navPill").style.transform = `translateY(${y}px)`; });
+  springs.set(target, { enter: { x: 0, v: 0, raf: 0 } });   // every visit enters from below
+  springTo(target, "enter", 1, SPRING, (p) => { target.style.opacity = 0.4 + p * 0.6; target.style.transform = `translateY(${(1 - p) * 8}px)`; });
+  $("#scroll").scrollTop = 0;
+}
+
+function itemRow({ icon, tone = "", title, sub = "", right = "" }) {
+  return `<div class="item">${icon ? `<div class="ico ${tone}"><svg><use href="#${icon}"/></svg></div>` : ""}<div class="item-main"><div class="item-title">${title}</div>${sub ? `<div class="item-sub">${sub}</div>` : ""}</div>${right}</div>`;
+}
+
+function renderRecent() {
+  const rows = SNAPSHOT.ledger.slice(0, 4).map((r) => itemRow({ icon: r.passed ? "i-check" : "i-alert", tone: r.passed ? "ok" : "bad", title: r.label, sub: `Test ${r.test}, run ${r.run}`, right: `<span class="badge ${r.passed ? "ok" : "bad"}">${r.passed ? "Passed" : "Failed"}</span>` }));
+  $("#recentList").innerHTML = rows.join("") || itemRow({ title: "No test results in this snapshot" });
+  $("#integrityList").innerHTML = rows.join("") || itemRow({ title: "No test results in this snapshot" });
+}
+
+function renderFiles() {
+  $("#gamePath").textContent = SNAPSHOT.gamePath;
+  $("#engineLine").textContent = SNAPSHOT.engine;
+  const p = SNAPSHOT.patch;
+  $("#patchSummary").textContent = `${p.total} patches: ${p.applied} change the game, ${p.noop} has no effect (ISS-003)`;
+  $("#patchHashes").textContent = `Assembly-CSharp ${p.assembly}   EEHOffline ${p.helper}`;
+  $("#backupList").innerHTML = SNAPSHOT.backups.map((b, i) => itemRow({ icon: "i-undo", title: b.replace("live_", "Deploy of "), sub: i === 0 ? "Files replaced by the current build" : "Earlier build", right: `<button class="btn" data-rollback="${b}">Roll back</button>` })).join("");
+}
+
+function renderSaves() {
+  $("#profileList").innerHTML = ui.profiles.map((p) => itemRow({ icon: "i-save", tone: p === ui.profile ? "accent" : "", title: p, sub: p === ui.profile ? "Active" : "Mods and settings of its own", right: p === ui.profile ? `<span class="badge accent">Active</span>` : `<button class="btn" data-profile="${p}">Switch</button>` })).join("");
+  $("#saveBackupCount").textContent = `${ui.saveBackups.length} kept for this profile`;
+  $("#saveBackupList").innerHTML = ui.saveBackups.map((b) => itemRow({ icon: "i-save", title: b.when, sub: b.why, right: `<button class="btn" data-restore="${b.when}">Restore</button>` })).join("") || itemRow({ title: "No backups yet", sub: "One is made before every launch" });
+  $("#factProfile").textContent = ui.profile;
+}
+
+function modConflicts() {
+  const owner = {}, out = {};
+  ui.mods.forEach((m) => { if (!m.on) return; m.files.forEach((f) => { if (owner[f]) out[m.id] = owner[f]; owner[f] = m.name; }); });
+  return out;
+}
+function renderMods() {
+  const conflicts = modConflicts();
+  $("#modList").innerHTML = ui.mods.map((m, i) => {
+    const missing = m.on && m.needs && !ui.mods.find((x) => x.id === m.needs && x.on);
+    const tags = [`<span class="badge">${m.kind}</span>`, ...m.platforms.map((p) => `<span class="badge">${p}</span>`),
+      conflicts[m.id] ? `<span class="badge warn">Overrides ${conflicts[m.id]}</span>` : "",
+      missing ? `<span class="badge bad">Needs ${m.needs}</span>` : ""].join("");
+    return `<div class="mod" role="listitem" data-id="${m.id}"><button class="grip" aria-label="Reorder ${m.name}. Use arrow keys"><svg><use href="#i-grip"/></svg></button><span class="order">${i + 1}</span><div class="item-main"><div class="item-title">${m.name}</div><div class="tags">${tags}</div></div><button class="switch" role="switch" aria-checked="${m.on}" aria-label="Enable ${m.name}" data-mod="${m.id}"></button></div>`;
+  }).join("");
+  $("#modCount").textContent = ui.mods.filter((m) => m.on).length;
+}
+
+function renderTuning() {
+  const faithful = ui.mode === "faithful";
+  $("#modeLine").textContent = faithful ? "The game as it shipped, only made to work offline" : "Pick the changes you want, per profile";
+  $("#factMode").textContent = faithful ? "Faithful restoration" : "Custom";
+  $("#gameplayList").innerHTML = SNAPSHOT.gameplay.map(([t, p]) => itemRow({ title: t, sub: `${p}, built in`, right: `<span class="badge"><svg width="12" height="12"><use href="#i-lock"/></svg>Locked on</span><button class="switch" role="switch" aria-checked="true" disabled aria-label="${t} (locked)"></button>` })).join("");
+  $("#qolList").innerHTML = SNAPSHOT.qol.map(([t, p, locked], i) => {
+    const on = locked ? true : (ui.qol[i] ?? !faithful);
+    return itemRow({ title: t, sub: locked ? `${p}, built in` : `${p}, optional`, right: locked ? `<span class="badge"><svg width="12" height="12"><use href="#i-lock"/></svg>Locked on</span><button class="switch" role="switch" aria-checked="true" disabled aria-label="${t} (locked)"></button>` : `<button class="switch" role="switch" aria-checked="${on}" aria-label="${t}" data-qol="${i}"></button>` });
+  }).join("");
+}
+
+function renderTools() {
+  $("#extractList").innerHTML = EXTRACTORS.map(([t, s], i) => itemRow({ icon: "i-box", title: t, sub: `<span id="exStatus${i}">${s}</span>`, right: `<button class="btn" data-extract="${i}">Extract</button>` })).join("");
+  $("#sdkList").innerHTML = SDKS.map(([t, st, why]) => itemRow({ icon: "i-gear", title: t, sub: `${st}. ${why}`, right: `<button class="btn" data-sdk="${t}">Set up</button>` })).join("");
+  $("#repoList").innerHTML = REPOS.map(([n, u, st]) => itemRow({ icon: "i-doc", title: n, sub: `<span class="mono">${u}</span><br>${st}`, right: `<button class="btn" data-refresh="${u}">Refresh</button>` })).join("");
+}
+
+function renderHealth() {
+  const b = SNAPSHOT.benchmark;
+  $("#scoreN").textContent = b.overall.toFixed(2);
+  $("#scoreMeta").textContent = `Coverage ${b.coverage}%, ${b.failures} known failures, ${SNAPSHOT.date}`;
+  $("#bars").innerHTML = b.categories.map((c) => `<div class="bar-row"><span>${c.title}</span><span class="w">${c.weight}%</span><div class="progress" aria-hidden="true"><span style="transform:scaleX(${c.score / 100})"></span></div><span class="s">${c.score}</span></div>`).join("");
+  $("#issueCount").textContent = `${SNAPSHOT.issues.length} of the open issues`;
+  $("#issueList").innerHTML = SNAPSHOT.issues.map(([id, sev, t]) => itemRow({ icon: "i-alert", tone: sev === "high" ? "bad" : "warn", title: t, sub: id, right: `<span class="badge ${sev === "high" ? "bad" : "warn"}">${sev === "high" ? "High" : "Medium"}</span>` })).join("");
+}
+
+function renderLog() {
+  const q = $("#logFilter").value.trim().toLowerCase();
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  $("#logView").innerHTML = SNAPSHOT.logs[ui.log].filter(([, t]) => !q || t.toLowerCase().includes(q))
+    .map(([k, t]) => { let h = esc(t); if (q) h = h.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), (m) => `<mark>${m}</mark>`); return `<span class="l" data-k="${k}">${h}</span>`; }).join("") || '<span class="l" data-k="dim">No matching lines</span>';
+}
+
+function setSeg(seg, btn) { seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === btn)); }
+
+function startPlay() {
+  const hero = $("#hero");
+  ui.saveBackups.unshift({ when: new Date().toLocaleString(), why: "Before launch" }); renderSaves();
+  hero.dataset.state = "starting"; $("#sessionLine").textContent = "Save backed up. Starting the game";
+  $$(".session").forEach((e) => { e.hidden = false; });
+  const t0 = Date.now();
+  ui.playing = setInterval(() => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    $("#timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    if (s >= 1) { hero.dataset.state = "playing"; $("#sessionLine").textContent = "Playing. The launcher comes back when the game closes."; }
+  }, 250);
+}
+function endPlay(message) {
+  clearInterval(ui.playing); ui.playing = null;
+  $("#hero").dataset.state = "idle"; $$(".session").forEach((e) => { e.hidden = true; });
+  $("#heroLine").textContent = message; $("#timer").textContent = "0:00";
+  toast("Welcome back");
+}
+
+// Drag to reorder: 1:1 tracking with the grab offset, neighbours spring aside, release springs into the slot.
+function startDrag(e, row) {
+  const list = $("#modList"), rows = [...list.children], h = row.offsetHeight, from = rows.indexOf(row);
+  const top0 = row.offsetTop, grab = e.clientY; let to = from, lastY = e.clientY, lastT = performance.now(), vel = 0;
+  row.classList.add("dragging"); e.target.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    const dy = ev.clientY - grab, now = performance.now();
+    vel = (ev.clientY - lastY) / Math.max(1, now - lastT) * 1000; lastY = ev.clientY; lastT = now;
+    row.style.transform = `translateY(${dy}px)`;
+    to = Math.max(0, Math.min(rows.length - 1, Math.round((top0 + dy) / h)));
+    rows.forEach((r, i) => { if (r === row) return; const shift = (from < to && i > from && i <= to) ? -h : (from > to && i < from && i >= to) ? h : 0; springTo(r, "y", shift, SPRING, (y) => { r.style.transform = `translateY(${y}px)`; }); });
+  };
+  const up = () => {
+    e.target.removeEventListener("pointermove", move); e.target.removeEventListener("pointerup", up); e.target.removeEventListener("pointercancel", up);
+    const current = parseFloat(row.style.transform.replace(/[^-\d.]/g, "")) || 0, target = (to - from) * h;
+    springs.set(row, { y: { x: current, v: 0, raf: 0 } });
+    springTo(row, "y", target, { ...SPRING_DROP, velocity: vel }, (y) => {
+      row.style.transform = `translateY(${y}px)`;
+      if (y === target) { row.classList.remove("dragging"); moveMod(from, to); }
+    });
+  };
+  e.target.addEventListener("pointermove", move); e.target.addEventListener("pointerup", up); e.target.addEventListener("pointercancel", up);
+}
+function moveMod(from, to) {
+  const [m] = ui.mods.splice(from, 1); ui.mods.splice(to, 0, m);
+  renderMods(); if (from !== to) toast(`Load order saved`);
+}
+
+function fakeZip(name) {
+  runJob($("#pickZipBtn"), null, $("#zipStatus"), [`Reading ${name}`, "Checking eeh-mod.json", "Checking dependencies and conflicts", "Installed, switched off until you enable it"], 1400).then(() => {
+    ui.mods.push({ id: "sample.imported", name: name.replace(/\.zip$/i, "") + " (sample)", kind: "Assets", platforms: ["Windows"], files: ["epic_Data/resources.assets"], on: false });
+    renderMods();
+  });
+}
+
+function applyTheme(choice) {
+  const dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+}
+
+// ===== 3. RUN: wire events, first render =====
+async function loadSnapshot() {   // benchmark + ledger rows are injected by the generator below the marker
+  const data = window.EEH_SNAPSHOT_DATA;
+  if (data) { SNAPSHOT.benchmark = data.benchmark; SNAPSHOT.ledger = data.ledger; }
+}
+
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button"); if (!t || t.disabled) return;
+  if (t.dataset.screen) return show(t.dataset.screen);
+  if (t.dataset.go) return show(t.dataset.go);
+  if (t.dataset.platform) {
+    setSeg($("#platformSeg"), t); ui.platform = t.dataset.platform;
+    $("#playWindows").hidden = ui.platform !== "windows"; $("#playAndroid").hidden = ui.platform !== "android";
+    return show("play");
+  }
+  if (t.dataset.view) { setSeg($("#modsSeg"), t); $("#modsInstalled").hidden = t.dataset.view !== "installed"; $("#modsBrowse").hidden = t.dataset.view !== "browse"; return; }
+  if (t.dataset.mode) { setSeg($("#modeSeg"), t); ui.mode = t.dataset.mode; ui.qol = {}; renderTuning(); return toast(ui.mode === "faithful" ? "Faithful restoration on" : "Custom mode on"); }
+  if (t.dataset.log) { setSeg($("#logSeg"), t); ui.log = t.dataset.log; return renderLog(); }
+  if (t.dataset.themeChoice) { setSeg($("#themeSeg"), t); return applyTheme(t.dataset.themeChoice); }
+  if (t.dataset.mod) { const m = ui.mods.find((x) => x.id === t.dataset.mod); m.on = !m.on; return renderMods(); }
+  if (t.dataset.qol) { const i = +t.dataset.qol; ui.qol[i] = t.getAttribute("aria-checked") !== "true"; if (ui.mode === "faithful" && ui.qol[i]) { setSeg($("#modeSeg"), $('#modeSeg [data-mode="custom"]')); ui.mode = "custom"; } return renderTuning(); }
+  if (t.dataset.profile) { ui.profile = t.dataset.profile; renderSaves(); return toast(`Switched to ${ui.profile}`); }
+  if (t.dataset.rollback && await confirmSheet("Roll back the game files?", `The game DLLs go back to the ones saved in ${t.dataset.rollback}. Saves are not touched. You can roll forward again from this list.`, "Roll back")) return toast("Rolled back. Verify to confirm.");
+  if (t.dataset.restore && await confirmSheet("Restore this backup?", `Your current save is backed up first, then replaced by the backup from ${t.dataset.restore}.`, "Restore")) return toast("Backup restored");
+  if (t.dataset.extract) { const i = t.dataset.extract; return runJob(t, null, $(`#exStatus${i}`), ["Reading asset files", "Writing files", `Done: ${EXTRACTORS[i][1]}`], 1500); }
+  if (t.dataset.sdk) return toast(`${t.dataset.sdk}: opens the setup guide (concept)`);
+  if (t.dataset.refresh) return toast("Repository refreshed (concept)");
+  if (t.matches(".switch[role=switch]") && !t.dataset.mod && !t.dataset.qol) { t.setAttribute("aria-checked", t.getAttribute("aria-checked") !== "true"); return; }
+  switch (t.id) {
+    case "playBtn": return startPlay();
+    case "exitSimBtn": return endPlay("Welcome back. The session ended normally and the save was kept.");
+    case "forceQuitBtn": if (await confirmSheet("Force quit the game?", "Progress since the last in-game save may be lost. The backup from before this session stays available in Saves.", "Force quit", true)) endPlay("The game was force quit. The backup from before the session is in Saves."); return;
+    case "launchOptsBtn": return show("tuning");
+    case "apkBtn": return runJob(t, null, $("#apkStatus"), ["Reading the APK", "Not supported in the concept: the Android pipeline arrives with the APK"], 1200);
+    case "changeFolderBtn": return toast("Folder picker (concept)");
+    case "validateBtn": return runJob(t, $("#validateBar"), $("#validateStatus"), ["Hashing game files", "Comparing with the baseline manifest", `All ${SNAPSHOT.baselineFiles} files checked. Only the 2 patched DLLs differ, as expected.`], 1800);
+    case "verifyBtn": return runJob(t, null, $("#patchStatus"), ["Rebuilding the patch from the original DLL", "Comparing byte for byte", "Verified: identical to a fresh patch"], 1500);
+    case "repairBtn": return runJob(t, null, $("#patchStatus"), ["Backing up current files", "Re-applying the patch from the original DLL", "Repaired and verified"], 1500);
+    case "uninstallBtn": if (await confirmSheet("Remove the offline patch?", "The original game DLL is put back and the helper removed. Saves, mods and backups stay. Without the patch the game cannot reach its dead servers.", "Remove patch", true)) { $("#patchState").textContent = "Not applied"; $("#patchIco").className = "ico warn"; $("#factPatch").textContent = "Not applied"; toast("Patch removed"); } return;
+    case "backupNowBtn": ui.saveBackups.unshift({ when: new Date().toLocaleString(), why: "Manual" }); renderSaves(); return toast("Save backed up");
+    case "resetBtn": if (await confirmSheet("Reset this profile's save?", "The game will start like a first launch. The current save is backed up first and can be restored from Backups.", "Reset save", true)) { ui.saveBackups.unshift({ when: new Date().toLocaleString(), why: "Before reset" }); renderSaves(); toast("Save reset. Backup kept."); } return;
+    case "newProfileBtn": ui.profiles.push(`Profile ${ui.profiles.length + 1}`); renderSaves(); return toast("Profile created with a first-launch save");
+    case "simulateCrashBtn": $("#crashNote").hidden = false; return;
+    case "crashKeepBtn": $("#crashNote").hidden = true; return toast("Current save kept");
+    case "crashRestoreBtn": $("#crashNote").hidden = true; return toast("Backup from before the session restored");
+    case "pickZipBtn": return fakeZip("my-mod.zip");
+    case "addRepoBtn": { const u = $("#repoUrl").value.trim(); if (!/^https:\/\//.test(u)) return toast("Use an https:// index URL"); REPOS.push(["Added repository", u, "Not refreshed"]); $("#repoUrl").value = ""; renderTools(); return toast("Repository added"); }
+    case "copyLogBtn": navigator.clipboard?.writeText($("#logView").innerText); return toast("Copied");
+    case "sheetCancel": return setSheet(false, false);
+    case "sheetOk": return setSheet(false, true);
+  }
+});
+$("#scrim").addEventListener("click", () => setSheet(false, false));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && $("#sheet").dataset.open === "true") setSheet(false, false);
+  const grip = e.target.closest?.(".grip");
+  if (grip && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+    e.preventDefault(); const id = grip.closest(".mod").dataset.id, i = ui.mods.findIndex((m) => m.id === id), j = i + (e.key === "ArrowUp" ? -1 : 1);
+    if (j >= 0 && j < ui.mods.length) { moveMod(i, j); $(`.mod[data-id="${id}"] .grip`).focus(); }
+  }
+});
+$("#modList").addEventListener("pointerdown", (e) => { const g = e.target.closest(".grip"); if (g) startDrag(e, g.closest(".mod")); });
+const drop = $("#dropZone");
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.dataset.over = "true"; });
+drop.addEventListener("dragleave", () => { drop.dataset.over = "false"; });
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.dataset.over = "false"; const f = e.dataTransfer.files[0]; fakeZip(f ? f.name : "dropped-mod.zip"); });
+$("#logFilter").addEventListener("input", renderLog);
+$("#scroll").addEventListener("scroll", () => { $("#toolbar").dataset.scrolled = $("#scroll").scrollTop > 4; });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if ($('#themeSeg [data-theme-choice="system"]').getAttribute("aria-pressed") === "true") applyTheme("system"); });
+
+loadSnapshot().then(() => {
+  applyTheme("system");
+  renderRecent(); renderFiles(); renderSaves(); renderMods(); renderTuning(); renderTools(); renderHealth(); renderLog();
+  $("#navPill").style.transform = `translateY(${$('#nav button[aria-current="page"]').offsetTop}px)`;
+});
+</script>
+</body>
+</html>

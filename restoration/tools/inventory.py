@@ -109,6 +109,10 @@ def build():
         if row:
             it["status"] = "working" if row["passed"] else "broken"
             it["evidence"] = {"test": row["test"], "run": row["run"], "time": row["time"]}
+            if note and note.get("scope"):        # what the passing test did NOT exercise
+                it["evidence"]["scope"] = note["scope"]
+                if row["passed"] and note.get("cap") == "partial":
+                    it["status"] = "partial"      # held below 'working' until the gap is tested
         elif note:
             it["status"] = note["status"]
             it["evidence"] = {"note": note["reason"]}
@@ -132,7 +136,7 @@ def write(items):
         lines.append(f"| {kind} | {sum(c.values())} | " + " | ".join(str(c.get(s, 0)) for s in STATUSES) + " |")
     lines += ["", "## Items", "", "| ID | Category | Status | Detail |", "|---|---|---|---|"]
     for it in items:
-        detail = it.get("implementation") or it.get("patch_status") or ""
+        detail = it.get("implementation") or it.get("patch_status") or it.get("evidence", {}).get("scope", "")
         lines.append(f"| `{it['id']}` | {it['category']} | {it['status']} | {detail} |")
     paths.DOCS.mkdir(parents=True, exist_ok=True)
     (paths.DOCS / "INVENTORY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

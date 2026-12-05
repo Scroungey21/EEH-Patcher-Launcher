@@ -26,6 +26,9 @@ def record(test, passed, covers, run_dir: Path = None, notes="", platform="windo
 RETIRED = {
     "smoke.boot.no_steam_photon": "did not check whether Steam was running or whether the game opened sockets; "
                                   "replaced by smoke.offline.no_steam / smoke.offline.no_network",
+    **{f"save.kill.persist_{g}": "kill-test group rows credited the restart items (system:save.persist_*), so a kill "
+                                 "failure would have marked normal restarts broken; now save.kill_group.* (evidence "
+                                 "only) + save.kill (system:save.kill_resilience)" for g in ("currency", "inventory", "progress")},
 }
 
 

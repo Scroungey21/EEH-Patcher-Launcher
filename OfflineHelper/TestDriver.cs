@@ -21,6 +21,12 @@ namespace EEHOffline
     //   wait <seconds>                 wait_scene <scene> <timeoutSeconds>
     //   load <scene>                   SceneLoader.LoadScene(scene)
     //   map_start <scene>              on MapScene: the LevelFlag for <scene> -> ContinueLoadScene
+    //   map_next                       on MapScene: the flag of the first unfinished mission
+    //                                  (levelNumber = FinishedLevel + 1); its scene becomes @mission
+    //   wait_scene @mission <timeout>  wait for the scene the last map_start/map_next opened
+    //   buy auto|<itemId>              Inventory.BuyItem on the current hero's inventory, the same
+    //                                  call the merchant's Buy button makes. auto = cheapest
+    //                                  affordable gold-only weapon/armor/ring
     //   victory                        BaseGameManager.ShowVictory() (combat itself is NOT exercised)
     //   invoke <Type> <Method>         call a no-arg method on the first live object of Type (or static)
     //   state <label>                  snapshot scene / funds / progress / heroes / inventory
@@ -102,6 +108,11 @@ namespace EEHOffline
                 {
                     float limit = a.Length > 2 ? float.Parse(a[2]) : 60f;
                     float t = Time.realtimeSinceStartup;
+                    if (a[1] == "@mission")
+                    {
+                        if (_mission == null) { rec.Fail("@mission: no map_start/map_next ran before"); yield break; }
+                        a[1] = _mission;
+                    }
                     while (!(Application.loadedLevelName == a[1] && !SceneLoading()))
                     {
                         if (Time.realtimeSinceStartup - t > limit)
@@ -123,16 +134,38 @@ namespace EEHOffline
                     break;
 
                 case "map_start":
+                case "map_next":
                 {
                     Type flagT = Reflect.FindType("LevelFlag");
+                    int next = a[0] == "map_next" ? FinishedLevel() + 1 : -1;
                     UnityEngine.Object found = null;
                     foreach (var o in UnityEngine.Object.FindObjectsOfType(flagT))
-                        if ((string)Reflect.Field(flagT, "sceneName").GetValue(o) == a[1]) { found = o; break; }
-                    if (found == null) { rec.Fail("no LevelFlag for " + a[1] + " on " + Application.loadedLevelName); break; }
+                    {
+                        bool match = next < 0
+                            ? (string)Reflect.Field(flagT, "sceneName").GetValue(o) == a[1]
+                            : MissionNumber(flagT, o) == next;
+                        if (match) { found = o; break; }
+                    }
+                    string want = next < 0 ? a[1] : "levelNumber " + next;
+                    if (found == null) { rec.Fail("no LevelFlag for " + want + " on " + Application.loadedLevelName); break; }
+                    _mission = (string)Reflect.Field(flagT, "sceneName").GetValue(found);
                     object flagType = Reflect.Field(flagT, "flagType").GetValue(found);
-                    rec.detail = "flagType=" + flagType;
-                    if (flagType.ToString() == "Lock") { rec.Fail("mission locked (" + flagType + ")"); break; }
+                    rec.detail = _mission + " (" + want + ") flagType=" + flagType;
+                    if (flagType.ToString() == "Lock") { rec.Fail("mission locked: " + rec.detail); break; }
                     Reflect.Method(flagT, "ContinueLoadScene", 0).Invoke(found, null);
+                    break;
+                }
+
+                case "buy":
+                {
+                    object item = a[1] == "auto" ? CheapestGear() : GameTypes.GetBaseItem(int.Parse(a[1]));
+                    if (item == null) { rec.Fail("no item to buy for '" + a[1] + "'"); break; }
+                    object price = GameTypes.BaseItemBuyPrice(item);
+                    rec.detail = "item " + GameTypes.BaseItemId16(item) + " price " + GameTypes.FundsGold(price) + "g/"
+                               + GameTypes.FundsCrystal(price) + "c/" + GameTypes.FundsTeeth(price) + "t";
+                    object inv = GameTypes.HeroInventory(GameTypes.CurrentHero);
+                    // null BuyDelegate: Inventory.CallBuyCallback null-checks it (no shop UI is open)
+                    Reflect.Method(GameTypes.InventoryT, "BuyItem", 2).Invoke(inv, new object[] { item, null });
                     break;
                 }
 
@@ -183,6 +216,52 @@ namespace EEHOffline
             }
         }
 
+        private string _mission;   // scene opened by the last map_start / map_next
+
+        // AccountState.UserInfo.FinishedLevel is an anti-cheat ObscuredShort: ToString() decrypts.
+        private static int FinishedLevel()
+        {
+            object ui = GameTypes.GetUserInfo();
+            return int.Parse(Reflect.Prop(ui.GetType(), "FinishedLevel").GetValue(ui, null).ToString());
+        }
+
+        private static int MissionNumber(Type flagT, object flag)
+        {
+            object details = Reflect.Field(flagT, "missionDetails").GetValue(flag);
+            return details == null ? -1 : Convert.ToInt32(Reflect.Field(details.GetType(), "levelNumber").GetValue(details));
+        }
+
+        // Cheapest active weapon/armor/ring priced in gold only that the player can afford: a
+        // plain single-item purchase (no chest roll, no potion counter), so the bought item shows
+        // up as exactly one new inventory entry.
+        private static object CheapestGear()
+        {
+            int have = GameTypes.FundsGold(GameTypes.GetFunds(GameTypes.GetUserInfo()));
+            object best = null;
+            int bestGold = int.MaxValue;
+            foreach (object it in (IList)Reflect.Field(GameTypes.InvDatabaseT, "items").GetValue(GameTypes.InvDbInstance))
+            {
+                string slot = Reflect.Field(GameTypes.InvBaseItemT, "slot").GetValue(it).ToString();
+                if (slot != "Weapon" && slot != "Armor" && slot != "Ring") continue;
+                if ((bool)Reflect.Field(GameTypes.InvBaseItemT, "inactive").GetValue(it)) continue;
+                object price = GameTypes.BaseItemBuyPrice(it);
+                int g = GameTypes.FundsGold(price);
+                if (g <= 0 || g > have || GameTypes.FundsCrystal(price) != 0 || GameTypes.FundsTeeth(price) != 0) continue;
+                if (g < bestGold) { best = it; bestGold = g; }
+            }
+            return best;
+        }
+
+        private static string SortedIds(IEnumerable items)
+        {
+            var ids = new List<int>();
+            foreach (object it in items) ids.Add(GameTypes.ItemBaseId(it));
+            ids.Sort();
+            var parts = new List<string>();
+            foreach (int id in ids) parts.Add(id.ToString());
+            return "[" + string.Join(",", parts.ToArray()) + "]";
+        }
+
         private static bool SceneLoading()
         {
             var p = Reflect.Prop(Reflect.FindType("SceneLoader"), "IsSceneLoading");
@@ -203,6 +282,7 @@ namespace EEHOffline
             // FinishedLevel is an anti-cheat ObscuredShort: its ToString() yields the decrypted number.
             Add(sb, "finished_level", ui == null ? "null" : Try(() => int.Parse(Reflect.Prop(ui.GetType(), "FinishedLevel").GetValue(ui, null).ToString()).ToString()));
             Add(sb, "common_items", Try(() => GameTypes.CommonItems().Count.ToString()));
+            Add(sb, "common_ids", Try(() => SortedIds(GameTypes.CommonItems())));
             var heroes = new StringBuilder("[");
             var dict = (IDictionary)Try<object>(() => GameTypes.HeroesDict());
             if (dict != null)
@@ -215,11 +295,13 @@ namespace EEHOffline
                     first = false;
                     int items = 0;
                     Try(() => { foreach (var _ in GameTypes.InventoryItems(GameTypes.HeroInventory(h))) items++; return ""; });
+                    string equipped = Try(() => SortedIds((IEnumerable)Reflect.Prop(GameTypes.InventoryT, "Equiped").GetValue(GameTypes.HeroInventory(h), null)));
                     heroes.Append("{\"id\":" + Try(() => GameTypes.HeroId(h).ToString()) +
                                   ",\"type\":" + Q(Try(() => GameTypes.HeroTypeOf(h).ToString())) +
                                   ",\"exp\":" + Try(() => GameTypes.HeroExp(h).ToString()) +
                                   ",\"level\":" + Try(() => Reflect.Prop(h.GetType(), "Level").GetValue(h, null).ToString()) +
-                                  ",\"items\":" + items + "}");
+                                  ",\"items\":" + items +
+                                  ",\"equipped_ids\":" + (IsJson(equipped) ? equipped : Q(equipped)) + "}");
                 }
             }
             heroes.Append("]");

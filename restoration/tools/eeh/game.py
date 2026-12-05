@@ -94,11 +94,14 @@ def set_reshade(enabled: bool):
         RESHADE.rename(RESHADE_OFF)
 
 
-def run(run_dir: Path, seconds=60, width=1280, height=720, shots=(), extra_args=(), done_file: Path = None):
+def run(run_dir: Path, seconds=60, width=1280, height=720, shots=(), extra_args=(), done_file: Path = None,
+        kill_on_done=False):
     """Run epic.exe windowed for `seconds`. Returns a dict of what happened.
 
     shots: seconds-from-start at which to grab a window screenshot.
-    done_file: stop as soon as this file appears (then give the game 15 s to quit gracefully).
+    done_file: stop as soon as this file appears (then give the game 40 s to quit gracefully).
+    kill_on_done: instead, hard-kill the process the moment done_file appears (TerminateProcess:
+        no OnApplicationQuit, no flush) - the save must already be on disk by then.
     """
     if running_instances():
         raise RuntimeError("epic.exe is already running - close it before automated tests")
@@ -114,6 +117,13 @@ def run(run_dir: Path, seconds=60, width=1280, height=720, shots=(), extra_args=
         while time.time() - t0 < seconds:
             if proc.poll() is not None:
                 exit_code = proc.returncode
+                if done_file is not None and done_file.exists():
+                    quit_seconds = 0.5       # quit within one poll interval of finishing
+                break
+            if done_file is not None and done_file.exists() and kill_on_done:
+                proc.kill()
+                proc.wait(15)
+                exit_code = "killed"
                 break
             if done_file is not None and done_file.exists():
                 tq = time.time()

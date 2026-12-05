@@ -1,7 +1,7 @@
 {
- "time": "2026-12-05T19:22:57",
- "overall": 7.69,
- "weighted_coverage": 7.69,
+ "time": "2026-12-05T19:59:43",
+ "overall": 12.15,
+ "weighted_coverage": 18.15,
  "failures": 0,
  "categories": {
   "core": {
@@ -25,13 +25,14 @@
    "weight": 20,
    "items": 70,
    "required": 70,
-   "score": 0.0,
-   "coverage": 0.0,
-   "passing": 0,
+   "score": 1.4,
+   "coverage": 1.4,
+   "passing": 1,
    "failing": 0,
-   "untested": 70,
+   "untested": 69,
    "statuses": {
-    "untested": 70
+    "untested": 69,
+    "working": 1
    },
    "excluded": []
   },
@@ -56,13 +57,14 @@
    "weight": 15,
    "items": 84,
    "required": 84,
-   "score": 0.0,
-   "coverage": 0.0,
-   "passing": 0,
+   "score": 1.2,
+   "coverage": 1.2,
+   "passing": 1,
    "failing": 0,
-   "untested": 84,
+   "untested": 83,
    "statuses": {
-    "untested": 84
+    "untested": 83,
+    "working": 1
    },
    "excluded": []
   },
@@ -87,13 +89,14 @@
    "weight": 10,
    "items": 5,
    "required": 5,
-   "score": 0.0,
-   "coverage": 0.0,
-   "passing": 0,
+   "score": 40.0,
+   "coverage": 100.0,
+   "passing": 2,
    "failing": 0,
-   "untested": 5,
+   "untested": 0,
    "statuses": {
-    "untested": 5
+    "partial": 3,
+    "working": 2
    },
    "excluded": []
   },

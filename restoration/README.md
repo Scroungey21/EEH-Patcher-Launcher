@@ -24,12 +24,14 @@ python benchmark.py                    # regenerate inventory, benchmark, patch 
 | `tools/verify_build.py` | Regression: reproducible build, every patch applies, IL validation |
 | `tools/smoke.py` | Boot tests (clean / returning profile) |
 | `tools/scenario.py` | Gameplay scenarios run by the in-process `TestDriver` (`OfflineHelper/TestDriver.cs`). It is inert unless `eeh_test/scenario.txt` exists, and the harness always removes that file |
+| `tools/saveload.py` | Save/load integrity: `restart` and `kill` boot a second game from the save the first run left behind and compare state; `reset` checks reset + restore round trip |
 | `scenarios/*.txt` | Scenario scripts: header (`test`, `covers`, `profile`, `expect`) plus driver commands |
 | `tools/deploy.py` | Copies the staged build into `epic_Data/Managed` after backing up the live DLLs (`--rollback <backup>` undoes it) |
 | `fixtures/` | Named save profiles for reproducible tests, e.g. `returning_l14` (not in git) |
 | `tools/inventory.py` | Master inventory, generated from game data and decompiled enums |
 | `tools/benchmark.py` | Weighted category scores plus history |
 | `tools/manifest.py` | Patch manifest and issue list (generated) |
+| `data/status_notes.json` | Per-item notes: what a passing test did not exercise (`scope`) and `cap: partial` to hold an item below working until that gap is tested |
 | `data/` | Inventory, results ledger, issue tracker, patch classifications, benchmark history |
 | `docs/` | `ARCHITECTURE.md`, `ROADMAP.md`, plus the generated `INVENTORY.md`, `BENCHMARK.md`, `PATCH_MANIFEST.md`, `ISSUES.md` |
 | `runs/` | One folder per test run: log, screenshots, result.json, and the save before/after (not in git) |

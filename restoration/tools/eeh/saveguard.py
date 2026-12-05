@@ -54,6 +54,17 @@ def import_save(src: Path):
         db.unlink()
 
 
+def reset_save(backup: Path):
+    """Reset offline data to a first-launch state. Never destructive: the current save is
+    exported to `backup` first (import_save(backup) undoes the reset). Refuses to run while
+    the game is running."""
+    import psutil
+    if any((p.info["name"] or "").lower() == "epic.exe" for p in psutil.process_iter(["name"])):
+        raise RuntimeError("epic.exe is running - close the game before resetting its save")
+    export_save(backup)
+    import_save(Path("__no_such_dir__"))          # no registry key, no eeh_local.db
+
+
 SENTINEL = paths.RUNS / ".guard_active"   # holds the save_before path while a guard is open
 
 
@@ -93,7 +104,7 @@ class SaveGuard:
         SENTINEL.parent.mkdir(parents=True, exist_ok=True)
         SENTINEL.write_text(str(self.before))
         if self.profile == "clean":
-            import_save(Path("__no_such_dir__"))          # empty profile = first launch
+            import_save(Path("__no_such_dir__"))          # empty profile = first launch (as reset_save)
         elif self.profile != "current":
             import_save(Path(self.profile))
         return self

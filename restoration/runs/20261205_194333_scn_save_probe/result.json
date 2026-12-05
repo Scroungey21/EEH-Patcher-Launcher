@@ -1,0 +1,242 @@
+{
+  "test": "scenario.save_probe",
+  "scenario": "save_probe.txt",
+  "run": "20261205_194333_scn_save_probe",
+  "run_dir": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\restoration\\runs\\20261205_194333_scn_save_probe",
+  "profile": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\restoration\\runs\\20261205_194259_scn_save_progress_kill\\save_after",
+  "passed": true,
+  "checks": {
+    "driver_started": true,
+    "completed": true,
+    "all_steps_ok": true,
+    "no_exceptions_during_scenario": true,
+    "graceful_quit": true,
+    "expectations": true
+  },
+  "expectations": [
+    {
+      "expr": "S[\"boot\"][\"scene\"] == \"HomeScene\"",
+      "ok": true
+    }
+  ],
+  "states": {
+    "boot": {
+      "scene": "HomeScene",
+      "gold": 1594,
+      "crystal": 6,
+      "teeth": 0,
+      "finished_level": 11,
+      "common_items": 5,
+      "common_ids": [
+        1,
+        150,
+        153,
+        153,
+        232
+      ],
+      "heroes": [
+        {
+          "id": 0,
+          "type": "AxeMan",
+          "exp": 66245,
+          "level": 12,
+          "items": 7,
+          "equipped_ids": [
+            45,
+            59
+          ]
+        },
+        {
+          "id": 1,
+          "type": "SwordsMan",
+          "exp": 113024,
+          "level": 14,
+          "items": 9,
+          "equipped_ids": [
+            34,
+            73,
+            87,
+            134
+          ]
+        },
+        {
+          "id": 2,
+          "type": "Archer",
+          "exp": 62797,
+          "level": 12,
+          "items": 7,
+          "equipped_ids": [
+            101,
+            117
+          ]
+        },
+        {
+          "id": 3,
+          "type": "Mage",
+          "exp": 62797,
+          "level": 12,
+          "items": 7,
+          "equipped_ids": [
+            440,
+            444
+          ]
+        },
+        {
+          "id": 4,
+          "type": "Pandaren",
+          "exp": 0,
+          "level": 1,
+          "items": 5,
+          "equipped_ids": []
+        },
+        {
+          "id": 5,
+          "type": "Duelist",
+          "exp": 0,
+          "level": 1,
+          "items": 5,
+          "equipped_ids": []
+        },
+        {
+          "id": 6,
+          "type": "Engineer",
+          "exp": 0,
+          "level": 1,
+          "items": 5,
+          "equipped_ids": []
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "n": 1,
+      "cmd": "wait_scene HomeScene 120",
+      "ok": true,
+      "detail": "scene HomeScene",
+      "seconds": 1.08
+    },
+    {
+      "n": 2,
+      "cmd": "wait 3",
+      "ok": true,
+      "detail": "",
+      "seconds": 3.0
+    },
+    {
+      "n": 3,
+      "cmd": "state boot",
+      "ok": true,
+      "detail": "",
+      "seconds": 0.0,
+      "label": "boot",
+      "state": {
+        "scene": "HomeScene",
+        "gold": 1594,
+        "crystal": 6,
+        "teeth": 0,
+        "finished_level": 11,
+        "common_items": 5,
+        "common_ids": [
+          1,
+          150,
+          153,
+          153,
+          232
+        ],
+        "heroes": [
+          {
+            "id": 0,
+            "type": "AxeMan",
+            "exp": 66245,
+            "level": 12,
+            "items": 7,
+            "equipped_ids": [
+              45,
+              59
+            ]
+          },
+          {
+            "id": 1,
+            "type": "SwordsMan",
+            "exp": 113024,
+            "level": 14,
+            "items": 9,
+            "equipped_ids": [
+              34,
+              73,
+              87,
+              134
+            ]
+          },
+          {
+            "id": 2,
+            "type": "Archer",
+            "exp": 62797,
+            "level": 12,
+            "items": 7,
+            "equipped_ids": [
+              101,
+              117
+            ]
+          },
+          {
+            "id": 3,
+            "type": "Mage",
+            "exp": 62797,
+            "level": 12,
+            "items": 7,
+            "equipped_ids": [
+              440,
+              444
+            ]
+          },
+          {
+            "id": 4,
+            "type": "Pandaren",
+            "exp": 0,
+            "level": 1,
+            "items": 5,
+            "equipped_ids": []
+          },
+          {
+            "id": 5,
+            "type": "Duelist",
+            "exp": 0,
+            "level": 1,
+            "items": 5,
+            "equipped_ids": []
+          },
+          {
+            "id": 6,
+            "type": "Engineer",
+            "exp": 0,
+            "level": 1,
+            "items": 5,
+            "equipped_ids": []
+          }
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "cmd": "quit",
+      "ok": true,
+      "detail": "",
+      "seconds": 0.0
+    }
+  ],
+  "process": {
+    "elapsed_s": 12.2,
+    "exited_early": true,
+    "config_dialog_dismissed": true,
+    "exit_code": 0,
+    "screenshots": [],
+    "steam_running": true,
+    "remote_connections": [],
+    "exited_by_itself_after_done_s": 0.1,
+    "reshade": false
+  },
+  "exceptions": [],
+  "shutdown_exceptions": []
+}

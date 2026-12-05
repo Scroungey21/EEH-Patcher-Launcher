@@ -41,7 +41,8 @@ The protocol (Photon + encrypted custom ops) would have to be re-implemented byt
 |---|---|---|
 | Static | `verify_build.py` | The shipped binaries are exactly what the sources produce. Every patch changes IL. No broken branches or handlers |
 | Boot | `smoke.py` | The game boots with no Steam and no network: first launch reaches the intro mission, a returning save reaches the home village, the local server is installed, and there are no managed exceptions |
-| Gameplay (next) | in-process scenario runner inside `EEHOffline.dll`, active only when a scenario file is present | Quests, missions, economy, and save/load, asserted against live game state |
+| Gameplay | `scenario.py` + `TestDriver` inside `EEHOffline.dll`, active only when `eeh_test/scenario.txt` exists. Commands include `map_start`/`map_next` (open a mission from its map flag), `buy auto\|<id>` (the call the shop's Buy button makes), `victory`, `invoke`, `state` | Missions, purchases and other flows, asserted against live game state. A scenario ends with `quit` (graceful) or `# end: kill` (TerminateProcess) |
+| Save/load | `saveload.py` | `restart`/`kill`: a second game boots from the first run's `save_after`; each compared group (currency, inventory, progress) must have changed in the first run and come back identical. `reset`: backup made, save removed, first-launch boot, restore byte-identical |
 | Evidence | `runs/<id>/` | Log, screenshots, result.json, and the save before and after |
 
 All results go to the append-only `data/results.jsonl`. The inventory status and the benchmark are computed from it and nothing else.
