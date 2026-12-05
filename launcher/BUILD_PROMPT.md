@@ -42,6 +42,18 @@ Facts you will need: the game exe is `epic.exe`; a first launch shows Unity's "C
 ### 4.1 The concept is the implementation reference
 `launcher/concept/launcher-concept.html` is not a mood board. Layout, screen list, wording, tokens, motion values and states are to be reproduced. Any deviation is listed in the phase report with a reason. Its actions are simulated and its numbers are a dated snapshot (`launcher/concept/fill_snapshot.py`); the real app reads live data (§7).
 
+The app is built with Avalonia (§9), so the concept is **redrawn in XAML, not ported**. Its CSS rules translate as follows:
+
+| Concept (web) | App (Avalonia) |
+|---|---|
+| `:root` custom properties | `Design/Tokens.axaml` resources: `--teal-top` becomes the `TealTop` colour and the `TealTopBrush` brush, and so on for every token |
+| `:root[data-theme="light"]` | `ResourceDictionary.ThemeDictionaries` (Dark, Light), switched with `RequestedThemeVariant` |
+| `backdrop-filter` glass over the art | `Design/GlassSurface.cs`: draws the pre-blurred art (§4.4) at the element's offset from the art layer, plus a tint and the rim. No live blur. |
+| `transform` and `opacity` animation | `RenderTransform` (translate and scale) and `Opacity`, driven by `Design/Spring.cs` on `TopLevel.RequestAnimationFrame` |
+| `aria-label` | `AutomationProperties.Name` |
+| `:focus-visible` | the `:focus-visible` pseudo-class style on every interactive control |
+| `prefers-reduced-motion`, `prefers-reduced-transparency`, `prefers-contrast` | the Windows settings for animation effects, transparency effects and contrast, read once at start and on change (§9) |
+
 ### 4.2 Governing skills
 - **The look is a game launcher, not a utility** (user direction, 2026-12-05). The model is the HoYoverse and Riot launchers: the home screen is one full-bleed piece of the game's own key art with **Play at the bottom left**. The other screens are **icons at the top left** that show their name when hovered, focused or selected. The materials are Apple's **opaque + glass** pair. The user first named the Dusklight launcher as a reference too, then dropped it (2026-12-05); it plays no part in the design.
 - **The game's own visual language comes first** (§4.4): its key art, its Lithos display face, its teal stone buttons and stone rims, its rust buttons, its gold rules and its hero portraits. Invented decoration is avoided.
@@ -53,12 +65,17 @@ Facts you will need: the game exe is `epic.exe`; a first launch shows Unity's "C
   - **Glass** (blur and translucency) only for chrome that floats over the art: the nav rail, the name tag, the home chips and session card, the platform switch, the window controls and toasts. **Opaque** for content: panels, their groups, and sheets. Never glass on glass.
   - Scroll-edge fade instead of dividers.
   - The system font for interface text.
-- **hallmark Floor** (`.claude/skills/hallmark/SKILL.md`, "The Floor") governs the CSS hygiene: every colour and font through a token at `:root`, never `transition: all`, animate only `transform` and `opacity`, `overflow-x: clip` on `html` and `body`, `:focus-visible` on every interactive element, a `prefers-reduced-motion` fallback for every animation, no invented metrics, no tracked-capital labels or eyebrows, no middle-dot meta strings, no emoji icons, no card inside a card.
+- **hallmark Floor** (`.claude/skills/hallmark/SKILL.md`, "The Floor") governs the styling hygiene, translated into XAML terms (§4.1):
+  - every colour, brush and font comes from `Design/Tokens.axaml`, with no literal colours in screens;
+  - animate only `RenderTransform` and `Opacity`, never `Width`, `Height`, `Margin` or `Effect`;
+  - a `:focus-visible` style on every interactive control;
+  - a reduced-motion fallback for every animation;
+  - no invented metrics, no tracked-capital labels or eyebrows, no middle-dot meta strings, no emoji icons, and no card inside a card.
 - **Review passes:** `better-accessibility`, `better-layout`, `better-typography`, `better-colors`, `better-ui`, `better-motion` and `better-writing` (project `.claude/skills/`) at the end of each UI phase; `interface-review` on each UI diff.
 - `ui-ux-pro-max` is a reference for accessibility and interaction rules (contrast 4.5:1, targets 44 px for touch on Android, visible labels). `design-taste-frontend` targets marketing websites and does not govern this app.
 
 ### 4.3 Tokens
-Copy the `:root` and `:root[data-theme="light"]` blocks of the concept verbatim into `app/design/tokens.css`.
+Carry the `:root` and `:root[data-theme="light"]` blocks of the concept over value for value into `Design/Tokens.axaml`, using the naming rule of §4.1. A rule test compares the two token sets so they cannot drift apart.
 - **Dark is the default** and the home screen always shows the art. The appearance setting (Dark, Light, System) changes panels and glass only.
 - **The palette is sampled from the game's atlases:**
   - teal stone buttons for primary actions and the selected nav item (`--teal-top`, `--teal-bottom`, each with a `--stone` rim);
@@ -66,7 +83,7 @@ Copy the `:root` and `:root[data-theme="light"]` blocks of the concept verbatim 
   - gold hairlines along the top edge of panels and sheets (`--gold`);
   - warm dark browns for panel surfaces.
 - **Segmented controls** have equal-width segments with one sliding thumb.
-- **Accessibility:** honour `prefers-reduced-motion`, `prefers-reduced-transparency` and `prefers-contrast` exactly as the concept does.
+- **Accessibility:** honour reduced motion, reduced transparency and increased contrast exactly as the concept does, using the Windows settings mapped in §4.1.
 
 ### 4.4 Game art and fonts
 - **`launcher/concept/extract_art.py` writes the art into `launcher/concept/assets/`.** That folder is gitignored, because it is publisher material taken from the user's own copy of the game.
@@ -76,13 +93,20 @@ Copy the `:root` and `:root[data-theme="light"]` blocks of the concept verbatim 
   - **Portraits:** three hero portraits used as profile avatars, and the warrior portrait as the Home mark.
   - **Font:** `Lithos`, read straight from `epic_Data` with UnityPy.
 - **Lithos is for display only:** the game title, Play, panel titles and the Health score. It is an all-caps face, so never add tracking to it. Myriad ships in only one weight, so interface text stays on the system font.
-- **The real app bundles nothing from the game.** On first run it runs the same extraction, through the core CLI, from the detected install into the data folder (§7.6).
-- **Everything degrades cleanly when the art is missing:** a gradient replaces the art, a CSS teal button replaces the Play sprite, an SVG glyph replaces the close sprite, and system fonts replace Lithos. Test it with the folder removed.
+- **The real app bundles nothing from the game, Lithos included** (it is a commercial typeface). On first run it runs the same extraction (`extract-art`, §7.1) from the detected install into the data folder (§7.6).
+- **Loading Lithos from the data folder:** Avalonia's documented font route is embedded `avares://` resources, which this app cannot use. [DEFAULT] A small `Design/DataFolderFonts.cs` implements a font collection over the data folder and registers it at start. Spike this in Phase 0. If it cannot be made to work, fall back to the system font and log it in `DECISIONS.md`.
+- **Everything degrades cleanly when the art is missing:**
+  - a gradient replaces the art;
+  - a vector teal button replaces the Play sprite;
+  - a path glyph replaces the close sprite;
+  - the system font replaces Lithos.
+
+  Test it with the folder removed.
 - **The home art is the AI-upscaled export (`_TextureUpscale/upscaled_png`) scaled down,** because the original is 2048 px wide. [DEFAULT]: use the upscaled copy when it exists, otherwise the original.
 
 ## 5. Screens and features
 
-**Frame.** The window is frameless. The top bar is the drag region (`data-tauri-drag-region`). It holds:
+**Frame.** The window is frameless: `ExtendClientAreaToDecorationsHint`, with no system chrome. Pressing on empty top-bar space calls `BeginMoveDrag`, and double-clicking it maximizes. The top bar holds:
 - **Top left:** the nav rail, a glass capsule of icon buttons.
 - **Top right:** the concept tag (concept only), the **platform switch** (Windows, Android: glass, equal segments, icons only below 900 px) and the minimize and close controls.
 
@@ -93,7 +117,7 @@ Copy the `:root` and `:root[data-theme="light"]` blocks of the concept verbatim 
 4. Tools, Health, Logs, Settings.
 
 How it behaves:
-- Every icon has an `aria-label`.
+- Every icon has an `AutomationProperties.Name`, and the name tag shows that same text.
 - A teal stone disc marks the selected icon and springs sideways to the new one.
 - One glass **name tag** under the rail follows the hovered or keyboard-focused icon and rests under the selected one, Home included.
 - Mods shows its enabled count as a rust badge.
@@ -136,7 +160,7 @@ How it behaves:
 - **Graphics:** ReShade on/off (rename `d3d9.dll` to `d3d9.dll.eeh-disabled` and back, the method the harness uses), resolution and window mode as launch arguments, texture packs via Mods.
 
 ### 5.6 Tools
-- **Extract game assets:** textures, audio, models, text into a chosen folder, read-only on the game files. [DEFAULT] engine: UnityPy (already used by the project for BuildSettings) behind the core CLI.
+- **Extract game assets:** textures, audio, models, text into a chosen folder, read-only on the game files. [DEFAULT] engine: UnityPy (already used by the project for BuildSettings), run by the UnityPy connection behind the `extract` action; it needs a local Python with UnityPy, which Tools reports like the other SDKs.
 - **Unity and SDKs:** status of the Unity 4.6.3f1 editor, Java + Android SDK, apktool. "Set up" opens the vendor's page or a guide; the launcher never downloads or installs these silently.
 
 ### 5.7 Health
@@ -162,15 +186,24 @@ Appearance (Dark by default, Light, System; panels only), return to launcher whe
 
 ## 7. Contracts (rules, not prose)
 
-### 7.1 Core CLI protocol
-The UI never touches files, the registry or processes. It runs `eeh-core <command> [--json-args <json>]` and reads JSON lines from stdout:
+### 7.1 Actions and the core CLI protocol
+Every operation is one **action**: a method in `Actions/`, the only code allowed to combine rules and connections (§8). Screens never touch files, the registry or processes. They call actions in-process and receive progress through `IProgress<ProgressLine>`, plus one final `ActionResult`.
+
+The same actions are also exposed as a console program, so the Python harness in `restoration/tools`, the smoke tests and the user can drive them without the UI. It runs as `eeh-core <command> [--json-args <json>]` and writes the same progress and result shapes as JSON lines on stdout:
 ```
 {"type":"progress","step":"hashing","done":12,"total":156}
 {"type":"log","level":"info|warn|error","text":"..."}
 {"type":"result","ok":true,"data":{...}}            exactly one, last
 {"type":"result","ok":false,"error":{"code":"GAME_RUNNING","message":"plain sentence"}}
 ```
-Exit code 0 when the result is ok, 1 otherwise. Commands: `detect`, `check-files`, `patch-state`, `verify`, `repair`, `remove-patch`, `rollback`, `list-backups`, `save-backup`, `save-restore`, `save-reset`, `profile-*`, `mod-validate`, `mod-install`, `mod-apply`, `repo-refresh`, `play` (streams `{"type":"session","state":"starting|running|exited","exitCode":n}`), `recover`, `extract`, `sdk-status`, `health`. Error codes are an enum in one file (§8).
+Exit code 0 when the result is ok, 1 otherwise. Commands, one per action:
+- `detect`, `check-files`, `patch-state`, `verify`, `repair`, `remove-patch`, `rollback`, `list-backups`;
+- `save-backup`, `save-restore`, `save-reset`, `profile-*`;
+- `mod-validate`, `mod-install`, `mod-apply`, `repo-refresh`;
+- `play`, which streams `{"type":"session","state":"starting|running|exited","exitCode":n}`;
+- `recover`, `extract`, `extract-art`, `sdk-status`, `health`.
+
+Error codes are an enum in one file in `Shapes/` (§8). The UI and the CLI must never disagree: a CLI command is a thin wrapper over its action, with no logic of its own.
 
 ### 7.2 Mod manifest `eeh-mod.json`
 ```
@@ -208,32 +241,59 @@ One patched DLL for everyone; behaviour is switched at runtime, the way `skip_tu
 
 The coding phase follows `/code-discipline` in full: written contract, one owner per file, full-word names, the header and the three banners (SETUP, FUNCTIONS, RUN) in every file, short plain functions, a checker, and the navigation kit (`ARCHITECTURE.md`, `AGENTS.md`, `DECISIONS.md`). Load that skill before Phase 0 and run its checker after every change.
 
-Style: **functional core, imperative shell**, in two programs.
+Style: **functional core, imperative shell**, in one .NET solution with three projects (§10): a core library, the Avalonia app and the console CLI. C# conventions from the code-discipline language table apply:
+- PascalCase file names;
+- one file per owned type;
+- role folders in PascalCase, matching the namespaces.
 
-| Role | Program | Holds | May import |
+A screen is necessarily two files, `<Name>Screen.axaml` and `<Name>Screen.axaml.cs`. That pair counts as one owner, and the checker treats it so.
+
+| Role | Project | Holds | May import |
 |---|---|---|---|
-| `shapes` | core (.NET) | records: Install, PatchState, Profile, ModManifest, Backup, ResultLine | nothing |
-| `rules` | core | pure decisions: patch state from hashes, load order and conflicts, dependency check, profile to `eeh_flags.json` content (§7.7), manifest validation | shapes |
-| `connections` | core | one file per outside thing: file system, registry, process, zip, IlPatcher, http (repository only), UnityPy bridge | shapes |
-| `entrances` | core | one file per CLI command group, JSON line output | rules, connections, shapes |
-| `screens` | app (Tauri web UI) | one file per screen of §5, markup + style + script for that screen | bridge, design |
-| `bridge` | app | the single file that runs `eeh-core` and parses §7.1 | nothing |
-| `design` | app | `tokens.css`, the spring function, the sheet and toast | nothing |
-| `tests` (relaxed) | both | rule tests with fixtures; one end-to-end smoke per phase | anything |
+| `Shapes` | core | records: Install, PatchState, Profile, ModManifest, Backup, ProgressLine, ActionResult, ErrorCode | nothing |
+| `Rules` | core | pure decisions: patch state from hashes, load order and conflicts, dependency check, profile to `eeh_flags.json` content (§7.7), manifest validation | Shapes |
+| `Connections` | core | one file per outside thing: file system, registry, process, zip, IlPatcher, http (repository only), UnityPy bridge | Shapes |
+| `Actions` | core | one file per action group of §7.1 (Install, Patch, Saves, Profiles, Mods, Play, Tools, Health); the only place rules and connections meet | Rules, Connections, Shapes |
+| `Cli` | cli | the console entrance: argument parsing and JSON-line output for each action | Actions, Shapes |
+| `Screens` | app | one screen of §5 per AXAML and code-behind pair: its layout, its interaction and its own state | Actions, Design, Shapes |
+| `Design` | app | `Tokens.axaml`, `Spring.cs`, `GlassSurface.cs`, `DataFolderFonts.cs`, and the shared controls: `NavRail`, `NameTag`, `Sheet`, `Toast`, `SegmentedControl`, `Switch` | Shapes |
+| `Tests` (relaxed) | tests | rule tests with fixtures, headless UI tests, and one end-to-end smoke per phase | anything |
 
-`forbidden_by_role`: `rules` must not use the clock, randomness, file system, registry, process or network (time and ids are passed in). The Azure scale-ready rules of code-discipline do not apply (single-user desktop app, no server, no shared store); log that in `DECISIONS.md` on day one, together with the [DEFAULT] choices of this document.
+- **No MVVM framework** [DEFAULT]. Each screen's code-behind owns its interaction, following code-discipline's "a screen's own logic lives in the screen file". Use compiled bindings only where a list needs them. Adopting a framework later is a contract change, logged in `DECISIONS.md`.
+- **`forbidden_by_role`:** `Rules` must not use the clock, randomness, file system, registry, process or network; time and ids are passed in. `Screens` must not use `System.IO`, `Microsoft.Win32` or `System.Diagnostics.Process`.
+- **Azure rules do not apply.** code-discipline's Azure scale-ready rules are for servers; this is a single-user desktop app with no shared store. Log that in `DECISIONS.md` on day one, together with the [DEFAULT] choices of this document.
 
-**Single owner for save and patch logic [ASK]:** SaveGuard, deploy and verify already exist in Python (§3). Recommended: the core CLI becomes their only owner and `restoration/tools` calls `eeh-core` for backups, resets and deploys, so the test harness exercises the same code the launcher ships. Alternative: keep both and log the duplication with a retirement date. Ask before Phase 3.
+**Single owner for save and patch logic [ASK]:** SaveGuard, deploy and verify already exist in Python (§3). Recommended: the core actions become their only owner and `restoration/tools` calls `eeh-core` for backups, resets and deploys, so the test harness exercises the same code the launcher ships. Alternative: keep both and log the duplication with a retirement date. Ask before Phase 3.
 
-## 9. Recommended stack
+## 9. Stack
 
-- **Tauri 2** shell: small native binary, the concept's HTML/CSS ports directly, and it targets Android later.
-- **TypeScript with no UI framework** [DEFAULT], Vite for the dev server: the concept is plain DOM code and a framework buys nothing here.
-- **.NET 10 core CLI (`eeh-core`)**: the patcher is already .NET + Mono.Cecil, so patching runs in-process with no second patcher.
-- **Spring motion:** the concept's own ~20-line spring (§4.2 values); no animation library.
-- **Logging:** one plain line per outside call, to `launcher.log` and stderr.
+**Decided by the user on 2026-12-05: a single .NET app with Avalonia.** This was the one open fork; the earlier recommendation was Tauri with a web UI.
+- **What this buys:** one language, no process bridge, and patching runs in the same process as the UI.
+- **What it costs:** the concept is redrawn in XAML (§4.1), and glass is simulated with pre-blurred art (§4.4) because there is no in-window backdrop blur.
 
-**The one fork worth confirming before scaffolding [ASK]:** Tauri + web UI (recommended) versus a single .NET app with Avalonia (one language, no bridge, but the concept must be re-drawn in XAML and Android support is weaker). Everything else follows from this answer.
+The pieces:
+- **.NET 10 and Avalonia 12** [DEFAULT]: use the current stable 12.x release at scaffold time and pin it in `Directory.Packages.props`. The patcher is already .NET with Mono.Cecil, so the core references `patcher/IlPatcher` code directly; there is no second patcher.
+- **No MVVM or UI framework** beyond Avalonia itself (§8).
+- **Spring motion:** `Design/Spring.cs`, a port of the concept's spring. It uses the §4.2 values, advances on `TopLevel.RequestAnimationFrame`, integrates real elapsed time in fixed substeps, and writes only `RenderTransform` and `Opacity`. No animation library. Avalonia's keyframe animations and transitions are not used for anything the user can interrupt.
+- **System settings** (§4.1):
+  - reduced motion: Windows "Animation effects" (`SystemParametersInfo` `SPI_GETCLIENTAREAANIMATION`);
+  - reduced transparency: "Transparency effects" (`HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\EnableTransparency`);
+  - contrast: Avalonia's platform colour values (`ContrastPreference`).
+
+  Each is read in one connection file and re-read when the system reports a settings change.
+- **Single instance:** a named mutex. A second launch brings the running window forward.
+- **Packaging** [DEFAULT]: `dotnet publish -r win-x64 --self-contained -p:PublishSingleFile=true`. No installer in v1. The launcher can be 64-bit even though the game is 32-bit.
+- **Tests:** xUnit for `Rules`, and `Avalonia.Headless` for screen tests (the rail, name tag, panel open and close, sheet focus, keyboard-only paths).
+- **Logging:** one plain line per outside call, to `launcher.log` and to the debug output.
+- **Checker:** `tools/check_discipline.py`, dependency-free Python like the rest of `restoration/tools`. It reads C# and AXAML with regular expressions, and its header states that limit.
+- **Android:** the launcher itself stays a Windows app. "Android" in §5 means managing the Android build of the game from this PC (ISS-012). Running the launcher on an Android device is not planned [ASK if wanted].
+- **Verify in the Phase 0 spike,** because these are the least certain API points:
+  - `TopLevel.RequestAnimationFrame` timing;
+  - the `ContrastPreference` source;
+  - the data-folder font collection (§4.4);
+  - `GlassSurface` drawing the blurred art at the element's offset.
+
+  Record the outcome in `DECISIONS.md`.
 
 ## 10. Repository layout
 
@@ -242,20 +302,30 @@ launcher/
   BUILD_PROMPT.md            this file
   ARCHITECTURE.md  AGENTS.md  DECISIONS.md  README.md  architecture-rules.json
   concept/                   launcher-concept.html, fill_snapshot.py, extract_art.py (reference, not shipped; assets/ is gitignored)
-  core/                      .NET solution: EEHCore.csproj
-    shapes/  rules/  connections/  entrances/
-  app/                       Tauri project
-    src-tauri/               Rust shell (window, single-instance, spawn eeh-core)
-    bridge/  design/  screens/
-  tests/                     rule tests and per-phase smoke scripts
-  tools/check-discipline.mjs the code-discipline checker
+  Launcher.sln  Directory.Packages.props
+  Core/                      EEH.Core.csproj (class library, references patcher/IlPatcher sources)
+    Shapes/  Rules/  Connections/  Actions/
+  Cli/                       EEH.Cli.csproj, assembly name eeh-core (console; thin wrappers over Actions)
+  App/                       EEH.Launcher.csproj (Avalonia)
+    App.axaml  MainWindow.axaml       (the stage: art layer, top bar, Home, panel host)
+    Design/                  Tokens.axaml, Spring.cs, GlassSurface.cs, DataFolderFonts.cs, shared controls
+    Screens/                 HomeScreen, GameFilesScreen, SavesScreen, ModsScreen, GameplayScreen,
+                             ToolsScreen, HealthScreen, LogsScreen, SettingsScreen (.axaml + .axaml.cs)
+  Tests/                     EEH.Tests.csproj (xUnit rules, Avalonia.Headless screens) and per-phase smoke scripts
+  tools/check_discipline.py  the code-discipline checker
 ```
 
 ## 11. Phases (each ends in something you can show)
 
 Do not build everything at once. Finish a phase, run the checker and its tests, report (§13), then continue.
 
-0. **Contract and skeleton.** Files of §8 and §10, checker passing with 0 errors, `eeh-core --version`, a frameless Tauri window with the art layer, the nav rail and the tokens. *Demo:* the window opens, and a panel opens and closes in light and dark.
+0. **Contract, skeleton and spike.**
+   - The files of §8 and §10, with the checker passing at 0 errors.
+   - `eeh-core --version`.
+   - A frameless Avalonia window with the art layer, the nav rail, the name tag, `Tokens.axaml` and `Spring.cs`.
+   - The spike items of §9: glass over the art, Lithos from the data folder, frame timing and the contrast source.
+
+   *Demo:* the window opens and a panel opens and closes in dark and light, with the indicator and name tag springing between icons at the display's frame rate.
 1. **Read-only inspection.** `detect`, `check-files`, `patch-state`, `extract-art` (§4.4, into the data folder), Game files screen, Logs screen, Home over the real art. *Demo:* the real install is found and checked without writing anything.
 2. **Patch lifecycle.** `verify`, `repair`, `remove-patch`, `rollback`, backups list. *Demo:* remove the patch, re-apply it, roll back, verify; the result is byte-identical to `restoration/tools/verify_build.py`'s output.
 3. **Saves and profiles.** Backup, restore, reset, profiles, crash recovery (§5.3, §6.5). *Demo:* reset then restore gives an identical save (the same check as `saveload.py reset`).
@@ -268,7 +338,8 @@ Do not build everything at once. Finish a phase, run the checker and its tests, 
 
 ## 12. Testing and evidence
 
-- `rules` code gets unit tests with fixtures (manifests, hash sets, flag sets).
+- `Rules` code gets xUnit tests with fixtures (manifests, hash sets, flag sets, and the token parity of §4.3).
+- Screens get `Avalonia.Headless` tests for behaviour the concept defines: nav selection and name tag text, panel open and close with Escape, sheet focus and cancel, segmented controls, and keyboard reorder of mods. Screenshots from headless rendering are evidence for layout only, not for motion.
 - Each phase adds one smoke script under `launcher/tests/` that drives `eeh-core` against the real install inside a SaveGuard-equivalent backup, and records its result in `restoration/data/results.jsonl` through the ledger format, covering the inventory ids `system:modding.launcher`, `system:modding.mod_manager`, `system:modding.patch_install`, `system:modding.patch_uninstall`, `system:modding.texture_swap`, `system:modding.asset_extract` as they become true.
 - "Done" means the app was started and the feature seen working, not only that it compiles. Say plainly what was not run.
 
@@ -278,8 +349,10 @@ What was built (files), checker result, tests run and their results, what was de
 
 ## 14. Open questions for the user
 
-1. §9 stack fork (Tauri + web vs Avalonia).
-2. §8 single owner of save and patch logic.
-3. §5.3 may a profile be deleted in v1?
-4. §5.4 apply mods persistently (default) or only for the session?
-5. §7.2 support `il-patch` mods (needs a patcher plug-in API)?
+Resolved: the §9 stack is a .NET app with Avalonia (user, 2026-12-05).
+
+1. §8 single owner of save and patch logic.
+2. §5.3 may a profile be deleted in v1?
+3. §5.4 apply mods persistently (default) or only for the session?
+4. §7.2 support `il-patch` mods (needs a patcher plug-in API)?
+5. §9 should the launcher itself ever run on an Android device?
