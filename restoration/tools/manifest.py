@@ -1,0 +1,57 @@
+"""Generate docs/PATCH_MANIFEST.md + docs/ISSUES.md from data (never hand-edit the outputs).
+
+    python manifest.py     (also run by benchmark.py)
+"""
+import json
+from collections import Counter
+
+from eeh import ledger, paths
+
+
+def patch_manifest():
+    report = json.loads((paths.STAGING / "patch_report.json").read_text())
+    classes = json.loads((paths.DATA_DIR / "patch_classes.json").read_text())
+    latest = ledger.latest_by_item()
+    rows, counts = [], Counter()
+    for p in report["patches"]:
+        c = classes.get(p["name"], {"class": "UNCLASSIFIED", "why": ""})
+        counts[c["class"]] += 1
+        methods = ", ".join(m.split(" ")[-1].split("(")[0] for m in p["changedMethods"][:4])
+        if len(p["changedMethods"]) > 4:
+            methods += f" (+{len(p['changedMethods']) - 4})"
+        toggle = {True: "optional (flag)", False: "always on"}.get(c.get("toggle"), "core")
+        res = latest.get(f"patch:{p['name']}")
+        rows.append(f"| {p['name']} | {c['class']}{' (review)' if c.get('review') else ''} | {p['status']} | "
+                    f"{toggle} | `{methods}` | {c['why']} |")
+    L = ["# Patch manifest (generated)", "",
+         f"Source assembly SHA-256 `{report['sourceSha256']}` (Steam build, `Assembly-CSharp.dll.orig`).",
+         "Generated from the patcher's own report (`IlPatcher ... --report`) and `data/patch_classes.json`.",
+         "'applied' is a static check (the patch changed IL). Whether the gameplay it targets works is "
+         "tracked per feature in INVENTORY.md / BENCHMARK.md.", "",
+         "Classes: " + ", ".join(f"{k} {v}" for k, v in counts.most_common()), "",
+         "| Patch | Class | Static | Toggle | Methods changed | Why |", "|---|---|---|---|---|---|", *rows]
+    (paths.DOCS / "PATCH_MANIFEST.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+
+
+def issues():
+    data = json.loads((paths.DATA_DIR / "issues.json").read_text())
+    order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+    its = sorted(data["issues"], key=lambda i: (i["state"] != "open", order.get(i["severity"], 9), i["id"]))
+    L = ["# Issue tracker (generated from data/issues.json)", "",
+         "| ID | Sev | State | Area | Title |", "|---|---|---|---|---|"]
+    L += [f"| {i['id']} | {i['severity']} | {i['state']} | {i['area']} | {i['title']} |" for i in its]
+    for i in its:
+        L += ["", f"## {i['id']} — {i['title']}", "",
+              f"- Severity: {i['severity']} · State: {i['state']} · Area: {i['area']}",
+              f"- Evidence: {i['evidence']}"]
+        if i.get("plan"):
+            L.append(f"- Plan: {i['plan']}")
+        if i.get("resolution"):
+            L.append(f"- Resolution: {i['resolution']}")
+    (paths.DOCS / "ISSUES.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    patch_manifest()
+    issues()
+    print("wrote PATCH_MANIFEST.md, ISSUES.md")

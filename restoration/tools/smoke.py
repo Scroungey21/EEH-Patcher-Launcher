@@ -1,4 +1,4 @@
-"""Smoke test: boot the installed (patched) game with a test profile and check it reaches home.
+﻿"""Smoke test: boot the installed (patched) game with a test profile and check it reaches home.
 
     python smoke.py [--profile clean|current|<fixture dir>] [--seconds 60]
 
@@ -10,7 +10,7 @@ import json
 import time
 from pathlib import Path
 
-from eeh import game, logscan, paths
+from eeh import game, ledger, logscan, paths
 from eeh.saveguard import SaveGuard
 
 
@@ -45,9 +45,20 @@ def main():
     result = {"test": "smoke.boot_to_home", "profile": a.profile, "passed": all(checks.values()),
               "checks": checks, "process": proc, "environment": result_extra, "log": scan}
     (run_dir / "result.json").write_text(json.dumps(result, indent=2))
+    # Ledger: what this run proves. Boot-level evidence only.
+    boot_item = "system:boot.first_launch" if a.profile == "clean" else "system:boot.returning"
+    ledger.record("smoke.boot", result["passed"], [boot_item], run_dir)
+    ledger.record("smoke.boot.no_steam_photon", result["passed"] and checks["scene_loaded"],
+                  ["system:boot.no_steam", "system:photon.offline_mode"], run_dir,
+                  notes="game booted and loaded scenes with no Steam login and dead Photon servers")
+    if a.profile != "clean":
+        ledger.record("smoke.local_server", checks["local_server_installed"],
+                      ["system:local_server.install"], run_dir)
+        ledger.record("smoke.home_scene", checks["reached_home_scene"], ["scene:HomeScene"], run_dir)
     print(json.dumps({"run": run_dir.name, "passed": result["passed"], "checks": checks,
                       "exceptions": [e["what"] for e in scan.get("exceptions", [])][:10]}, indent=2))
 
 
 if __name__ == "__main__":
     main()
+

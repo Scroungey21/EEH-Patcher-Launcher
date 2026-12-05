@@ -1,0 +1,44 @@
+{
+  "test": "smoke.boot_to_home",
+  "profile": "clean",
+  "passed": true,
+  "checks": {
+    "process_stayed_alive": true,
+    "log_captured": true,
+    "scene_loaded": true,
+    "item_database_synced": true,
+    "no_managed_exceptions": true,
+    "no_invalid_il": true
+  },
+  "process": {
+    "elapsed_s": 75.8,
+    "exited_early": false,
+    "config_dialog_dismissed": true,
+    "exit_code": null,
+    "screenshots": [
+      "shot_015s.png",
+      "shot_030s.png",
+      "shot_072s.png"
+    ]
+  },
+  "environment": {
+    "reshade_injected": true
+  },
+  "log": {
+    "lines": 97,
+    "local_server_installed": false,
+    "reached_home": false,
+    "scene_loads": 1,
+    "exceptions": [],
+    "unity_errors": [],
+    "ops_dispatched": {},
+    "op_results": {},
+    "trace_counts": {
+      "SceneLoader.LoadScene": 1,
+      "AlertManager.HideAlert": 1,
+      "AlertManager.HideLoadingAlert": 1,
+      "SceneLoader.Load": 1
+    },
+    "file": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\restoration\\runs\\20261205_180912_smoke_clean\\output_log.txt"
+  }
+}

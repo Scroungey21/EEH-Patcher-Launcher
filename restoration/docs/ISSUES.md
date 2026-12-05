@@ -1,0 +1,95 @@
+# Issue tracker (generated from data/issues.json)
+
+| ID | Sev | State | Area | Title |
+|---|---|---|---|---|
+| ISS-001 | high | open | security | Plaintext API key in re-agent.yaml (root and eeh-unity/) |
+| ISS-002 | high | open | distribution | Shipped _EEH_Patch package is stale vs the live/working build |
+| ISS-005 | high | open | fidelity | Gameplay modifications and QoL are baked into the core patch with no toggle |
+| ISS-004 | medium | open | offline | UnlockTheDungeon server op has no local handler |
+| ISS-006 | medium | open | test-env | ReShade (d3d9.dll) injects into every run and reports effect compile errors |
+| ISS-011 | medium | open | docs | Existing docs are stale or inaccurate |
+| ISS-012 | medium | open | android | Android version not yet provided |
+| ISS-013 | medium | open | testing | Gameplay coverage needs an in-process test driver |
+| ISS-003 | low | open | patch | Patch_Connection_ShowReconnectAlert is a no-op |
+| ISS-007 | low | open | preservation | mainData modified in place by _DepthFix/qualitypatch.py |
+| ISS-009 | low | open | ux | Unity 'Configuration' dialog blocks first launch |
+| ISS-010 | low | open | patch | Diagnostic trace logging ships in the release assembly |
+| ISS-008 | medium | resolved | build | Patcher hardcoded D:\Downloads paths; project moved to H:\ |
+
+## ISS-001 — Plaintext API key in re-agent.yaml (root and eeh-unity/)
+
+- Severity: high · State: open · Area: security
+- Evidence: secret scan 2026-12-05: re-agent.yaml:24 and eeh-unity/re-agent.yaml:50 contain an 'sk-...' key.
+- Plan: Both files are gitignored and excluded from every package. The owner should rotate the key and move it to an environment variable.
+
+## ISS-002 — Shipped _EEH_Patch package is stale vs the live/working build
+
+- Severity: high · State: open · Area: distribution
+- Evidence: _EEH_Patch/Managed/Assembly-CSharp.dll sha256 5A8C74BF... vs live and rebuilt 722341E5...; EEHOffline.dll 79360 vs 87040 bytes. The 1.5 GB ElementsEpicHeroes_OfflinePatch.zip (7/31) predates the 8/1 build.
+- Plan: Stop shipping prebuilt DLLs by hand. Release packaging is generated from verify_build.py output (the launcher patches from the user's own .orig).
+
+## ISS-005 — Gameplay modifications and QoL are baked into the core patch with no toggle
+
+- Severity: high · State: open · Area: fidelity
+- Evidence: patch_classes.json: 4 gameplay_modification patches (unlock all heroes, 60% party exp, x3 replay exp, dead members get exp) and 4 qol patches (no left-click roll, map drag speed, raid intro halved x2) have toggle=false. The spec requires the faithful restoration to be playable without optional changes.
+- Plan: Move each one behind a config flag that EEHOffline reads at runtime, the same way skip_tutorial.flag works, with defaults matching the original game. Unlocking premium heroes needs a decision: those heroes were real-money content, so the offline economy has to make them obtainable somehow.
+
+## ISS-004 — UnlockTheDungeon server op has no local handler
+
+- Severity: medium · State: open · Area: offline
+- Evidence: inventory: op:UnlockTheDungeon implementation=unhandled. Per the design doc section 9, its DungeonInfo payload needs DungeonLevelHelper.DungeonInfoToBytes.
+- Plan: Write an in-process test that triggers a dungeon unlock and see whether it hangs. Then implement the handler by calling the game's own serializer through reflection.
+
+## ISS-006 — ReShade (d3d9.dll) injects into every run and reports effect compile errors
+
+- Severity: medium · State: open · Area: test-env
+- Evidence: smoke screenshots 2026-12-05: ReShade 6.7.3 overlay 'There were errors loading some effects'. d3d9.dll is not a game file. It is an optional enhancement, but it is active during faithful-baseline tests.
+- Plan: The launcher manages ReShade as an optional enhancement (enable/disable by renaming, reversible). Tests record whether ReShade was active, and baseline tests run with it off.
+
+## ISS-011 — Existing docs are stale or inaccurate
+
+- Severity: medium · State: open · Area: docs
+- Evidence: OfflinePatch_Documentation/Wiki say 19 patches (there are 81). eeh-unity/README claims the original Unity was ~2019-2020 (it is 4.6.3f1) and ships placeholder 'starter' scripts without marking them as non-original. The earlier 'verified' tables have no evidence trail.
+- Plan: The generated PATCH_MANIFEST/INVENTORY/BENCHMARK replace the hand tables. Earlier claims count as unverified until a test reproduces them. Fix the eeh-unity README to mark the reconstructed parts.
+
+## ISS-012 — Android version not yet provided
+
+- Severity: medium · State: open · Area: android
+- Evidence: No APK/OBB found in the project.
+- Plan: Blocked on the user supplying the APK (plus split APKs/OBB, if any).
+
+## ISS-013 — Gameplay coverage needs an in-process test driver
+
+- Severity: medium · State: open · Area: testing
+- Evidence: The smoke tests cover boot only. 390+ inventory items are untested.
+- Plan: Add a scenario runner inside EEHOffline.dll, active only when a test scenario file exists. It loads scenes, calls game APIs, asserts state, and writes JSON results the ledger can read.
+
+## ISS-003 — Patch_Connection_ShowReconnectAlert is a no-op
+
+- Severity: low · State: open · Area: patch
+- Evidence: patch_report: status no-op. Connection has no ShowReconnectAlert method; the real one is static AlertManager.ShowReconnectAlert (decompiled line 111930), called from Connection (105773, 105819) and elsewhere (108964, 109025).
+- Plan: Write a test that forces a connection-lost path. If no reconnect alert appears, delete the dead patch. If one does, retarget the patch to AlertManager.ShowReconnectAlert.
+
+## ISS-007 — mainData modified in place by _DepthFix/qualitypatch.py
+
+- Severity: low · State: open · Area: preservation
+- Evidence: Byte diff against mainData.aa_orig: 4 bytes at 0x919c/0x91e0/0x922c/0x9278, the QualitySettings.antiAliasing values for tiers 2-5. The edit is reversible (qualitypatch.py revert) but was not documented as part of the install state.
+- Plan: Track it as an optional graphics enhancement in the launcher. The baseline manifest records both hashes.
+
+## ISS-009 — Unity 'Configuration' dialog blocks first launch
+
+- Severity: low · State: open · Area: ux
+- Evidence: smoke run 20261205_175753_smoke_clean: the dialog waited 75 s for input.
+- Plan: The test harness presses Play automatically. The launcher should pass resolution settings or pre-seed the screen prefs so players never see the dialog.
+
+## ISS-010 — Diagnostic trace logging ships in the release assembly
+
+- Severity: low · State: open · Area: patch
+- Evidence: InjectTraceLogging instruments SceneLoader/AlertManager/Connection/FinishLevel methods. Every call writes a [trace] line to output_log.
+- Plan: Keep it, because the smoke tests use [trace] markers. Gate the output behind a logging-level setting in the launcher, and make sure tests still turn it on.
+
+## ISS-008 — Patcher hardcoded D:\Downloads paths; project moved to H:\
+
+- Severity: medium · State: resolved · Area: build
+- Evidence: patcher/IlPatcher/Program.cs lines 10-11 (before commit d2767ac).
+- Resolution: The patcher now takes the source and output paths as arguments, refuses to overwrite the original, and writes a per-patch report. verify_build.py proves the output is byte-identical to the live DLL.

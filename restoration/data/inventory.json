@@ -1,0 +1,3796 @@
+[
+ {
+  "id": "scene:Intro",
+  "kind": "scene",
+  "category": "core",
+  "name": "Intro",
+  "build_index": 0,
+  "status": "untested"
+ },
+ {
+  "id": "scene:Loading",
+  "kind": "scene",
+  "category": "core",
+  "name": "Loading",
+  "build_index": 1,
+  "status": "untested"
+ },
+ {
+  "id": "scene:MainMenu",
+  "kind": "scene",
+  "category": "core",
+  "name": "MainMenu",
+  "build_index": 2,
+  "status": "untested"
+ },
+ {
+  "id": "scene:Tutorial",
+  "kind": "scene",
+  "category": "core",
+  "name": "Tutorial",
+  "build_index": 3,
+  "status": "untested"
+ },
+ {
+  "id": "scene:HomeScene",
+  "kind": "scene",
+  "category": "core",
+  "name": "HomeScene",
+  "build_index": 4,
+  "status": "working",
+  "evidence": {
+   "test": "smoke.home_scene",
+   "run": "20261205_181037_smoke_current",
+   "time": "2026-12-05T18:11:45"
+  }
+ },
+ {
+  "id": "scene:Castle",
+  "kind": "scene",
+  "category": "content",
+  "name": "Castle",
+  "build_index": 5,
+  "status": "untested"
+ },
+ {
+  "id": "scene:BrokenCastle",
+  "kind": "scene",
+  "category": "content",
+  "name": "BrokenCastle",
+  "build_index": 6,
+  "status": "untested"
+ },
+ {
+  "id": "scene:SyncArena",
+  "kind": "scene",
+  "category": "content",
+  "name": "SyncArena",
+  "build_index": 7,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelInfiniteTower",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelInfiniteTower",
+  "build_index": 8,
+  "status": "untested"
+ },
+ {
+  "id": "scene:MapScene",
+  "kind": "scene",
+  "category": "core",
+  "name": "MapScene",
+  "build_index": 9,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelForest1",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelForest1",
+  "build_index": 10,
+  "status": "untested"
+ },
+ {
+  "id": "scene:BossArena",
+  "kind": "scene",
+  "category": "content",
+  "name": "BossArena",
+  "build_index": 11,
+  "status": "untested"
+ },
+ {
+  "id": "scene:FightingArena",
+  "kind": "scene",
+  "category": "content",
+  "name": "FightingArena",
+  "build_index": 12,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelSurvival2",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelSurvival2",
+  "build_index": 13,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelSurvival3",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelSurvival3",
+  "build_index": 14,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelSurvival4",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelSurvival4",
+  "build_index": 15,
+  "status": "untested"
+ },
+ {
+  "id": "scene:BossArena2",
+  "kind": "scene",
+  "category": "content",
+  "name": "BossArena2",
+  "build_index": 16,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelDesert1",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelDesert1",
+  "build_index": 17,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelDesert2",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelDesert2",
+  "build_index": 18,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelDesert3",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelDesert3",
+  "build_index": 19,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelDesert4",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelDesert4",
+  "build_index": 20,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelDesert5",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelDesert5",
+  "build_index": 21,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelDesert6",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelDesert6",
+  "build_index": 22,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelDesert7",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelDesert7",
+  "build_index": 23,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelDesert8",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelDesert8",
+  "build_index": 24,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelSwamp1",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelSwamp1",
+  "build_index": 25,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelSwamp2",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelSwamp2",
+  "build_index": 26,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelSwamp3",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelSwamp3",
+  "build_index": 27,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelSwamp4",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelSwamp4",
+  "build_index": 28,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelSwamp5",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelSwamp5",
+  "build_index": 29,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelSwamp6",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelSwamp6",
+  "build_index": 30,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelSwamp7",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelSwamp7",
+  "build_index": 31,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelSwamp8",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelSwamp8",
+  "build_index": 32,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelSwamp9",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelSwamp9",
+  "build_index": 33,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelWinter1",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelWinter1",
+  "build_index": 34,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelWinter2",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelWinter2",
+  "build_index": 35,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelWinter3",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelWinter3",
+  "build_index": 36,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelWinter4",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelWinter4",
+  "build_index": 37,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelWinter5",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelWinter5",
+  "build_index": 38,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelWinter6",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelWinter6",
+  "build_index": 39,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelWinter7",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelWinter7",
+  "build_index": 40,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelWinter8",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelWinter8",
+  "build_index": 41,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelWinter9",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelWinter9",
+  "build_index": 42,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelDungeon1",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelDungeon1",
+  "build_index": 43,
+  "status": "untested"
+ },
+ {
+  "id": "scene:LevelDungeon2",
+  "kind": "scene",
+  "category": "content",
+  "name": "LevelDungeon2",
+  "build_index": 44,
+  "status": "untested"
+ },
+ {
+  "id": "scene:BossRaid.Forest",
+  "kind": "scene",
+  "category": "content",
+  "name": "BossRaid.Forest",
+  "build_index": 45,
+  "status": "untested"
+ },
+ {
+  "id": "scene:BossRaid.Desert",
+  "kind": "scene",
+  "category": "content",
+  "name": "BossRaid.Desert",
+  "build_index": 46,
+  "status": "untested"
+ },
+ {
+  "id": "scene:BossRaid.Swamp",
+  "kind": "scene",
+  "category": "content",
+  "name": "BossRaid.Swamp",
+  "build_index": 47,
+  "status": "untested"
+ },
+ {
+  "id": "scene:DarkTowerRaid",
+  "kind": "scene",
+  "category": "content",
+  "name": "DarkTowerRaid",
+  "build_index": 48,
+  "status": "untested"
+ },
+ {
+  "id": "scene:SingleArena",
+  "kind": "scene",
+  "category": "content",
+  "name": "SingleArena",
+  "build_index": 49,
+  "status": "untested"
+ },
+ {
+  "id": "op:Join",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "Join",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:Leave",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "Leave",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:RaiseEvent",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "RaiseEvent",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:SetProperties",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "SetProperties",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:GetProperties",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "GetProperties",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:Ping",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "Ping",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:ChangeGroups",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "ChangeGroups",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:Authenticate",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "Authenticate",
+  "implementation": "bypassed",
+  "status": "untested"
+ },
+ {
+  "id": "op:JoinLobby",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "JoinLobby",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:LeaveLobby",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "LeaveLobby",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:CreateGame",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "CreateGame",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:JoinGame",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "JoinGame",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:JoinRandomGame",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "JoinRandomGame",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:DebugGame",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "DebugGame",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:FiendFriends",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "FiendFriends",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:Registrate",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "Registrate",
+  "implementation": "bypassed",
+  "status": "untested"
+ },
+ {
+  "id": "op:UserInfo",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "UserInfo",
+  "implementation": "bypassed",
+  "status": "untested"
+ },
+ {
+  "id": "op:ChangeHero",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "ChangeHero",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:ChangeName",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "ChangeName",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:BuyItem",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "BuyItem",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:SellItem",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "SellItem",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:ExtendItem",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "ExtendItem",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:UpdateInventory",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "UpdateInventory",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:UseItem",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "UseItem",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:FinishLevel",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "FinishLevel",
+  "implementation": "bypassed",
+  "status": "untested"
+ },
+ {
+  "id": "op:UpdateBaseItems",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "UpdateBaseItems",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:QuestList",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "QuestList",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:CompleteQuest",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "CompleteQuest",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:CancelQuest",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "CancelQuest",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:BuyResources",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "BuyResources",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:UpgradeSkill",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "UpgradeSkill",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:Revive",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "Revive",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:SendMessage",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "SendMessage",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:RelationList",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "RelationList",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:ChangeRelation",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "ChangeRelation",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:RatingList",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "RatingList",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:AcceptQuest",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "AcceptQuest",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:TalkNpc",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "TalkNpc",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:HeroProfile",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "HeroProfile",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:Cheat",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "Cheat",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:CastleLevelInfo",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "CastleLevelInfo",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:OnlineFriends",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "OnlineFriends",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:HeroesForParty",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "HeroesForParty",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:JoinRecommendCastleGame",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "JoinRecommendCastleGame",
+  "implementation": "photon_primitive",
+  "status": "untested"
+ },
+ {
+  "id": "op:FinishRaid",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "FinishRaid",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:BuyHeroForParty",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "BuyHeroForParty",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:MagicBox",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "MagicBox",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:GameEventList",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "GameEventList",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:GameEventInfoList",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "GameEventInfoList",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:GameEventReward",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "GameEventReward",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:ConnectAuth",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "ConnectAuth",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:ChangeLanguage",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "ChangeLanguage",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:DisConnectAuth",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "DisConnectAuth",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:FinishTowerLevel",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "FinishTowerLevel",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:EnterTheTower",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "EnterTheTower",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:UpdateClientData",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "UpdateClientData",
+  "implementation": "bypassed",
+  "status": "untested"
+ },
+ {
+  "id": "op:GetClientData",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "GetClientData",
+  "implementation": "bypassed",
+  "status": "untested"
+ },
+ {
+  "id": "op:ChangeLocalQuest",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "ChangeLocalQuest",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:SocialShare",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "SocialShare",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:UpdateFBFrieds",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "UpdateFBFrieds",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:Achievements",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "Achievements",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:UploadClientLog",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "UploadClientLog",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:SyncStorage",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "SyncStorage",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:UnlockTheDungeon",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "UnlockTheDungeon",
+  "implementation": "unhandled",
+  "status": "untested"
+ },
+ {
+  "id": "op:FinishTheDungeon",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "FinishTheDungeon",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:UnlockHero",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "UnlockHero",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:GetRecommendedCastle",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "GetRecommendedCastle",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:FyberTransaction",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "FyberTransaction",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:Fyber",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "Fyber",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:StartBuyResources",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "StartBuyResources",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:SetHeroForDefenderArena",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "SetHeroForDefenderArena",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:FinishSingleArena",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "FinishSingleArena",
+  "implementation": "handler",
+  "status": "untested"
+ },
+ {
+  "id": "op:GetSingleArenaHeroes",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "GetSingleArenaHeroes",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "op:UserHeroes",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "UserHeroes",
+  "implementation": "bypassed",
+  "status": "untested"
+ },
+ {
+  "id": "op:StartSingleArena",
+  "kind": "server_op",
+  "category": "offline",
+  "name": "StartSingleArena",
+  "implementation": "stub",
+  "status": "untested"
+ },
+ {
+  "id": "hero:AxeMan",
+  "kind": "hero",
+  "category": "core",
+  "name": "AxeMan",
+  "status": "untested"
+ },
+ {
+  "id": "hero:SwordsMan",
+  "kind": "hero",
+  "category": "core",
+  "name": "SwordsMan",
+  "status": "untested"
+ },
+ {
+  "id": "hero:Archer",
+  "kind": "hero",
+  "category": "core",
+  "name": "Archer",
+  "status": "untested"
+ },
+ {
+  "id": "hero:Mage",
+  "kind": "hero",
+  "category": "core",
+  "name": "Mage",
+  "status": "untested"
+ },
+ {
+  "id": "hero:Pandaren",
+  "kind": "hero",
+  "category": "core",
+  "name": "Pandaren",
+  "status": "untested"
+ },
+ {
+  "id": "hero:Duelist",
+  "kind": "hero",
+  "category": "core",
+  "name": "Duelist",
+  "status": "untested"
+ },
+ {
+  "id": "hero:Engineer",
+  "kind": "hero",
+  "category": "core",
+  "name": "Engineer",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:ChangeLeader",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "ChangeLeader",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:UpgradeAxe",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "UpgradeAxe",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:UpgradeSword",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "UpgradeSword",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:UpgradeBow",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "UpgradeBow",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:BuyScroll",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "BuyScroll",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:BuyRing1",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "BuyRing1",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:BuyRing3",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "BuyRing3",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:BuyRing5",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "BuyRing5",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:BuyRing7",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "BuyRing7",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:BuyArmorWarrior",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "BuyArmorWarrior",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:BuyArmorSwordsman",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "BuyArmorSwordsman",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:BuyArmorArcher",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "BuyArmorArcher",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:BuyAxe",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "BuyAxe",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:BuySword",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "BuySword",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:BuyBow",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "BuyBow",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:UpgradeSkillAxeman",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "UpgradeSkillAxeman",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:UpgradeSkillSwordsman",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "UpgradeSkillSwordsman",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:UpgradeSkillArcher",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "UpgradeSkillArcher",
+  "status": "untested"
+ },
+ {
+  "id": "local_quest:Elevator",
+  "kind": "local_quest",
+  "category": "quests",
+  "name": "Elevator",
+  "status": "untested"
+ },
+ {
+  "id": "npc:Mage",
+  "kind": "npc",
+  "category": "quests",
+  "name": "Mage",
+  "status": "untested"
+ },
+ {
+  "id": "npc:ChangeLeader",
+  "kind": "npc",
+  "category": "quests",
+  "name": "ChangeLeader",
+  "status": "untested"
+ },
+ {
+  "id": "npc:Tavern",
+  "kind": "npc",
+  "category": "quests",
+  "name": "Tavern",
+  "status": "untested"
+ },
+ {
+  "id": "npc:ScrollTrader",
+  "kind": "npc",
+  "category": "quests",
+  "name": "ScrollTrader",
+  "status": "untested"
+ },
+ {
+  "id": "npc:WeaponTrader",
+  "kind": "npc",
+  "category": "quests",
+  "name": "WeaponTrader",
+  "status": "untested"
+ },
+ {
+  "id": "npc:ResourceTrader",
+  "kind": "npc",
+  "category": "quests",
+  "name": "ResourceTrader",
+  "status": "untested"
+ },
+ {
+  "id": "npc:SkillUpgrade",
+  "kind": "npc",
+  "category": "quests",
+  "name": "SkillUpgrade",
+  "status": "untested"
+ },
+ {
+  "id": "npc:WeaponUpgrade",
+  "kind": "npc",
+  "category": "quests",
+  "name": "WeaponUpgrade",
+  "status": "untested"
+ },
+ {
+  "id": "npc:Father",
+  "kind": "npc",
+  "category": "quests",
+  "name": "Father",
+  "status": "untested"
+ },
+ {
+  "id": "npc:Wife",
+  "kind": "npc",
+  "category": "quests",
+  "name": "Wife",
+  "status": "untested"
+ },
+ {
+  "id": "npc:Kid",
+  "kind": "npc",
+  "category": "quests",
+  "name": "Kid",
+  "status": "untested"
+ },
+ {
+  "id": "npc:Angel",
+  "kind": "npc",
+  "category": "quests",
+  "name": "Angel",
+  "status": "untested"
+ },
+ {
+  "id": "npc:Elrond",
+  "kind": "npc",
+  "category": "quests",
+  "name": "Elrond",
+  "status": "untested"
+ },
+ {
+  "id": "npc:Griffon",
+  "kind": "npc",
+  "category": "quests",
+  "name": "Griffon",
+  "status": "untested"
+ },
+ {
+  "id": "npc:Lifter",
+  "kind": "npc",
+  "category": "quests",
+  "name": "Lifter",
+  "status": "untested"
+ },
+ {
+  "id": "npc:CastleScrollTrader",
+  "kind": "npc",
+  "category": "quests",
+  "name": "CastleScrollTrader",
+  "status": "untested"
+ },
+ {
+  "id": "npc:RatingManager",
+  "kind": "npc",
+  "category": "quests",
+  "name": "RatingManager",
+  "status": "untested"
+ },
+ {
+  "id": "npc:DragonValkyrieManager",
+  "kind": "npc",
+  "category": "quests",
+  "name": "DragonValkyrieManager",
+  "status": "untested"
+ },
+ {
+  "id": "npc:NazgulValkyrieManager",
+  "kind": "npc",
+  "category": "quests",
+  "name": "NazgulValkyrieManager",
+  "status": "untested"
+ },
+ {
+  "id": "npc:ElevatorPlace",
+  "kind": "npc",
+  "category": "quests",
+  "name": "ElevatorPlace",
+  "status": "untested"
+ },
+ {
+  "id": "npc:LegendaryVendor",
+  "kind": "npc",
+  "category": "quests",
+  "name": "LegendaryVendor",
+  "status": "untested"
+ },
+ {
+  "id": "npc:Message",
+  "kind": "npc",
+  "category": "quests",
+  "name": "Message",
+  "status": "untested"
+ },
+ {
+  "id": "npc:BossRaidValkyrieManager",
+  "kind": "npc",
+  "category": "quests",
+  "name": "BossRaidValkyrieManager",
+  "status": "untested"
+ },
+ {
+  "id": "npc:CastleWeaponSmith",
+  "kind": "npc",
+  "category": "quests",
+  "name": "CastleWeaponSmith",
+  "status": "untested"
+ },
+ {
+  "id": "npc:CastleWeaponShop",
+  "kind": "npc",
+  "category": "quests",
+  "name": "CastleWeaponShop",
+  "status": "untested"
+ },
+ {
+  "id": "npc:DarkTowerValkyieManager",
+  "kind": "npc",
+  "category": "quests",
+  "name": "DarkTowerValkyieManager",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:NotStudent",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "NotStudent",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:MonsterKiller",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "MonsterKiller",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:MasterOfSingle",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "MasterOfSingle",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:DungeonKeeper",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "DungeonKeeper",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:FightForTower",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "FightForTower",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:ForestBrotherhood",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "ForestBrotherhood",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:SnowAndFangs",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "SnowAndFangs",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:DungeonKeeper2",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "DungeonKeeper2",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:FightForTower2",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "FightForTower2",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:Dentist",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "Dentist",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:Ranger",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "Ranger",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:GloriousFighter",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "GloriousFighter",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:KingOfSand",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "KingOfSand",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:ShieldOfKingdom",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "ShieldOfKingdom",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:PathFinder",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "PathFinder",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:TheDarkKnight",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "TheDarkKnight",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:AdvetureIsComin",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "AdvetureIsComin",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:Berserker",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "Berserker",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:TheSignOfDragon",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "TheSignOfDragon",
+  "status": "untested"
+ },
+ {
+  "id": "achievement:LegendaryHero",
+  "kind": "achievement",
+  "category": "quests",
+  "name": "LegendaryHero",
+  "status": "untested"
+ },
+ {
+  "id": "dungeon:Desert",
+  "kind": "dungeon",
+  "category": "content",
+  "name": "Desert",
+  "status": "untested"
+ },
+ {
+  "id": "dungeon:Swamp",
+  "kind": "dungeon",
+  "category": "content",
+  "name": "Swamp",
+  "status": "untested"
+ },
+ {
+  "id": "raid:Nazgul",
+  "kind": "raid",
+  "category": "content",
+  "name": "Nazgul",
+  "status": "untested"
+ },
+ {
+  "id": "raid:Dragon",
+  "kind": "raid",
+  "category": "content",
+  "name": "Dragon",
+  "status": "untested"
+ },
+ {
+  "id": "raid:Boss",
+  "kind": "raid",
+  "category": "content",
+  "name": "Boss",
+  "status": "untested"
+ },
+ {
+  "id": "raid:Dark",
+  "kind": "raid",
+  "category": "content",
+  "name": "Dark",
+  "status": "untested"
+ },
+ {
+  "id": "mission_type:SinglePlayer",
+  "kind": "mission_type",
+  "category": "content",
+  "name": "SinglePlayer",
+  "status": "untested"
+ },
+ {
+  "id": "mission_type:Raid",
+  "kind": "mission_type",
+  "category": "content",
+  "name": "Raid",
+  "status": "untested"
+ },
+ {
+  "id": "mission_type:InfiniteTower",
+  "kind": "mission_type",
+  "category": "content",
+  "name": "InfiniteTower",
+  "status": "untested"
+ },
+ {
+  "id": "mission_type:DungeonDesert",
+  "kind": "mission_type",
+  "category": "content",
+  "name": "DungeonDesert",
+  "status": "untested"
+ },
+ {
+  "id": "mission_type:DungeonSwamp",
+  "kind": "mission_type",
+  "category": "content",
+  "name": "DungeonSwamp",
+  "status": "untested"
+ },
+ {
+  "id": "mission_type:SingleArena",
+  "kind": "mission_type",
+  "category": "content",
+  "name": "SingleArena",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:StackOfCrystals",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "StackOfCrystals",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:BagOfCrystals",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "BagOfCrystals",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ChestOfCrystals",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ChestOfCrystals",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:CartOfCrystals",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "CartOfCrystals",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ShipOfCrystals",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ShipOfCrystals",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ZeppelinOfCrystals",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ZeppelinOfCrystals",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:StackOfGold",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "StackOfGold",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:BagOfGold",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "BagOfGold",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ChestOfGold",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ChestOfGold",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:CartOfGold",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "CartOfGold",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ShipOfGold",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ShipOfGold",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ZeppelinOfGold",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ZeppelinOfGold",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:EarthGear",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "EarthGear",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:FierySet",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "FierySet",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:KnightsAscension",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "KnightsAscension",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:KnightsEmbrace",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "KnightsEmbrace",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:KnightsVigilance",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "KnightsVigilance",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WarriorsCalling",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WarriorsCalling",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WarriorsTenacity",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WarriorsTenacity",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WarriorsWrath",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WarriorsWrath",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ArchersWish",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ArchersWish",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ArchersGuidance",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ArchersGuidance",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ArchersFervor",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ArchersFervor",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:BattleRings",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "BattleRings",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:DefensiveRings",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "DefensiveRings",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:UniqueRings",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "UniqueRings",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:AirForce",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "AirForce",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:MagickSet",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "MagickSet",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WizardsMind",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WizardsMind",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WizardsPower",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WizardsPower",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WizardsMiracles",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WizardsMiracles",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:MagePackage",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "MagePackage",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:KnightsEpicSet",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "KnightsEpicSet",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:KnightsKillSet",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "KnightsKillSet",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:KnightsPowerSet",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "KnightsPowerSet",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:KnightsHistorySet",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "KnightsHistorySet",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WarriorsEpicSet",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WarriorsEpicSet",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WarriorsWatchword",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WarriorsWatchword",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WarriorsPath",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WarriorsPath",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WarriorsLegends",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WarriorsLegends",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ArchersEpicSet",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ArchersEpicSet",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ArchersInsomnia",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ArchersInsomnia",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ArchersDream",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ArchersDream",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:ArchersStory",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "ArchersStory",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WizardsEpicSet",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WizardsEpicSet",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WizardsMystery",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WizardsMystery",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WizardsEnergy",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WizardsEnergy",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WizardsMaster",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WizardsMaster",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:GoldRush",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "GoldRush",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:GoldMountains",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "GoldMountains",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:RiversOfGold",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "RiversOfGold",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:GoldFever",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "GoldFever",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:CrystalMess",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "CrystalMess",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:CrystalDesire",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "CrystalDesire",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:CrystalMadness",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "CrystalMadness",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:CrystalPower",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "CrystalPower",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:PotionsThirst",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "PotionsThirst",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:WellbrewedElixirs",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "WellbrewedElixirs",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:PotionMaster",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "PotionMaster",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:AlchemistsWonder",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "AlchemistsWonder",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:TheSuccessfulAcquisition",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "TheSuccessfulAcquisition",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:GoodDeal",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "GoodDeal",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:VipProposal",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "VipProposal",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:FreeGift",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "FreeGift",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:FreeCrystals",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "FreeCrystals",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:FreeGold",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "FreeGold",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:FreeTeeth",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "FreeTeeth",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:FreeChest",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "FreeChest",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:FreeRevive",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "FreeRevive",
+  "status": "untested"
+ },
+ {
+  "id": "shop_item:StartPackage",
+  "kind": "shop_item",
+  "category": "economy",
+  "name": "StartPackage",
+  "status": "untested"
+ },
+ {
+  "id": "real_money_purchase:GoldPurchase",
+  "kind": "real_money_purchase",
+  "category": "economy",
+  "name": "GoldPurchase",
+  "status": "untested"
+ },
+ {
+  "id": "real_money_purchase:CrystalsPurchase",
+  "kind": "real_money_purchase",
+  "category": "economy",
+  "name": "CrystalsPurchase",
+  "status": "untested"
+ },
+ {
+  "id": "real_money_purchase:PromotionPurchase",
+  "kind": "real_money_purchase",
+  "category": "economy",
+  "name": "PromotionPurchase",
+  "status": "untested"
+ },
+ {
+  "id": "patch:Patch_SteamManager_Initialized",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_SteamManager_Initialized",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean SteamManager::get_Initialized()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_SteamManager_Awake",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_SteamManager_Awake",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void SteamManager::Awake()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_CredentialsManager_Ctor",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_CredentialsManager_Ctor",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void CredentialsManager::.ctor()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_CredentialsGuest_IsLoggedIn",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_CredentialsGuest_IsLoggedIn",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean CredentialsGuest::get_IsLoggedIn()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_PhotonSettings_GetPhotonServerSettings",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_PhotonSettings_GetPhotonServerSettings",
+  "patch_status": "applied",
+  "changed_methods": [
+   "PhotonServerSettings PhotonSettings::GetPhotonServerSettings()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_SteamUserSession_StartSession",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_SteamUserSession_StartSession",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void SteamUserSession::StartSession(System.Action)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Connection_SyncInfoWithServer",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Connection_SyncInfoWithServer",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void Connection::SyncInfoWithServer()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Connection_SyncUserInfoIfNeed",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Connection_SyncUserInfoIfNeed",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean Connection::SyncUserInfoIfNeed()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Connection_SyncStorageIfNeed",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Connection_SyncStorageIfNeed",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean Connection::SyncStorageIfNeed()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Connection_SyncClientDataIfNeed",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Connection_SyncClientDataIfNeed",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean Connection::SyncClientDataIfNeed()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Connection_ShowReconnect",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Connection_ShowReconnect",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void Connection::ShowReconnect()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Connection_HaveInternetConnection",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Connection_HaveInternetConnection",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void Connection::HaveInternetConnection(System.Action`1<System.Boolean>)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Connection_ShowReconnectAlert",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Connection_ShowReconnectAlert",
+  "patch_status": "no-op",
+  "changed_methods": [],
+  "status": "broken",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_ChooseHeroMenu_Start",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_ChooseHeroMenu_Start",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void ChooseHeroMenu::Start()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_EnterNameSection_OnCreateClick",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_EnterNameSection_OnCreateClick",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void EnterNameSection::OnCreateClick()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_PhotonNetwork_ConnectUsingSettings",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_PhotonNetwork_ConnectUsingSettings",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean PhotonNetwork::ConnectUsingSettings(System.String)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_AccountState_RollbackExp",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_AccountState_RollbackExp",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void AccountState::RollbackExp()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_BaseGameManager_Awake",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_BaseGameManager_Awake",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void BaseGameManager::Awake()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_BaseGameManager_Awake_RestoreHeroExp",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_BaseGameManager_Awake_RestoreHeroExp",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void BaseGameManager::Awake()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_BaseGameManager_SendResult",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_BaseGameManager_SendResult",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void BaseGameManager::SendResult()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_LevelProgress_MakeSerializedRequest",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_LevelProgress_MakeSerializedRequest",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void LevelProgress::MakeSerializedRequest()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_AccountProgress_SynchronizeWithServer",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_AccountProgress_SynchronizeWithServer",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void AccountProgress::SynchronizeWithServer()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_AccountProgress_RecievedFirstSyncFromServer",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_AccountProgress_RecievedFirstSyncFromServer",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean AccountProgress::get_RecievedFirstSyncFromServer()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_BaseGameManager_FinishLevel_PersistProgress",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_BaseGameManager_FinishLevel_PersistProgress",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void BaseGameManager::FinishLevel(FightResult,System.String)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_SendResult_PersistFunds",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_SendResult_PersistFunds",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void BaseGameManager::SendResult()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_HomeGameManager_SendCompleteQuest",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_HomeGameManager_SendCompleteQuest",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void HomeGameManager::SendCompleteQuest()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_ChooseHeroMenu_OnHeroSelectionConfirm",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_ChooseHeroMenu_OnHeroSelectionConfirm",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void ChooseHeroMenu::OnHeroSelectionConfirm(Common.Types.HeroType,System.Action`1<System.Boolean>,System.Boolean)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Connection_FinisConnection_SyncPrices",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Connection_FinisConnection_SyncPrices",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void Connection::FinisConnection()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_SceneLoader_NoPersistMuteOnLoad",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_SceneLoader_NoPersistMuteOnLoad",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean SceneLoader/<Load>c__Iterator9F::MoveNext()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Inventory_BuyItem_ServerExchange",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Inventory_BuyItem_ServerExchange",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void Inventory::BuyItem(InvBaseItem,Inventory/BuyDelegate)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_WingsSlot_OfflineBuy",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_WingsSlot_OfflineBuy",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void WingsSlot::Confirm()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_HeroData_CreateNewHero_Name",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_HeroData_CreateNewHero_Name",
+  "patch_status": "applied",
+  "changed_methods": [
+   "HeroData HeroData::CreateNewHero(System.Int32,Common.Types.HeroType,System.Int64[])"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_ShopSlot_Confirm_GrantScroll",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_ShopSlot_Confirm_GrantScroll",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void ShopSlot::Confirm()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_HomeTutorial_BoughtScroll",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_HomeTutorial_BoughtScroll",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void HomeTutorialScript::BoughtScroll()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_HomeTeleportArrive_SkipTutorial",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_HomeTeleportArrive_SkipTutorial",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void HomeTeleportArrive::PlayScript()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_AccountState_AddExp_FixPartyExp",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_AccountState_AddExp_FixPartyExp",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void AccountState::AddExp(System.Int32&,ExperienceType,HeroData&)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_UIInventory_OpenInventory_SafeTail",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_UIInventory_OpenInventory_SafeTail",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void UIInventory::OpenInventory(Common.Types.HeroType)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_UIInventory_OpenInventory_EnsureIdentity",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_UIInventory_OpenInventory_EnsureIdentity",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void UIInventory::OpenInventory(Common.Types.HeroType)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Connection_ConnectToRoom_SkipNetworking",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Connection_ConnectToRoom_SkipNetworking",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void Connection::ConnectToRoom(System.String,System.Action,System.Action,Connection/RoomType,Common.Types.LoginInfoKind)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_InvDatabase_Instance_SyncPrices",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_InvDatabase_Instance_SyncPrices",
+  "patch_status": "applied",
+  "changed_methods": [
+   "InvDatabase InvDatabase::get_Instance()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_InvGameItem_CompareTo_SafeSort",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_InvGameItem_CompareTo_SafeSort",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Int32 InvGameItem::CompareTo(System.Object)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_CustomNetwork_InstallLocalServer",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_CustomNetwork_InstallLocalServer",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void CustomNetwork::.cctor()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_AlertManager_SuppressLoadingAlert",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_AlertManager_SuppressLoadingAlert",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void AlertManager::ShowLoadingAlert(OnLoadingTimeoutDelegate,System.Int32)",
+   "System.Void AlertManager::ShowLoadingAlert(System.String,System.String,OnLoadingTimeoutDelegate,System.Int32)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_HeroData_ChangeParty_Persist",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_HeroData_ChangeParty_Persist",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void HeroData::ChangeParty(System.Int32,System.Int64)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Inventory_PersistOnChange",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Inventory_PersistOnChange",
+  "patch_status": "applied",
+  "changed_methods": [
+   "InvGameItem Inventory::UnequipItem(Common.Types.EquippedSlotType)",
+   "System.Void AccountState::AddGeneratedItems(System.Collections.Generic.IEnumerable`1<InvGameItem>,ExperienceType)",
+   "System.Void Inventory::EquipItem(InvGameItem,Common.Types.EquippedSlotType)",
+   "System.Void Inventory::RemoveItem(System.Int64)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_UIProfile_ShowChangeHero",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_UIProfile_ShowChangeHero",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void UIProfile::ShowChangeHero()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_FinishLevelHelper_GetPartyExp_Rate",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_FinishLevelHelper_GetPartyExp_Rate",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Int32 Common.Helpers.FinishLevelHelper::GetPartyExp(System.Int32)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_HeroData_AddDefaultItem_NullGuard",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_HeroData_AddDefaultItem_NullGuard",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void HeroData::AddDefaultItem(Common.Types.EquippedSlotType)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_HeroType_IsAvailable_UnlockAll",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_HeroType_IsAvailable_UnlockAll",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean EnumExtensions::IsAvailable(Common.Types.HeroType)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_ResourcesShopItem_ButtonClicked",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_ResourcesShopItem_ButtonClicked",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void ResourcesShopItem::ButtonClicked()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_NetworkGameManager_InstantiateHero_Offline",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_NetworkGameManager_InstantiateHero_Offline",
+  "patch_status": "applied",
+  "changed_methods": [
+   "UnityEngine.GameObject NetworkGameManager::InstantiateHero(Common.Types.HeroType)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_BaseGameManager_PrefabPath_MapPremium",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_BaseGameManager_PrefabPath_MapPremium",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.String BaseGameManager::PrefabPath(Common.Types.HeroType)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_EnumExtensions_HeroIcons_MapPremium",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_EnumExtensions_HeroIcons_MapPremium",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.String EnumExtensions::IconSpriteName(Common.Types.HeroType)",
+   "System.String EnumExtensions::SpriteName(Common.Types.HeroType)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Inventory_AddItem_Persist",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Inventory_AddItem_Persist",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void Inventory::AddItem(InvGameItem)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_GameManagers_OnApplicationPause_Persist",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_GameManagers_OnApplicationPause_Persist",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void BaseGameManager::OnApplicationPause(System.Boolean)",
+   "System.Void TutorialGameManager::OnApplicationPause(System.Boolean)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_UIQuestDetails_OnCompleteQuest_GrantReward",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_UIQuestDetails_OnCompleteQuest_GrantReward",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void UIQuestDetails::OnCompleteQuest(System.Collections.Generic.List`1<InvGameItem>)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_TutorialScroll_SkipCastle",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_TutorialScroll_SkipCastle",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean TutorialScroll::IsTutorialPassed(ScrollTutorials)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_HeroControl_NoLeftRoll",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_HeroControl_NoLeftRoll",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean Hero/DoubleClickRecognission::RegisterClick(UnityEngine.Vector2)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_FollowFinger_MapDragSpeed",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_FollowFinger_MapDragSpeed",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void FollowFinger::Update()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_RaidTeleportManager_SoloReady",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_RaidTeleportManager_SoloReady",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean RaidTeleportManager::get_IsAllReady()",
+   "System.Boolean RaidTeleportManager::IsPlayerAtSpot(System.Int64[],System.Byte,System.Boolean&)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_BaseGameManager_CastleExitToMap",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_BaseGameManager_CastleExitToMap",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void BaseGameManager::LeaveLevel(System.String)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Connection_LeaveRoom_FireCallback",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Connection_LeaveRoom_FireCallback",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void Connection::LeaveRoom(System.Action)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_Connection_LeaveAndCreateNewRoom_JoinOffline",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_Connection_LeaveAndCreateNewRoom_JoinOffline",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void Connection::LeaveAndCreateNewRoom(System.String,System.Action,System.Action,Connection/RoomType)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:PatchCanBeStartTrue(DarkTowerRaidGameManager)",
+  "kind": "patch",
+  "category": "compat",
+  "name": "PatchCanBeStartTrue(DarkTowerRaidGameManager)",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean DarkTowerRaidGameManager::CanBeStart()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:PatchCanBeStartTrue(BossRaidGameManager)",
+  "kind": "patch",
+  "category": "compat",
+  "name": "PatchCanBeStartTrue(BossRaidGameManager)",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean BossRaidGameManager::CanBeStart()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_NazgulArenaGameManager_OnFightAreaEntered_Solo",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_NazgulArenaGameManager_OnFightAreaEntered_Solo",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void NazgulArenaGameManager::OnFightAreaEntered()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_ResourcesShopItem_SetProduct_ShowAmount",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_ResourcesShopItem_SetProduct_ShowAmount",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void ResourcesShopItem::SetProduct(IAPProductInfo)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_ResourcesShopItem_SetProductInfo_ShowAmount",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_ResourcesShopItem_SetProductInfo_ShowAmount",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void ResourcesShopItem::SetProductInfo(Common.Types.ResourcesShopItemType)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_LevelProgress_UseRevive_PayCrystal",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_LevelProgress_UseRevive_PayCrystal",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void LevelProgress::UseRevive(System.Boolean)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_LevelProgress_GetLocalCrystal_Real",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_LevelProgress_GetLocalCrystal_Real",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Int32 LevelProgress::GetLocalCrystal()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_FinishLevelHelper_GetFullExp_RepeatBonus",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_FinishLevelHelper_GetFullExp_RepeatBonus",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Int32 Common.Helpers.FinishLevelHelper::GetFullExp(System.Collections.Generic.Dictionary`2<Common.Types.MobTypeLevel,System.UInt16>,System.Byte,System.Boolean,Common.Types.LevelProgressType,System.Boolean,System.Boolean)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_RaidTeleportManager_RequestAddNewPlayer_Offline",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_RaidTeleportManager_RequestAddNewPlayer_Offline",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void RaidTeleportManager::RequestAddNewPlayer(System.Int64,System.Byte,System.Byte,System.Int64)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_RaidIntroDelay_Halve(DarkTowerRaidGameManager)",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_RaidIntroDelay_Halve(DarkTowerRaidGameManager)",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean DarkTowerRaidGameManager/<PerformIntro>c__Iterator3A::MoveNext()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_RaidIntroDelay_Halve(BossRaidGameManager)",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_RaidIntroDelay_Halve(BossRaidGameManager)",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Boolean BossRaidGameManager/<PerformIntro>c__Iterator82::MoveNext()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_PremiumPackage_OnBuy_Gems",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_PremiumPackage_OnBuy_Gems",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void PremiumPackage::OnBuy()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_PremiumPackage_SetPackage_GemLabel",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_PremiumPackage_SetPackage_GemLabel",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void PremiumPackage::SetPackage(UIPack)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_AccountState_AddExp_DeadGetExp",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_AccountState_AddExp_DeadGetExp",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void AccountState::AddExp(System.Int32&,ExperienceType,HeroData&)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_RaidManager_EnsureOfflineRoom(DarkTowerRaidGameManager)",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_RaidManager_EnsureOfflineRoom(DarkTowerRaidGameManager)",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void DarkTowerRaidGameManager::Init()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_RaidManager_EnsureOfflineRoom(BossRaidGameManager)",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_RaidManager_EnsureOfflineRoom(BossRaidGameManager)",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void BossRaidGameManager::Init()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:Patch_RaidManager_EnsureOfflineRoom(NazgulArenaGameManager)",
+  "kind": "patch",
+  "category": "compat",
+  "name": "Patch_RaidManager_EnsureOfflineRoom(NazgulArenaGameManager)",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Void NazgulArenaGameManager::Init()"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "patch:InjectTraceLogging",
+  "kind": "patch",
+  "category": "compat",
+  "name": "InjectTraceLogging",
+  "patch_status": "applied",
+  "changed_methods": [
+   "System.Collections.IEnumerator SceneLoader::Load(System.String)",
+   "System.Void AlertManager::HideAlert()",
+   "System.Void AlertManager::HideLoadingAlert()",
+   "System.Void AlertManager::ShowLoadingAlert(OnLoadingTimeoutDelegate,System.Int32)",
+   "System.Void AlertManager::ShowLoadingAlert(System.String,System.String,OnLoadingTimeoutDelegate,System.Int32)",
+   "System.Void BaseGameManager::FinishSyncServer()",
+   "System.Void BaseGameManager::Init()",
+   "System.Void BaseGameManager::OnConnectFail()",
+   "System.Void BaseGameManager::OnFinishFailed(System.Int16)",
+   "System.Void BaseGameManager::ReadFinishLevelResponce(System.Collections.Generic.List`1<InvGameItem>,System.Int32)",
+   "System.Void BaseGameManager::SendResult()",
+   "System.Void BaseGameManager::StartConnectIfCan()",
+   "System.Void BaseGameManager::StartConnectToRoom()",
+   "System.Void BaseGameManager::SubmitResults()",
+   "System.Void CastleGameManager::StartConnectToRoom()",
+   "System.Void ChooseHeroMenu::StartConnectIfCan()",
+   "System.Void Connection::ConnectToMaster(System.Action)",
+   "System.Void Connection::ConnectToRoom(System.String,System.Action,System.Action,Connection/RoomType,Common.Types.LoginInfoKind)",
+   "System.Void Connection::Disconnect(System.Action)",
+   "System.Void Connection::FinisConnection()",
+   "System.Void Connection::JoinOrCreateRoom()",
+   "System.Void Connection::LeaveRoom(System.Action)",
+   "System.Void Connection::OnConnectedToMaster()",
+   "System.Void Connection::OnDisconnectedFromPhoton()",
+   "System.Void Connection::OnJoinedRoom()",
+   "System.Void Connection::OnLeftRoom()",
+   "System.Void Connection::ShowReconnect()",
+   "System.Void Connection::StartRecconectIfNeed()",
+   "System.Void HomeGameManager::Init()",
+   "System.Void LevelProgress::MakeSerializedRequest()",
+   "System.Void LevelProgress::OnFinishLevelResponse(Common.Operations.RequestAndResponse.FinishLevelResponse)",
+   "System.Void MapGameManager::Init()",
+   "System.Void NetworkGameManager::StartConnectToRoom()",
+   "System.Void SceneLoader::HideIfLoadingComplete()",
+   "System.Void SceneLoader::LoadScene(System.String,System.Boolean)"
+  ],
+  "status": "working",
+  "evidence": {
+   "test": "static.patch_applies",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "system:boot.no_steam",
+  "kind": "system",
+  "category": "offline",
+  "name": "Boot without Steam client / Steam API",
+  "status": "working",
+  "evidence": {
+   "test": "smoke.boot.no_steam_photon",
+   "run": "20261205_181037_smoke_current",
+   "time": "2026-12-05T18:11:45"
+  }
+ },
+ {
+  "id": "system:boot.first_launch",
+  "kind": "system",
+  "category": "core",
+  "name": "First launch (clean profile) reaches intro mission",
+  "status": "working",
+  "evidence": {
+   "test": "smoke.boot",
+   "run": "20261205_180912_smoke_clean",
+   "time": "2026-12-05T18:10:37"
+  }
+ },
+ {
+  "id": "system:boot.returning",
+  "kind": "system",
+  "category": "core",
+  "name": "Returning profile boots to home village",
+  "status": "working",
+  "evidence": {
+   "test": "smoke.boot",
+   "run": "20261205_181037_smoke_current",
+   "time": "2026-12-05T18:11:45"
+  }
+ },
+ {
+  "id": "system:local_server.install",
+  "kind": "system",
+  "category": "offline",
+  "name": "In-process local server captures all backend requests",
+  "status": "working",
+  "evidence": {
+   "test": "smoke.local_server",
+   "run": "20261205_181037_smoke_current",
+   "time": "2026-12-05T18:11:45"
+  }
+ },
+ {
+  "id": "system:photon.offline_mode",
+  "kind": "system",
+  "category": "offline",
+  "name": "Photon forced into offline mode (no network)",
+  "status": "working",
+  "evidence": {
+   "test": "smoke.boot.no_steam_photon",
+   "run": "20261205_181037_smoke_current",
+   "time": "2026-12-05T18:11:45"
+  }
+ },
+ {
+  "id": "system:hero.creation",
+  "kind": "system",
+  "category": "core",
+  "name": "Hero/party creation and naming",
+  "status": "untested"
+ },
+ {
+  "id": "system:hero.switch_leader",
+  "kind": "system",
+  "category": "core",
+  "name": "Change party leader",
+  "status": "untested"
+ },
+ {
+  "id": "system:hero.exp_levelup",
+  "kind": "system",
+  "category": "core",
+  "name": "Experience gain and level-up (leader + party)",
+  "status": "untested"
+ },
+ {
+  "id": "system:combat.basic",
+  "kind": "system",
+  "category": "core",
+  "name": "Movement, attack, abilities in a mission",
+  "status": "untested"
+ },
+ {
+  "id": "system:combat.revive",
+  "kind": "system",
+  "category": "core",
+  "name": "Revive (costs crystals)",
+  "status": "untested"
+ },
+ {
+  "id": "system:skills.upgrade",
+  "kind": "system",
+  "category": "core",
+  "name": "Skill upgrade",
+  "status": "untested"
+ },
+ {
+  "id": "system:settings.audio",
+  "kind": "system",
+  "category": "core",
+  "name": "Sound/music settings persist",
+  "status": "untested"
+ },
+ {
+  "id": "system:settings.graphics",
+  "kind": "system",
+  "category": "core",
+  "name": "Graphics quality / resolution",
+  "status": "untested"
+ },
+ {
+  "id": "system:tutorial.home",
+  "kind": "system",
+  "category": "quests",
+  "name": "Home tutorial (play or skip)",
+  "status": "untested"
+ },
+ {
+  "id": "system:tutorial.scrolls",
+  "kind": "system",
+  "category": "quests",
+  "name": "Scroll tutorials",
+  "status": "untested"
+ },
+ {
+  "id": "system:quests.server_list",
+  "kind": "system",
+  "category": "quests",
+  "name": "Server-defined quest board (reconstructed locally)",
+  "status": "untested"
+ },
+ {
+  "id": "system:quests.daily",
+  "kind": "system",
+  "category": "quests",
+  "name": "Daily missions / daily bonus",
+  "status": "untested"
+ },
+ {
+  "id": "system:map.progression",
+  "kind": "system",
+  "category": "quests",
+  "name": "World map progression / unlocking next missions",
+  "status": "untested"
+ },
+ {
+  "id": "system:inventory.open",
+  "kind": "system",
+  "category": "economy",
+  "name": "Open inventory screen",
+  "status": "untested"
+ },
+ {
+  "id": "system:inventory.equip",
+  "kind": "system",
+  "category": "economy",
+  "name": "Equip / unequip items",
+  "status": "untested"
+ },
+ {
+  "id": "system:merchant.buy",
+  "kind": "system",
+  "category": "economy",
+  "name": "Buy item from merchant",
+  "status": "untested"
+ },
+ {
+  "id": "system:merchant.sell",
+  "kind": "system",
+  "category": "economy",
+  "name": "Sell item",
+  "status": "untested"
+ },
+ {
+  "id": "system:item.extend_upgrade",
+  "kind": "system",
+  "category": "economy",
+  "name": "Extend / upgrade item",
+  "status": "untested"
+ },
+ {
+  "id": "system:resource_shop",
+  "kind": "system",
+  "category": "economy",
+  "name": "Resource shop (gold/crystal packs) via offline economy",
+  "status": "untested"
+ },
+ {
+  "id": "system:premium_packages",
+  "kind": "system",
+  "category": "economy",
+  "name": "Premium sets/packages purchasable offline",
+  "status": "untested"
+ },
+ {
+  "id": "system:magic_box",
+  "kind": "system",
+  "category": "economy",
+  "name": "Magic box / mystery bags / chests",
+  "status": "untested"
+ },
+ {
+  "id": "system:hero.unlock_premium",
+  "kind": "system",
+  "category": "economy",
+  "name": "Premium heroes (Pandaren/Duelist/Engineer) obtainable",
+  "status": "untested"
+ },
+ {
+  "id": "system:wings",
+  "kind": "system",
+  "category": "economy",
+  "name": "Wings slot purchase",
+  "status": "untested"
+ },
+ {
+  "id": "system:currency.consistency",
+  "kind": "system",
+  "category": "economy",
+  "name": "Gold/crystal/teeth balances consistent across purchase/refund/reward",
+  "status": "untested"
+ },
+ {
+  "id": "system:save.persist_progress",
+  "kind": "system",
+  "category": "save",
+  "name": "Progress persists across restart",
+  "status": "untested"
+ },
+ {
+  "id": "system:save.persist_inventory",
+  "kind": "system",
+  "category": "save",
+  "name": "Inventory persists across restart",
+  "status": "untested"
+ },
+ {
+  "id": "system:save.persist_currency",
+  "kind": "system",
+  "category": "save",
+  "name": "Currencies persist across restart",
+  "status": "untested"
+ },
+ {
+  "id": "system:save.kill_resilience",
+  "kind": "system",
+  "category": "save",
+  "name": "Save survives forced process kill",
+  "status": "untested"
+ },
+ {
+  "id": "system:save.reset",
+  "kind": "system",
+  "category": "save",
+  "name": "Reset offline data to clean state",
+  "status": "untested"
+ },
+ {
+  "id": "system:regression.patcher_reproducible",
+  "kind": "system",
+  "category": "compat",
+  "name": "Patched assembly reproducible from source + original",
+  "status": "working",
+  "evidence": {
+   "test": "static.patcher_reproducible",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "system:regression.helper_reproducible",
+  "kind": "system",
+  "category": "compat",
+  "name": "Local-server helper reproducible from source",
+  "status": "working",
+  "evidence": {
+   "test": "static.helper_reproducible",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "system:regression.il_valid",
+  "kind": "system",
+  "category": "compat",
+  "name": "Patched IL passes branch/handler validation",
+  "status": "working",
+  "evidence": {
+   "test": "static.il_validation",
+   "run": "20261205_180815_verify_build",
+   "time": "2026-12-05T18:08:51"
+  }
+ },
+ {
+  "id": "system:compat.linux_proton",
+  "kind": "system",
+  "category": "compat",
+  "name": "Runs under Linux/Proton (Steam Deck)",
+  "status": "untested"
+ },
+ {
+  "id": "system:compat.windowed",
+  "kind": "system",
+  "category": "compat",
+  "name": "Windowed mode / arbitrary resolution",
+  "status": "untested"
+ },
+ {
+  "id": "system:modding.patch_install",
+  "kind": "system",
+  "category": "modding",
+  "name": "Install patch into a fresh copy (reversible)",
+  "status": "untested"
+ },
+ {
+  "id": "system:modding.patch_uninstall",
+  "kind": "system",
+  "category": "modding",
+  "name": "Uninstall patch restores original bytes",
+  "status": "untested"
+ },
+ {
+  "id": "system:modding.texture_swap",
+  "kind": "system",
+  "category": "modding",
+  "name": "Texture upscale pack swap on/off",
+  "status": "untested"
+ },
+ {
+  "id": "system:modding.asset_extract",
+  "kind": "system",
+  "category": "modding",
+  "name": "Asset extraction toolkit",
+  "status": "untested"
+ },
+ {
+  "id": "system:modding.launcher",
+  "kind": "system",
+  "category": "modding",
+  "name": "Launcher: detect, patch, verify, play",
+  "status": "untested"
+ },
+ {
+  "id": "system:modding.mod_manager",
+  "kind": "system",
+  "category": "modding",
+  "name": "Mod manager: install/enable/disable/conflicts",
+  "status": "untested"
+ }
+]
