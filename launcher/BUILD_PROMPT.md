@@ -32,7 +32,7 @@ Anything untagged is a requirement.
 | Build verification | `restoration/tools/verify_build.py` | Rebuilds patcher + helper, re-patches into staging, proves byte-identity with the live DLLs. |
 | Evidence ledger | `restoration/data/results.jsonl`, `restoration/tools/eeh/ledger.py` | Append-only test results. Inventory and benchmark are derived from it only. |
 | Patch classes | `restoration/data/patch_classes.json` | Class, reason and `toggle` per patch. Gameplay modifications are `toggle: false` today (ISS-005). |
-| Baseline | `restoration/backups/baseline_*/game_files_manifest.json` | SHA-256 of 156 original game files. |
+| Baseline | `restoration/backups/baseline_*/game_files_manifest.json` | SHA-256 of the 156 files of the game folder as it was when the restoration started (2026-12-05). Not the pristine Steam install: its `Assembly-CSharp.dll` is an earlier patched build (`722341E5...`) and `mainData` was already altered (ISS-007). The pristine assembly is `Assembly-CSharp.dll.orig` (`B1FE16AB...`). |
 | Concept GUI | `launcher/concept/launcher-concept.html` | The literal visual and interaction reference (§4.1). |
 
 Facts you will need: the game exe is `epic.exe`; a first launch shows Unity's "Configuration" dialog (ISS-009); ReShade is installed as `d3d9.dll` next to the exe and can delay quitting (ISS-015); Steam may be running but is never required, and the launcher must never close it.
@@ -63,7 +63,7 @@ Sidebar order and names are fixed: Play, Game files, Saves, Mods, Gameplay and g
 
 ### 5.2 Game files
 - Detect the install: the folder containing `epic.exe` and `epic_Data/`. Search order [DEFAULT]: last used path, the Steam library folders from `libraryfolders.vdf`, then ask with a folder picker. Show engine version read from the data files.
-- **Check files:** hash every file against the baseline manifest; expected differences are exactly the files the patch owns. Show progress and a plain result.
+- **Check files:** hash every file against the baseline manifest; expected differences are exactly the files the patch and enabled mods own. Show progress and a plain result. Say in the UI that this detects changes made since the restoration started; a check against the pristine game needs Steam's own "Verify integrity" or the depot, and the launcher offers that only as a link.
 - **Offline patch:** state (§7.4), patch counts from the patcher report, short hashes. Actions: **Verify** (re-patch into a temp folder from `Assembly-CSharp.dll.orig` and compare bytes), **Repair** (backup, then re-apply), **Remove patch** (sheet; restores the original DLL and removes the helper; saves, mods and backups stay).
 - **Roll back:** list of deploy backups (`live_<timestamp>`), newest first, each with Roll back (sheet). Rolling back is itself backed up so it can be undone.
 
@@ -142,7 +142,7 @@ Profile `profiles/<id>/profile.json`: `{ "id", "name", "created", "mods": [{"id"
 Repository index (static JSON over https): `{ "name", "mods": [{ "id", "version", "name", "platforms", "url", "sha256", "size" }] }`.
 
 ### 7.4 Patch state machine
-`not_found` -> `original` (DLL hash = baseline) -> `patched_verified` (DLL = fresh patch of the original) | `patched_outdated` (a different known build) | `modified` (unknown hash) -> repair -> `patched_verified`. `remove-patch` -> `original`. State is recomputed from hashes on every start; never cached as truth.
+`not_found` -> `original` (DLL hash = `Assembly-CSharp.dll.orig`, never the baseline manifest) -> `patched_verified` (DLL = fresh patch of the original) | `patched_outdated` (a different known build) | `modified` (unknown hash) -> repair -> `patched_verified`. `remove-patch` -> `original`. State is recomputed from hashes on every start; never cached as truth.
 
 ### 7.5 Ledger rows the UI shows
 Read `restoration/data/results.jsonl` (format in `restoration/tools/eeh/ledger.py`); latest row per test wins; tests listed in its `RETIRED` map are ignored.
@@ -162,7 +162,7 @@ Style: **functional core, imperative shell**, in two programs.
 | Role | Program | Holds | May import |
 |---|---|---|---|
 | `shapes` | core (.NET) | records: Install, PatchState, Profile, ModManifest, Backup, ResultLine | nothing |
-| `rules` | core | pure decisions: patch state from hashes, load order and conflicts, dependency check, flag set to patch plan, manifest validation | shapes |
+| `rules` | core | pure decisions: patch state from hashes, load order and conflicts, dependency check, profile to `eeh_flags.json` content (§7.7), manifest validation | shapes |
 | `connections` | core | one file per outside thing: file system, registry, process, zip, IlPatcher, http (repository only), UnityPy bridge | shapes |
 | `entrances` | core | one file per CLI command group, JSON line output | rules, connections, shapes |
 | `screens` | app (Tauri web UI) | one file per screen of §5, markup + style + script for that screen | bridge, design |

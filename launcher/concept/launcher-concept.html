@@ -24,6 +24,7 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
   --hero-a: #f3d9c6; --hero-b: #d9e4ef; --hero-c: #efe6d2;
+  --knob: #ffffff; --knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   --r-sm: 7px; --r-md: 11px; --r-lg: 16px; --r-xl: 22px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
   --t-fast: 120ms; --t-mid: 220ms; --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -128,8 +129,8 @@ button, input, select { font: inherit; color: inherit; }
 
 .switch { position: relative; width: 38px; height: 22px; flex: none; border: 0; border-radius: 999px; background: var(--fill-strong); cursor: default;
   transition: background-color var(--t-mid) var(--ease-out); }
-.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform var(--t-mid) var(--ease-out); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--knob);
+  box-shadow: var(--knob-shadow); transition: transform var(--t-mid) var(--ease-out); }
 .switch[aria-checked="true"] { background: var(--accent); }
 .switch[aria-checked="true"]::after { transform: translateX(16px); }
 .switch[disabled] { opacity: 0.5; }
@@ -343,7 +344,7 @@ select.field { padding-right: var(--s2); }
           <div class="item"><div class="ico"><svg><use href="#i-box"/></svg></div>
             <div class="item-main"><div class="item-title">Engine</div><div class="item-sub" id="engineLine"></div></div></div>
         </div>
-        <div class="section-head"><h2>Check files</h2><p>Compares every game file with the baseline taken before patching</p></div>
+        <div class="section-head"><h2>Check files</h2><p>Finds changes made since the restoration started</p></div>
         <div class="group"><div class="item"><div class="item-main">
           <div class="progress" aria-hidden="true"><span id="validateBar"></span></div>
           <div class="status-line" id="validateStatus" aria-live="polite" style="margin-top:var(--s2)">Not checked in this session</div></div>
@@ -787,7 +788,7 @@ document.addEventListener("click", async (e) => {
     case "launchOptsBtn": return show("tuning");
     case "apkBtn": return runJob(t, null, $("#apkStatus"), ["Reading the APK", "Not supported in the concept: the Android pipeline arrives with the APK"], 1200);
     case "changeFolderBtn": return toast("Folder picker (concept)");
-    case "validateBtn": return runJob(t, $("#validateBar"), $("#validateStatus"), ["Hashing game files", "Comparing with the baseline manifest", `All ${SNAPSHOT.baselineFiles} files checked. Only the 2 patched DLLs differ, as expected.`], 1800);
+    case "validateBtn": return runJob(t, $("#validateBar"), $("#validateStatus"), ["Hashing game files", "Comparing with the baseline manifest", `All ${SNAPSHOT.baselineFiles} files checked against the restoration baseline. Only files owned by the patch differ.`], 1800);
     case "verifyBtn": return runJob(t, null, $("#patchStatus"), ["Rebuilding the patch from the original DLL", "Comparing byte for byte", "Verified: identical to a fresh patch"], 1500);
     case "repairBtn": return runJob(t, null, $("#patchStatus"), ["Backing up current files", "Re-applying the patch from the original DLL", "Repaired and verified"], 1500);
     case "uninstallBtn": if (await confirmSheet("Remove the offline patch?", "The original game DLL is put back and the helper removed. Saves, mods and backups stay. Without the patch the game cannot reach its dead servers.", "Remove patch", true)) { $("#patchState").textContent = "Not applied"; $("#patchIco").className = "ico warn"; $("#factPatch").textContent = "Not applied"; toast("Patch removed"); } return;
