@@ -1,0 +1,25 @@
+<!--
+FILE: launcher/Cli/EEH.Cli.csproj
+WHAT: Builds the eeh-core console program, the thin command-line entrance over the core actions.
+ROLE: build
+TALKS TO: launcher/Core/EEH.Core.csproj
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>EEH.Cli</RootNamespace>
+    <AssemblyName>eeh-core</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: no custom targets) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <ItemGroup>
+    <ProjectReference Include="..\Core\EEH.Core.csproj" />
+  </ItemGroup>
+</Project>

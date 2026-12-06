@@ -1,0 +1,29 @@
+<!--
+FILE: launcher/Directory.Packages.props
+WHAT: Pins the version of every NuGet package the launcher solution uses; MSBuild reads it for every project under launcher/.
+ROLE: build
+TALKS TO: nothing
+EDIT HERE: bump a version here only; project files never carry a Version attribute.
+-->
+<Project>
+  <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: a version list has no reusable targets) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <ItemGroup Label="Avalonia user interface (current stable 12.x on 2026-12-05)">
+    <PackageVersion Include="Avalonia" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+  </ItemGroup>
+  <ItemGroup Label="Tests (xunit v3, the line Avalonia.Headless.XUnit 12.2.1 is built against)">
+    <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.1" />
+    <PackageVersion Include="xunit.v3" Version="3.2.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+  </ItemGroup>
+</Project>

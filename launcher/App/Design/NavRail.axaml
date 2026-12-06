@@ -1,0 +1,69 @@
+<!--
+FILE: launcher/App/Design/NavRail.axaml
+WHAT: Layout of the nav rail: the glass capsule of icon buttons in the fixed order of BUILD_PROMPT 5, the teal selected-indicator disc behind them and the name tag below.
+ROLE: Design
+TALKS TO: launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/NameTag.cs
+EDIT HERE: the item order, names (AutomationProperties.Name, which the name tag shows) and icons are the buttons below; Tag is the screen key.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Design.NavRail"
+             HorizontalAlignment="Left"
+             VerticalAlignment="Top"
+             ClipToBounds="False">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <Panel ClipToBounds="False">
+    <design:GlassSurface x:Name="Capsule" HorizontalAlignment="Left" VerticalAlignment="Top">
+      <Panel Margin="4">
+        <Border x:Name="Indicator" Classes="rail-indicator" HorizontalAlignment="Left" IsHitTestVisible="False">
+          <Border.RenderTransform>
+            <TranslateTransform />
+          </Border.RenderTransform>
+        </Border>
+        <StackPanel x:Name="Items" Orientation="Horizontal" Spacing="2" AutomationProperties.Name="Launcher">
+          <Button Classes="rail" Tag="home" AutomationProperties.Name="Home">
+            <Panel Width="34" Height="30">
+              <design:IconGlyph x:Name="HomeGlyph" Data="{DynamicResource IconHome}" Width="19" Height="19" />
+              <Image x:Name="HomePortrait" Stretch="Uniform" IsVisible="False" />
+            </Panel>
+          </Button>
+          <Border Classes="rail-separator" />
+          <Button Classes="rail" Tag="files" AutomationProperties.Name="Game files">
+            <design:IconGlyph Data="{DynamicResource IconFolder}" />
+          </Button>
+          <Button Classes="rail" Tag="saves" AutomationProperties.Name="Saves">
+            <design:IconGlyph Data="{DynamicResource IconSave}" />
+          </Button>
+          <Button Classes="rail" Tag="mods" AutomationProperties.Name="Mods">
+            <design:IconGlyph Data="{DynamicResource IconPuzzle}" />
+          </Button>
+          <Button Classes="rail" Tag="tuning" AutomationProperties.Name="Gameplay and graphics">
+            <design:IconGlyph Data="{DynamicResource IconSliders}" />
+          </Button>
+          <Border Classes="rail-separator" />
+          <Button Classes="rail" Tag="tools" AutomationProperties.Name="Tools">
+            <design:IconGlyph Data="{DynamicResource IconBox}" />
+          </Button>
+          <Button Classes="rail" Tag="health" AutomationProperties.Name="Health">
+            <design:IconGlyph Data="{DynamicResource IconPulse}" />
+          </Button>
+          <Button Classes="rail" Tag="logs" AutomationProperties.Name="Logs">
+            <design:IconGlyph Data="{DynamicResource IconDocument}" />
+          </Button>
+          <Button Classes="rail" Tag="settings" AutomationProperties.Name="Settings">
+            <design:IconGlyph Data="{DynamicResource IconGear}" />
+          </Button>
+        </StackPanel>
+      </Panel>
+    </design:GlassSurface>
+    <!-- A canvas keeps the tag at its own size below the rail without making the rail (and the top bar) taller. -->
+    <Canvas ClipToBounds="False" IsHitTestVisible="False">
+      <design:NameTag x:Name="ItemName" Canvas.Top="58" />
+    </Canvas>
+  </Panel>
+</UserControl>

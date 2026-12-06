@@ -1,0 +1,211 @@
+<!--
+FILE: launcher/App/App.axaml
+WHAT: The application's resources and styles: merges the tokens and icons, the bare button theme with its focus-visible ring (Fluent's focus adorner cleared), the styles of the rail, glass controls, segmented controls, panel and Home buttons, and the reduced-motion style that drops the pressed scale.
+ROLE: Screens
+TALKS TO: launcher/App/App.axaml.cs, launcher/App/Design/Tokens.axaml, launcher/App/Design/Icons.axaml, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/FocusRingRadius.cs
+EDIT HERE: every colour comes from launcher/App/Design/Tokens.axaml through DynamicResource (a StaticResource would not follow the Dark and Light switch).
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://EEH.Launcher/Design/Tokens.axaml" />
+        <ResourceInclude Source="avares://EEH.Launcher/Design/Icons.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <!-- One template for every launcher button: no Fluent hover plates; the 2 px ring 2 px outside shows on keyboard focus only (:focus-visible).
+           The ring's outer edge is 4 px outside the button, so its radius is the button's plus 4 (CSS outline-offset rounding). -->
+      <ControlTheme x:Key="BareButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <!-- Avalonia 12 buttons clip to their bounds by default, which cut the ring (drawn outside the button) down to its corners. -->
+        <Setter Property="ClipToBounds" Value="False" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Panel>
+              <Border Name="FocusRing" Margin="-4" BorderThickness="2" BorderBrush="Transparent" IsHitTestVisible="False"
+                      CornerRadius="{TemplateBinding CornerRadius, Converter={x:Static design:FocusRingRadius.Instance}}" />
+              <ContentPresenter Name="PART_ContentPresenter"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                Padding="{TemplateBinding Padding}"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            </Panel>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:focus-visible /template/ Border#FocusRing">
+          <Setter Property="BorderBrush" Value="{DynamicResource LinkBrush}" />
+        </Style>
+      </ControlTheme>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <Application.Styles>
+    <FluentTheme />
+
+    <Style Selector="Window">
+      <Setter Property="FontFamily" Value="{DynamicResource Font}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <!-- FocusAdorner is cleared here too: Fluent sets its rectangular adorner in a style, which outranks the theme's setter. -->
+    <Style Selector="Button.rail, Button.window-control, Button.segment, Button.panel-close, Button.play, Button.round">
+      <Setter Property="Theme" Value="{StaticResource BareButton}" />
+      <Setter Property="FocusAdorner" Value="{x:Null}" />
+    </Style>
+
+    <!-- nav rail -->
+    <Style Selector="Button.rail">
+      <Setter Property="Width" Value="{DynamicResource RailButton}" />
+      <Setter Property="Height" Value="{DynamicResource RailButton}" />
+      <Setter Property="CornerRadius" Value="21" />
+      <Setter Property="Foreground" Value="{DynamicResource GlassText2Brush}" />
+    </Style>
+    <Style Selector="Button.rail design|IconGlyph">
+      <Setter Property="Width" Value="19" />
+      <Setter Property="Height" Value="19" />
+    </Style>
+    <Style Selector="Button.rail:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource GlassTextBrush}" />
+    </Style>
+    <Style Selector="Button.rail.selected">
+      <Setter Property="Foreground" Value="{DynamicResource OnTealBrush}" />
+    </Style>
+    <Style Selector="Button.rail:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.92)" />
+    </Style>
+    <Style Selector="Border.rail-indicator">
+      <Setter Property="Width" Value="{DynamicResource RailButton}" />
+      <Setter Property="Height" Value="{DynamicResource RailButton}" />
+      <Setter Property="CornerRadius" Value="21" />
+      <Setter Property="Background" Value="{DynamicResource TealStoneBrush}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource IndicatorShadows}" />
+    </Style>
+    <Style Selector="Border.rail-separator">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Margin" Value="4,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Background" Value="{DynamicResource GlassEdgeBrush}" />
+    </Style>
+
+    <!-- window controls -->
+    <Style Selector="Button.window-control">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="CornerRadius" Value="15" />
+      <Setter Property="Foreground" Value="{DynamicResource GlassText2Brush}" />
+    </Style>
+    <Style Selector="Button.window-control:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource GlassTextBrush}" />
+      <Setter Property="Background" Value="{DynamicResource GlassWellBrush}" />
+    </Style>
+
+    <!-- segmented controls: equal segments, one sliding thumb -->
+    <Style Selector="design|SegmentedControl">
+      <Setter Property="Padding" Value="2" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Background" Value="{DynamicResource FillStrongBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.segment">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="16,0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+    </Style>
+    <Style Selector="Button.segment.selected">
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Border.segment-thumb">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource SegmentThumbShadows}" />
+    </Style>
+    <Style Selector="design|SegmentedControl.on-glass">
+      <Setter Property="Padding" Value="3" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="design|SegmentedControl.on-glass Button.segment">
+      <Setter Property="Height" Value="30" />
+      <Setter Property="CornerRadius" Value="15" />
+      <Setter Property="Foreground" Value="{DynamicResource GlassText2Brush}" />
+    </Style>
+    <Style Selector="design|SegmentedControl.on-glass Button.segment.selected">
+      <Setter Property="Foreground" Value="{DynamicResource OnTealBrush}" />
+    </Style>
+    <Style Selector="design|SegmentedControl.on-glass Border.segment-thumb">
+      <Setter Property="CornerRadius" Value="15" />
+      <Setter Property="Background" Value="{DynamicResource TealStoneBrush}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource SegmentGlassThumbShadows}" />
+    </Style>
+
+    <!-- panel: opaque content under the rail -->
+    <Style Selector="Border.panel">
+      <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+      <Setter Property="CornerRadius" Value="24" />
+      <Setter Property="BoxShadow" Value="{DynamicResource ShadowLg}" />
+    </Style>
+    <Style Selector="Button.panel-close">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="Foreground" Value="{DynamicResource OnTealBrush}" />
+    </Style>
+    <Style Selector="Button.panel-close:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.93)" />
+    </Style>
+
+    <!-- Home: Play and the round launch-options button -->
+    <Style Selector="Button.play">
+      <Setter Property="Width" Value="264" />
+      <Setter Property="Height" Value="79" />
+      <Setter Property="CornerRadius" Value="22" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="Foreground" Value="{DynamicResource OnTealBrush}" />
+    </Style>
+    <Style Selector="Button.play Border.play-hover">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Button.play:pointerover Border.play-hover">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.play:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+    <Style Selector="Button.round">
+      <Setter Property="Width" Value="58" />
+      <Setter Property="Height" Value="58" />
+      <Setter Property="CornerRadius" Value="29" />
+      <Setter Property="Foreground" Value="{DynamicResource GlassTextBrush}" />
+    </Style>
+    <Style Selector="Button.round:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.94)" />
+    </Style>
+
+    <!-- reduced motion (the concept's @media prefers-reduced-motion): no pressed scale. After the pressed styles, so it wins; the stage sets the class. -->
+    <Style Selector=":is(Window).reduced-motion Button:pressed">
+      <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+  </Application.Styles>
+</Application>

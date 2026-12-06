@@ -1,0 +1,34 @@
+<!--
+FILE: launcher/App/EEH.Launcher.csproj
+WHAT: Builds the Avalonia desktop launcher window (the stage, the Screens and the Design roles).
+ROLE: build
+TALKS TO: launcher/Core/EEH.Core.csproj
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>EEH.Launcher</RootNamespace>
+    <AssemblyName>EEH.Launcher</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: no custom targets) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <ItemGroup Label="Screens never touch files or the network; an explicit using makes any exception visible (sibling: launcher/Core/EEH.Core.csproj)">
+    <Using Remove="System.IO" />
+    <Using Remove="System.Net.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\EEH.Core.csproj" />
+  </ItemGroup>
+</Project>

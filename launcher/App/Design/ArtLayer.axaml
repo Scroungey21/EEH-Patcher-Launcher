@@ -1,0 +1,30 @@
+<!--
+FILE: launcher/App/Design/ArtLayer.axaml
+WHAT: Layout of the full-bleed art layer: gradient fallback, sharp key art, its pre-blurred copy (crossfaded when a panel opens) and the vignette shades.
+ROLE: Design
+TALKS TO: launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/CoverImage.cs
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Design.ArtLayer"
+             IsHitTestVisible="False">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <Panel>
+    <Panel x:Name="Fallback">
+      <Border Background="{DynamicResource ArtFallbackBase}" />
+      <Border Background="{DynamicResource ArtFallbackMoss}" />
+      <Border Background="{DynamicResource ArtFallbackGlow}" />
+    </Panel>
+    <design:CoverImage x:Name="Sharp" />
+    <!-- The concept's .art-blur: scale(1.04) about the centre; the glass samples it with the same transform (ArtLayer.PaintBackdrop). -->
+    <design:CoverImage x:Name="Blurred" Opacity="0" RenderTransform="scale(1.04)" RenderTransformOrigin="50%,50%" />
+    <Border x:Name="ShadeTop" Background="{DynamicResource ArtShadeTopBrush}" />
+    <Border x:Name="ShadeBottom" Background="{DynamicResource ArtShadeBottomBrush}" VerticalAlignment="Bottom" Height="460" />
+    <Border x:Name="ShadeCorner" Background="{DynamicResource ArtShadeCornerBrush}" />
+  </Panel>
+</UserControl>

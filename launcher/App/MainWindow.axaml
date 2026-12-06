@@ -1,0 +1,148 @@
+<!--
+FILE: launcher/App/MainWindow.axaml
+WHAT: Layout of the stage: the frameless window with the full-bleed art layer, the top bar (nav rail, platform switch, window controls), the Home placeholder (title, line, Play) and the one panel host.
+ROLE: Screens
+TALKS TO: launcher/App/MainWindow.axaml.cs, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs
+EDIT HERE: geometry follows the concept: edge 28, top bar padding 16, rail 50 high, panel top 112, panel bottom 28; the panel width is set in code (min(1080, window - 56)).
+Child order is the concept's DOM order (top bar first, so the first Tab lands on the rail); ZIndex keeps the concept's stacking (art 0, Home 2, panel 5, top bar 10).
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:design="using:EEH.Launcher.Design"
+        x:Class="EEH.Launcher.MainWindow"
+        Title="EEH Restoration"
+        Width="1280" Height="800" MinWidth="960" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        WindowDecorations="BorderOnly"
+        Background="{DynamicResource StageBackgroundBrush}">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <Panel x:Name="Stage">
+    <design:ArtLayer x:Name="Art" ZIndex="0" />
+
+    <!-- Top bar: press on empty space drags the window, double-click maximizes -->
+    <Grid x:Name="TopBar" ZIndex="10" VerticalAlignment="Top" Height="66" Background="Transparent" ColumnDefinitions="Auto,*,Auto">
+      <design:NavRail x:Name="Rail" Margin="28,16,0,0" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Height="50" Margin="0,16,28,0" VerticalAlignment="Top">
+        <design:GlassSurface VerticalAlignment="Center">
+          <design:SegmentedControl x:Name="PlatformSwitch" OnGlass="True" AutomationProperties.Name="Platform" />
+        </design:GlassSurface>
+        <design:GlassSurface VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2" Margin="3" AutomationProperties.Name="Window">
+            <Button x:Name="MinimizeButton" Classes="window-control" AutomationProperties.Name="Minimize">
+              <design:IconGlyph Data="{DynamicResource IconMinus}" StrokeThickness="2" Width="14" Height="14" />
+            </Button>
+            <Button x:Name="QuitButton" Classes="window-control" AutomationProperties.Name="Close the launcher">
+              <design:IconGlyph Data="{DynamicResource IconClose}" StrokeThickness="2.6" Width="14" Height="14" />
+            </Button>
+          </StackPanel>
+        </design:GlassSurface>
+      </StackPanel>
+    </Grid>
+
+    <!-- Home: title lockup, one line and Play, bottom left. The title has the concept's two text shadows: the far, soft one on the lockup, the near, crisp one on each line. -->
+    <StackPanel x:Name="Home" ZIndex="2" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="28" Spacing="16" MaxWidth="640">
+      <StackPanel>
+        <StackPanel.Effect>
+          <DropShadowEffect OffsetX="0" OffsetY="10" BlurRadius="32" Color="{DynamicResource TitleShadowFar}" />
+        </StackPanel.Effect>
+        <TextBlock x:Name="TitleTop" Text="Elements" FontFamily="{DynamicResource FontDisplay}" FontWeight="Bold"
+                   Foreground="{DynamicResource GoldBrush}">
+          <TextBlock.Effect>
+            <DropShadowEffect OffsetX="0" OffsetY="2" BlurRadius="0" Color="{DynamicResource TitleShadowNear}" />
+          </TextBlock.Effect>
+        </TextBlock>
+        <TextBlock x:Name="TitleMain" Text="Epic Heroes" FontFamily="{DynamicResource FontDisplay}" FontWeight="Bold"
+                   Foreground="{DynamicResource OnArtBrush}" TextWrapping="Wrap">
+          <TextBlock.Effect>
+            <DropShadowEffect OffsetX="0" OffsetY="2" BlurRadius="0" Color="{DynamicResource TitleShadowNear}" />
+          </TextBlock.Effect>
+        </TextBlock>
+      </StackPanel>
+      <TextBlock x:Name="HomeLine" FontSize="16" MaxWidth="430" TextWrapping="Wrap" HorizontalAlignment="Left"
+                 Foreground="{DynamicResource OnArt2Brush}">
+        <TextBlock.Effect>
+          <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="10" Color="{DynamicResource HomeLineShadow}" />
+        </TextBlock.Effect>
+      </TextBlock>
+      <StackPanel x:Name="PlayRow" Orientation="Horizontal" Spacing="12">
+        <Button x:Name="PlayButton" Classes="play" AutomationProperties.Name="Play">
+          <Panel>
+            <Border x:Name="PlayFallback" CornerRadius="22" Background="{DynamicResource PlayFallbackBrush}"
+                    BoxShadow="{DynamicResource PlayFallbackShadows}" />
+            <Image x:Name="PlaySprite" Stretch="Fill" IsVisible="False">
+              <Image.Effect>
+                <DropShadowEffect OffsetX="0" OffsetY="12" BlurRadius="22" Color="{DynamicResource PlaySpriteShadow}" />
+              </Image.Effect>
+            </Image>
+            <Border Classes="play-hover" Margin="10,8" CornerRadius="16" Background="{DynamicResource PlayHoverBrush}" />
+            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <StackPanel.Effect>
+                <DropShadowEffect OffsetX="0" OffsetY="2" BlurRadius="0" Color="{DynamicResource PlayLabelShadow}" />
+              </StackPanel.Effect>
+              <design:IconGlyph Data="{DynamicResource IconPlay}" IsFilled="True" Width="24" Height="24" VerticalAlignment="Center" />
+              <TextBlock Text="Play" FontFamily="{DynamicResource FontDisplay}" FontWeight="Bold" FontSize="30" VerticalAlignment="Center" />
+            </StackPanel>
+          </Panel>
+        </Button>
+        <Button x:Name="LaunchOptionsButton" Classes="round" AutomationProperties.Name="Launch options">
+          <design:GlassSurface IsStrong="True" Width="58" Height="58">
+            <design:IconGlyph Data="{DynamicResource IconSliders}" Width="20" Height="20"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </design:GlassSurface>
+        </Button>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- The one panel host: opaque, anchored under the rail, opening downward from it. The outer border carries the shadow and the motion
+         (it must not clip, or its own shadow is clipped away); the inner border clips the content to the rounded corners. -->
+    <Border x:Name="ScreenPanel" Classes="panel" ZIndex="5" HorizontalAlignment="Left" Margin="28,112,0,28"
+            IsVisible="False" IsEnabled="False" Opacity="0" RenderTransformOrigin="20,-40">
+      <Border.RenderTransform>
+        <TransformGroup>
+          <ScaleTransform />
+          <TranslateTransform />
+        </TransformGroup>
+      </Border.RenderTransform>
+      <Border CornerRadius="24" ClipToBounds="True">
+        <Panel>
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="24,16,24,12">
+              <TextBlock x:Name="PanelTitle" FontFamily="{DynamicResource FontDisplay}" FontWeight="Bold" FontSize="26"
+                         VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" />
+              <Button x:Name="PanelClose" Grid.Column="1" Classes="panel-close" AutomationProperties.Name="Back to Home">
+                <Panel>
+                  <Border x:Name="CloseFallback" CornerRadius="12" Background="{DynamicResource TealStoneBrush}"
+                          BoxShadow="{DynamicResource CloseFallbackShadows}" />
+                  <design:IconGlyph x:Name="CloseGlyph" Data="{DynamicResource IconClose}" StrokeThickness="2.6" Width="18" Height="18"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <Image x:Name="CloseSprite" Stretch="Uniform" IsVisible="False" />
+                </Panel>
+              </Button>
+            </Grid>
+            <Panel>
+              <ScrollViewer x:Name="PanelScroll" Padding="24,4,24,32">
+                <StackPanel x:Name="PanelBody" Spacing="24">
+                  <TextBlock x:Name="PanelLine" TextWrapping="Wrap" Foreground="{DynamicResource Text2Brush}" />
+                  <StackPanel x:Name="AppearanceRow" Spacing="8" IsVisible="False">
+                    <TextBlock Text="Appearance" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+                    <design:SegmentedControl x:Name="ThemeSwitch" AutomationProperties.Name="Appearance" />
+                  </StackPanel>
+                </StackPanel>
+              </ScrollViewer>
+              <!-- Scroll-edge fade instead of a divider (the concept's .panel-head::after): shows while the body is scrolled -->
+              <Border x:Name="HeadFade" Height="14" VerticalAlignment="Top" Opacity="0" IsHitTestVisible="False"
+                      Background="{DynamicResource PanelHeadFadeBrush}" />
+            </Panel>
+          </DockPanel>
+          <Border Height="1" VerticalAlignment="Top" Margin="24,0" Opacity="0.7" IsHitTestVisible="False"
+                  Background="{DynamicResource GoldHairlineBrush}" />
+        </Panel>
+      </Border>
+    </Border>
+  </Panel>
+</Window>

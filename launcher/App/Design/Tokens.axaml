@@ -1,0 +1,283 @@
+<!--
+FILE: launcher/App/Design/Tokens.axaml
+WHAT: Every design token of the concept's :root and :root[data-theme="light"] blocks, value for value, as Avalonia colours, brushes, sizes, times and fonts (BUILD_PROMPT 4.1, 4.3).
+ROLE: Design
+TALKS TO: nothing
+EDIT HERE: a colour changes in the concept first (launcher/concept/launcher-concept.html), then here; launcher/Tests/Design/TokenParityTests.cs fails until both agree.
+WHY LONG: one token set; it is a value table, not logic.
+Naming: the CSS custom property is PascalCased per hyphen part (two-letter parts such as "r-sm" stay as written: RSm). A colour token X is the Color X plus the SolidColorBrush XBrush.
+Theme-dependent tokens (redefined in the light block) live in ThemeDictionaries Dark and Light; the rest are shared. Dark is the default theme.
+The @media overrides keep the same names with the suffix ReducedTransparency or HighContrast; launcher/App/App.axaml.cs swaps them in.
+Mapped by hand, documented in the parity test: font lists keep only their Windows names; art-fallback is three brushes (ArtFallbackGlow, ArtFallbackMoss, ArtFallbackBase);
+panel-width is its 1080 cap (the min() with the window is computed in code); shadows are BoxShadows; times are TimeSpans; ease-out is a SplineEasing.
+Alpha rule for rgba(): byte = floor(alpha * 255 + 0.5).
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: a value table) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <!-- Fonts: interface text stays on the system font; FontDisplay gains Lithos at start when the data folder has it. -->
+  <FontFamily x:Key="Font">Segoe UI Variable Text, Segoe UI</FontFamily>
+  <FontFamily x:Key="FontDisplay">Segoe UI Variable Display, Segoe UI</FontFamily>
+  <FontFamily x:Key="FontMono">Cascadia Mono, Consolas</FontFamily>
+
+  <!-- Game palette, sampled from the game's UI atlases -->
+  <Color x:Key="TealTop">#FF1FA9BA</Color>
+  <Color x:Key="TealBottom">#FF0A6575</Color>
+  <Color x:Key="RustTop">#FFC4561F</Color>
+  <Color x:Key="RustBottom">#FF8E340F</Color>
+  <Color x:Key="Gold">#FFE0B25C</Color>
+  <Color x:Key="Stone">#FFA19C93</Color>
+  <Color x:Key="OnArt">#FFFBF6EC</Color>
+  <Color x:Key="OnArt2">#D6FBF6EC</Color>
+  <Color x:Key="Knob">#FFFFFFFF</Color>
+  <SolidColorBrush x:Key="TealTopBrush" Color="#FF1FA9BA" />
+  <SolidColorBrush x:Key="TealBottomBrush" Color="#FF0A6575" />
+  <SolidColorBrush x:Key="RustTopBrush" Color="#FFC4561F" />
+  <SolidColorBrush x:Key="RustBottomBrush" Color="#FF8E340F" />
+  <SolidColorBrush x:Key="GoldBrush" Color="#FFE0B25C" />
+  <SolidColorBrush x:Key="StoneBrush" Color="#FFA19C93" />
+  <SolidColorBrush x:Key="OnArtBrush" Color="#FFFBF6EC" />
+  <SolidColorBrush x:Key="OnArt2Brush" Color="#D6FBF6EC" />
+  <SolidColorBrush x:Key="KnobBrush" Color="#FFFFFFFF" />
+
+  <!-- art-fallback: radial(90% 70% at 70% 20%, #c98a2c, transparent 60%), radial(70% 60% at 15% 85%, #3d5a1c, transparent 70%), linear(#5a3a16, #15110c) -->
+  <RadialGradientBrush x:Key="ArtFallbackGlow" Center="70%,20%" GradientOrigin="70%,20%" RadiusX="90%" RadiusY="70%">
+    <GradientStop Offset="0" Color="#FFC98A2C" />
+    <GradientStop Offset="0.6" Color="#00C98A2C" />
+  </RadialGradientBrush>
+  <RadialGradientBrush x:Key="ArtFallbackMoss" Center="15%,85%" GradientOrigin="15%,85%" RadiusX="70%" RadiusY="60%">
+    <GradientStop Offset="0" Color="#FF3D5A1C" />
+    <GradientStop Offset="0.7" Color="#003D5A1C" />
+  </RadialGradientBrush>
+  <LinearGradientBrush x:Key="ArtFallbackBase" StartPoint="50%,0%" EndPoint="50%,100%">
+    <GradientStop Offset="0" Color="#FF5A3A16" />
+    <GradientStop Offset="1" Color="#FF15110C" />
+  </LinearGradientBrush>
+
+  <!-- Shadows that do not change with the theme -->
+  <BoxShadows x:Key="ShadowFloat">0 10 30 0 #59000000</BoxShadows>
+  <BoxShadows x:Key="KnobShadow">0 1 3 0 #59000000</BoxShadows>
+
+  <!-- Radii, spacing, motion, layout -->
+  <x:Double x:Key="RSm">8</x:Double>
+  <x:Double x:Key="RMd">12</x:Double>
+  <x:Double x:Key="RLg">16</x:Double>
+  <x:Double x:Key="RXl">24</x:Double>
+  <x:Double x:Key="S1">4</x:Double>
+  <x:Double x:Key="S2">8</x:Double>
+  <x:Double x:Key="S3">12</x:Double>
+  <x:Double x:Key="S4">16</x:Double>
+  <x:Double x:Key="S5">24</x:Double>
+  <x:Double x:Key="S6">32</x:Double>
+  <x:Double x:Key="S7">48</x:Double>
+  <x:TimeSpan x:Key="TFast">0:0:0.12</x:TimeSpan>
+  <x:TimeSpan x:Key="TMid">0:0:0.24</x:TimeSpan>
+  <SplineEasing x:Key="EaseOut" X1="0.2" Y1="0.8" X2="0.2" Y2="1" />
+  <x:Double x:Key="Edge">28</x:Double>
+  <x:Double x:Key="RailButton">42</x:Double>
+  <x:Double x:Key="PanelTop">112</x:Double>
+  <x:Double x:Key="PanelWidth">1080</x:Double>
+
+  <!-- Component values written inline in the concept's rules (not :root tokens), kept here so screens hold no literal colour -->
+  <SolidColorBrush x:Key="StageBackgroundBrush" Color="#FF15110C" />
+  <SolidColorBrush x:Key="OnTealBrush" Color="#FFFFFFFF" />
+  <Color x:Key="PlayLabelShadow">#A6002D37</Color>
+  <SolidColorBrush x:Key="PlayHoverBrush" Color="#29FFFFFF" />
+  <!-- .game-title text-shadow "0 2px 0 rgba(0,0,0,.4), 0 10px 32px rgba(0,0,0,.6)"; .has-art .play filter "drop-shadow(0 12px 22px rgba(0,0,0,.5))" -->
+  <Color x:Key="TitleShadowNear">#66000000</Color>
+  <Color x:Key="TitleShadowFar">#99000000</Color>
+  <Color x:Key="PlaySpriteShadow">#80000000</Color>
+  <Color x:Key="HomeLineShadow">#B3000000</Color>
+  <LinearGradientBrush x:Key="TealStoneBrush" StartPoint="50%,0%" EndPoint="50%,100%">
+    <GradientStop Offset="0" Color="#FF1FA9BA" />
+    <GradientStop Offset="1" Color="#FF0A6575" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="PlayFallbackBrush" StartPoint="50%,0%" EndPoint="50%,100%">
+    <GradientStop Offset="0" Color="#FF36CDDC" />
+    <GradientStop Offset="0.4" Color="#FF1FA9BA" />
+    <GradientStop Offset="1" Color="#FF0A6575" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="GoldHairlineBrush" StartPoint="0%,50%" EndPoint="100%,50%">
+    <GradientStop Offset="0" Color="#00E0B25C" />
+    <GradientStop Offset="0.5" Color="#FFE0B25C" />
+    <GradientStop Offset="1" Color="#00E0B25C" />
+  </LinearGradientBrush>
+  <BoxShadows x:Key="IndicatorShadows">inset 0 0 0 2 #FFA19C93, inset 0 2 0 3 #2EFFFFFF, 0 2 8 0 #59000000</BoxShadows>
+  <BoxShadows x:Key="GlassShadows">0 0 0 0.5 #47000000, 0 10 30 0 #59000000</BoxShadows>
+  <BoxShadows x:Key="PlayFallbackShadows">inset 0 0 0 4 #FFA19C93, inset 0 0 0 6 #40000000, 0 14 34 0 #80000000</BoxShadows>
+  <BoxShadows x:Key="CloseFallbackShadows">inset 0 0 0 2 #FFA19C93</BoxShadows>
+  <BoxShadows x:Key="SegmentGlassThumbShadows">inset 0 0 0 1.5 #FFA19C93</BoxShadows>
+  <!-- art-shade: top fade, bottom fade (0, 300px, 460px over a 460px band), bottom-left corner -->
+  <LinearGradientBrush x:Key="ArtShadeTopBrush" StartPoint="50%,0%" EndPoint="50%,100%">
+    <GradientStop Offset="0" Color="#80080604" />
+    <GradientStop Offset="0.2" Color="#00080604" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="ArtShadeBottomBrush" StartPoint="50%,100%" EndPoint="50%,0%">
+    <GradientStop Offset="0" Color="#B80A0806" />
+    <GradientStop Offset="0.652" Color="#660A0806" />
+    <GradientStop Offset="1" Color="#000A0806" />
+  </LinearGradientBrush>
+  <RadialGradientBrush x:Key="ArtShadeCornerBrush" Center="0%,100%" GradientOrigin="0%,100%" RadiusX="120%" RadiusY="95%">
+    <GradientStop Offset="0" Color="#E00A0806" />
+    <GradientStop Offset="0.34" Color="#8C0A0806" />
+    <GradientStop Offset="0.64" Color="#000A0806" />
+  </RadialGradientBrush>
+
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Dark">
+      <Color x:Key="Panel">#FF1B1815</Color>
+      <Color x:Key="Surface">#FF25211D</Color>
+      <Color x:Key="SurfaceRaised">#FF2F2A25</Color>
+      <Color x:Key="Text">#FFF5EFE4</Color>
+      <Color x:Key="Text2">#FFD4CABB</Color>
+      <Color x:Key="Text3">#FFA99E8E</Color>
+      <Color x:Key="Line">#1AFFF0DC</Color>
+      <Color x:Key="LineStrong">#33FFF0DC</Color>
+      <Color x:Key="Fill">#0FFFF0DC</Color>
+      <Color x:Key="FillStrong">#1FFFF0DC</Color>
+      <Color x:Key="Link">#FF5FD3E1</Color>
+      <Color x:Key="AccentSoft">#2E1FA9BA</Color>
+      <Color x:Key="Ok">#FF6FD69A</Color>
+      <Color x:Key="OkSoft">#266FD69A</Color>
+      <Color x:Key="Warn">#FFF2BD5C</Color>
+      <Color x:Key="WarnSoft">#26F2BD5C</Color>
+      <Color x:Key="Bad">#FFFF8A78</Color>
+      <Color x:Key="BadSoft">#26FF8A78</Color>
+      <Color x:Key="Scrim">#80000000</Color>
+      <Color x:Key="Glass">#8016120E</Color>
+      <Color x:Key="GlassStrong">#B316120E</Color>
+      <Color x:Key="GlassEdge">#2EFFF4E1</Color>
+      <Color x:Key="GlassText">#FFF8F2E8</Color>
+      <Color x:Key="GlassText2">#C2F8F2E8</Color>
+      <Color x:Key="GlassWell">#47000000</Color>
+      <Color x:Key="GlassRim">#1AFFF4E1</Color>
+      <BoxShadows x:Key="ShadowSm">0 0 0 0.5 #33FFF0DC</BoxShadows>
+      <BoxShadows x:Key="ShadowLg">0 30 80 0 #8C000000, 0 0 0 0.5 #29FFF0DC</BoxShadows>
+      <BoxShadows x:Key="SegmentThumbShadows">0 1 3 0 #38000000, 0 0 0 0.5 #33FFF0DC</BoxShadows>
+      <Color x:Key="GlassReducedTransparency">#FF221D18</Color>
+      <Color x:Key="GlassStrongReducedTransparency">#FF221D18</Color>
+      <Color x:Key="LineHighContrast">#66FFF0DC</Color>
+      <Color x:Key="Text3HighContrast">#FFE2D8C8</Color>
+      <Color x:Key="GlassHighContrast">#E60A0806</Color>
+      <Color x:Key="GlassStrongHighContrast">#F00A0806</Color>
+      <Color x:Key="GlassEdgeHighContrast">#99FFFFFF</Color>
+      <SolidColorBrush x:Key="PanelBrush" Color="#FF1B1815" />
+      <!-- .panel-head::after: a linear gradient from the panel colour to transparent, 14 px under the head while the body is scrolled -->
+      <LinearGradientBrush x:Key="PanelHeadFadeBrush" StartPoint="50%,0%" EndPoint="50%,100%">
+        <GradientStop Offset="0" Color="#FF1B1815" />
+        <GradientStop Offset="1" Color="#001B1815" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="SurfaceBrush" Color="#FF25211D" />
+      <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#FF2F2A25" />
+      <SolidColorBrush x:Key="TextBrush" Color="#FFF5EFE4" />
+      <SolidColorBrush x:Key="Text2Brush" Color="#FFD4CABB" />
+      <SolidColorBrush x:Key="Text3Brush" Color="#FFA99E8E" />
+      <SolidColorBrush x:Key="LineBrush" Color="#1AFFF0DC" />
+      <SolidColorBrush x:Key="LineStrongBrush" Color="#33FFF0DC" />
+      <SolidColorBrush x:Key="FillBrush" Color="#0FFFF0DC" />
+      <SolidColorBrush x:Key="FillStrongBrush" Color="#1FFFF0DC" />
+      <SolidColorBrush x:Key="LinkBrush" Color="#FF5FD3E1" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#2E1FA9BA" />
+      <SolidColorBrush x:Key="OkBrush" Color="#FF6FD69A" />
+      <SolidColorBrush x:Key="OkSoftBrush" Color="#266FD69A" />
+      <SolidColorBrush x:Key="WarnBrush" Color="#FFF2BD5C" />
+      <SolidColorBrush x:Key="WarnSoftBrush" Color="#26F2BD5C" />
+      <SolidColorBrush x:Key="BadBrush" Color="#FFFF8A78" />
+      <SolidColorBrush x:Key="BadSoftBrush" Color="#26FF8A78" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="#80000000" />
+      <SolidColorBrush x:Key="GlassBrush" Color="#8016120E" />
+      <SolidColorBrush x:Key="GlassStrongBrush" Color="#B316120E" />
+      <SolidColorBrush x:Key="GlassEdgeBrush" Color="#2EFFF4E1" />
+      <SolidColorBrush x:Key="GlassTextBrush" Color="#FFF8F2E8" />
+      <SolidColorBrush x:Key="GlassText2Brush" Color="#C2F8F2E8" />
+      <SolidColorBrush x:Key="GlassWellBrush" Color="#47000000" />
+      <SolidColorBrush x:Key="GlassRimBrush" Color="#1AFFF4E1" />
+      <SolidColorBrush x:Key="GlassReducedTransparencyBrush" Color="#FF221D18" />
+      <SolidColorBrush x:Key="GlassStrongReducedTransparencyBrush" Color="#FF221D18" />
+      <SolidColorBrush x:Key="LineHighContrastBrush" Color="#66FFF0DC" />
+      <SolidColorBrush x:Key="Text3HighContrastBrush" Color="#FFE2D8C8" />
+      <SolidColorBrush x:Key="GlassHighContrastBrush" Color="#E60A0806" />
+      <SolidColorBrush x:Key="GlassStrongHighContrastBrush" Color="#F00A0806" />
+      <SolidColorBrush x:Key="GlassEdgeHighContrastBrush" Color="#99FFFFFF" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Light">
+      <Color x:Key="Panel">#FFF3EEE5</Color>
+      <Color x:Key="Surface">#FFFFFDF9</Color>
+      <Color x:Key="SurfaceRaised">#FFFFFFFF</Color>
+      <Color x:Key="Text">#FF1F1A15</Color>
+      <Color x:Key="Text2">#FF4A4239</Color>
+      <Color x:Key="Text3">#FF6B6154</Color>
+      <Color x:Key="Line">#1F3C2814</Color>
+      <Color x:Key="LineStrong">#383C2814</Color>
+      <Color x:Key="Fill">#0D3C2814</Color>
+      <Color x:Key="FillStrong">#1A3C2814</Color>
+      <Color x:Key="Link">#FF0A6A78</Color>
+      <Color x:Key="AccentSoft">#1F0A6A78</Color>
+      <Color x:Key="Ok">#FF1D7A3B</Color>
+      <Color x:Key="OkSoft">#1F1D7A3B</Color>
+      <Color x:Key="Warn">#FF8A5300</Color>
+      <Color x:Key="WarnSoft">#24B06C00</Color>
+      <Color x:Key="Bad">#FFB8261C</Color>
+      <Color x:Key="BadSoft">#1AB8261C</Color>
+      <Color x:Key="Scrim">#59140E08</Color>
+      <Color x:Key="Glass">#9EFAF6EE</Color>
+      <Color x:Key="GlassStrong">#D1FAF6EE</Color>
+      <Color x:Key="GlassEdge">#B3FFFFFF</Color>
+      <Color x:Key="GlassText">#FF1F1A15</Color>
+      <Color x:Key="GlassText2">#B81F1A15</Color>
+      <Color x:Key="GlassWell">#1F3C2814</Color>
+      <Color x:Key="GlassRim">#1A3C2814</Color>
+      <BoxShadows x:Key="ShadowSm">0 0 0 0.5 #383C2814</BoxShadows>
+      <BoxShadows x:Key="ShadowLg">0 30 80 0 #59281808, 0 0 0 0.5 #2E3C2814</BoxShadows>
+      <BoxShadows x:Key="SegmentThumbShadows">0 1 3 0 #38000000, 0 0 0 0.5 #383C2814</BoxShadows>
+      <Color x:Key="GlassReducedTransparency">#FFF6F1E8</Color>
+      <Color x:Key="GlassStrongReducedTransparency">#FFF6F1E8</Color>
+      <Color x:Key="LineHighContrast">#733C2814</Color>
+      <Color x:Key="Text3HighContrast">#FF3A3128</Color>
+      <Color x:Key="GlassHighContrast">#F2FFFFFF</Color>
+      <Color x:Key="GlassStrongHighContrast">#FFFFFFFF</Color>
+      <Color x:Key="GlassEdgeHighContrast">#80000000</Color>
+      <SolidColorBrush x:Key="PanelBrush" Color="#FFF3EEE5" />
+      <LinearGradientBrush x:Key="PanelHeadFadeBrush" StartPoint="50%,0%" EndPoint="50%,100%">
+        <GradientStop Offset="0" Color="#FFF3EEE5" />
+        <GradientStop Offset="1" Color="#00F3EEE5" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFDF9" />
+      <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="TextBrush" Color="#FF1F1A15" />
+      <SolidColorBrush x:Key="Text2Brush" Color="#FF4A4239" />
+      <SolidColorBrush x:Key="Text3Brush" Color="#FF6B6154" />
+      <SolidColorBrush x:Key="LineBrush" Color="#1F3C2814" />
+      <SolidColorBrush x:Key="LineStrongBrush" Color="#383C2814" />
+      <SolidColorBrush x:Key="FillBrush" Color="#0D3C2814" />
+      <SolidColorBrush x:Key="FillStrongBrush" Color="#1A3C2814" />
+      <SolidColorBrush x:Key="LinkBrush" Color="#FF0A6A78" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#1F0A6A78" />
+      <SolidColorBrush x:Key="OkBrush" Color="#FF1D7A3B" />
+      <SolidColorBrush x:Key="OkSoftBrush" Color="#1F1D7A3B" />
+      <SolidColorBrush x:Key="WarnBrush" Color="#FF8A5300" />
+      <SolidColorBrush x:Key="WarnSoftBrush" Color="#24B06C00" />
+      <SolidColorBrush x:Key="BadBrush" Color="#FFB8261C" />
+      <SolidColorBrush x:Key="BadSoftBrush" Color="#1AB8261C" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="#59140E08" />
+      <SolidColorBrush x:Key="GlassBrush" Color="#9EFAF6EE" />
+      <SolidColorBrush x:Key="GlassStrongBrush" Color="#D1FAF6EE" />
+      <SolidColorBrush x:Key="GlassEdgeBrush" Color="#B3FFFFFF" />
+      <SolidColorBrush x:Key="GlassTextBrush" Color="#FF1F1A15" />
+      <SolidColorBrush x:Key="GlassText2Brush" Color="#B81F1A15" />
+      <SolidColorBrush x:Key="GlassWellBrush" Color="#1F3C2814" />
+      <SolidColorBrush x:Key="GlassRimBrush" Color="#1A3C2814" />
+      <SolidColorBrush x:Key="GlassReducedTransparencyBrush" Color="#FFF6F1E8" />
+      <SolidColorBrush x:Key="GlassStrongReducedTransparencyBrush" Color="#FFF6F1E8" />
+      <SolidColorBrush x:Key="LineHighContrastBrush" Color="#733C2814" />
+      <SolidColorBrush x:Key="Text3HighContrastBrush" Color="#FF3A3128" />
+      <SolidColorBrush x:Key="GlassHighContrastBrush" Color="#F2FFFFFF" />
+      <SolidColorBrush x:Key="GlassStrongHighContrastBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="GlassEdgeHighContrastBrush" Color="#80000000" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

@@ -1,0 +1,33 @@
+# AGENTS.md: EEH Restoration launcher
+
+A .NET 10 + Avalonia 12 desktop launcher for the offline restoration of *Elements: Epic Heroes*, plus a console twin `eeh-core`.
+
+Start here: `launcher/BUILD_PROMPT.md` (the specification), `launcher/ARCHITECTURE.md` (the map), `launcher/DECISIONS.md` (the reasons), `launcher/architecture-rules.json` (the contract).
+
+## Commands (from the repository root)
+- Build: `dotnet build "launcher/Launcher.slnx"`. Always pass the full solution path, because the repository root holds other C# projects.
+- Test: `dotnet test "launcher/Launcher.slnx"`
+- Check: `python launcher/tools/check_discipline.py` (`--map` prints every file with its WHAT). It must report 0 errors.
+- Console: `launcher/Cli/bin/Debug/net10.0/eeh-core.exe <command> [--json-args <json>]`
+
+## Rules
+- Put every file in exactly one role folder and follow the import directions in `launcher/architecture-rules.json`.
+- Give every file the header (FILE, WHAT, ROLE, TALKS TO) and the three banners SETUP, FUNCTIONS, RUN, in that order.
+- Use one owned type per file and PascalCase full-word names. An `.axaml` + `.axaml.cs` pair is one owner.
+- Keep functions to about 30 lines and files to about 400.
+- Keep Rules pure: pass time and ids in, and never touch files, the registry, processes or the network.
+- Screens never touch files, the registry or processes. They call actions.
+- Every colour, brush and font comes from `Design/Tokens.axaml`. Animate only RenderTransform and Opacity.
+- Pin package versions only in `launcher/Directory.Packages.props`.
+- Update `launcher/ARCHITECTURE.md` and `launcher/DECISIONS.md` in the same change as the code.
+
+## Do not
+- Commit, push, or change git config unless the user asks.
+- Modify the game folder, `epic_Data`, `Assembly-CSharp*.dll`, the registry save, `restoration/tools/*` or `restoration/backups/*`.
+- Read, print or copy `re-agent.yaml`.
+- Bundle, commit or upload `launcher/concept/assets/` or any publisher art or Lithos. The app reads them from `%LOCALAPPDATA%\EEHRestoration\art\` at runtime.
+- Close Steam or any process the launcher did not start.
+- Build anything BUILD_PROMPT marks [ASK].
+
+## Before saying done
+Build with 0 errors, run the tests and the checker, start the app and see the feature working. Report plainly what was not run.

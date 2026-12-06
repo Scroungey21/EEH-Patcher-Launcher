@@ -1,0 +1,26 @@
+<!--
+FILE: launcher/Launcher.slnx
+WHAT: The launcher solution: lists the four projects that build together.
+ROLE: build
+TALKS TO: launcher/Core/EEH.Core.csproj, launcher/Cli/EEH.Cli.csproj, launcher/App/EEH.Launcher.csproj, launcher/Tests/EEH.Tests.csproj
+EDIT HERE: change it with "dotnet sln launcher/Launcher.slnx add|remove". The banners sit above <Solution> because dotnet sln keeps only comments outside it.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<!-- (none: a solution has no settings of its own) -->
+<!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+<!-- (none: a solution has no reusable targets) -->
+<!-- ===== 3. RUN: what executes when this file is used ===== -->
+<Solution>
+  <Folder Name="/App/">
+    <Project Path="App/EEH.Launcher.csproj" />
+  </Folder>
+  <Folder Name="/Cli/">
+    <Project Path="Cli/EEH.Cli.csproj" />
+  </Folder>
+  <Folder Name="/Core/">
+    <Project Path="Core/EEH.Core.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/EEH.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,184 @@
+{
+  "about": "Machine-readable architecture contract of the EEH Restoration launcher (BUILD_PROMPT.md section 8). Read by launcher/tools/check_discipline.py. All paths are relative to the launcher/ folder. Change it only together with a DECISIONS.md line.",
+  "style": "Functional core, imperative shell: one .NET solution, three projects (core library, Avalonia app, console CLI) plus tests",
+  "paths_relative_to": "launcher/",
+  "roles": {
+    "Shapes": {
+      "project": "Core",
+      "folders": [{ "path": "Core/Shapes", "recursive": true }],
+      "namespaces": ["EEH.Core.Shapes"],
+      "may_import": [],
+      "meaning": "Records only: Install, PatchState, Profile, ModManifest, Backup, ProgressLine, ActionResult, ErrorCode (one enum file)."
+    },
+    "Rules": {
+      "project": "Core",
+      "folders": [{ "path": "Core/Rules", "recursive": true }],
+      "namespaces": ["EEH.Core.Rules"],
+      "may_import": ["Shapes"],
+      "meaning": "Pure decisions: patch state from hashes, load order and conflicts, dependency check, profile to eeh_flags.json content, manifest validation. Time and ids are passed in."
+    },
+    "Connections": {
+      "project": "Core",
+      "folders": [{ "path": "Core/Connections", "recursive": true }],
+      "namespaces": ["EEH.Core.Connections"],
+      "may_import": ["Shapes"],
+      "meaning": "One file per outside thing: file system, registry, process, zip, IlPatcher, http (repository only), UnityPy bridge, Windows display settings; plus the data folder (art, launcher.log) and the Windows appearance settings (motion, transparency)."
+    },
+    "Actions": {
+      "project": "Core",
+      "folders": [{ "path": "Core/Actions", "recursive": true }],
+      "namespaces": ["EEH.Core.Actions"],
+      "may_import": ["Rules", "Connections", "Shapes"],
+      "meaning": "One file per action group (Install, Patch, Saves, Profiles, Mods, Play, Tools, Health, plus Appearance for the app only: art bytes, Windows appearance, log observations); the only place rules and connections meet."
+    },
+    "Cli": {
+      "project": "Cli",
+      "folders": [{ "path": "Cli", "recursive": false }],
+      "namespaces": ["EEH.Cli"],
+      "may_import": ["Actions", "Shapes"],
+      "meaning": "The eeh-core console entrance: argument parsing and JSON-line output for each action, no logic of its own."
+    },
+    "Screens": {
+      "project": "App",
+      "folders": [
+        { "path": "App/Screens", "recursive": false },
+        { "path": "App", "recursive": false, "note": "the stage: Program.cs, App.axaml(.cs), MainWindow.axaml(.cs) at the App project root" }
+      ],
+      "namespaces": ["EEH.Launcher.Screens", "EEH.Launcher"],
+      "may_import": ["Actions", "Design", "Shapes"],
+      "meaning": "One screen of section 5 per AXAML and code-behind pair: its layout, interaction and own state. The App root files are the stage that hosts them."
+    },
+    "Design": {
+      "project": "App",
+      "folders": [{ "path": "App/Design", "recursive": false }],
+      "namespaces": ["EEH.Launcher.Design"],
+      "may_import": ["Shapes"],
+      "meaning": "Tokens.axaml, Icons.axaml, Spring.cs, GlassSurface.cs, DataFolderFonts.cs, the art layer (ArtLayer, CoverImage), IconGlyph, FocusRingRadius and the shared controls NavRail, NameTag, Sheet, Toast, SegmentedControl, Switch."
+    },
+    "Tests": {
+      "project": "Tests",
+      "folders": [{ "path": "Tests", "recursive": true }],
+      "namespaces": ["EEH.Tests"],
+      "may_import": ["Shapes", "Rules", "Connections", "Actions", "Cli", "Screens", "Design"],
+      "relaxed": true,
+      "meaning": "Rule tests with fixtures, Avalonia headless screen tests, per-phase smoke scripts. Relaxed: header and names checked; banners, function size and forbidden patterns skipped."
+    }
+  },
+  "same_role_imports_allowed": true,
+  "import_detection": "A C# 'using EEH.<...>;' line or a fully qualified EEH.<...> name maps to a role through the namespaces above; an AXAML xmlns 'using:EEH.<...>' does the same.",
+  "forbidden_settings": {
+    "applies_to_extensions": [".cs"],
+    "skip": "comment lines",
+    "why_word_boundaries": "So that ProcessLine or RandomSeedText do not match; type names are listed because ImplicitUsings would otherwise hide a namespace. System.IO and System.Net.Http are removed from the implicit usings of Core and App (see the csproj files)."
+  },
+  "forbidden_by_role": {
+    "Rules": [
+      "\\bDateTime\\.(Now|UtcNow|Today)\\b",
+      "\\bDateTimeOffset\\.(Now|UtcNow)\\b",
+      "\\bTimeProvider\\.System\\b",
+      "\\bStopwatch\\b",
+      "\\bRandom\\b",
+      "\\bRandomNumberGenerator\\b",
+      "\\bGuid\\.NewGuid\\b",
+      "\\bSystem\\.IO\\b",
+      "\\bFile\\.",
+      "\\bDirectory\\.",
+      "\\bFileInfo\\b",
+      "\\bDirectoryInfo\\b",
+      "\\bFileStream\\b",
+      "\\bMicrosoft\\.Win32\\b",
+      "\\bRegistry\\b",
+      "\\bSystem\\.Diagnostics\\.Process\\b",
+      "\\bProcess\\b",
+      "\\bHttpClient\\b",
+      "\\bSystem\\.Net\\b",
+      "\\bEnvironment\\b"
+    ],
+    "Screens": [
+      "\\bSystem\\.IO\\b",
+      "\\bFile\\.",
+      "\\bDirectory\\.",
+      "\\bFileInfo\\b",
+      "\\bDirectoryInfo\\b",
+      "\\bFileStream\\b",
+      "\\bMicrosoft\\.Win32\\b",
+      "\\bRegistry\\b",
+      "\\bSystem\\.Diagnostics\\.Process\\b",
+      "\\bProcess\\b"
+    ],
+    "Design": [
+      "\\bFile\\.",
+      "\\bDirectory\\.",
+      "\\bFileInfo\\b",
+      "\\bDirectoryInfo\\b",
+      "\\bFileStream\\b",
+      "\\bPath\\.",
+      "\\bMicrosoft\\.Win32\\b",
+      "\\bRegistry\\b",
+      "\\bSystem\\.Diagnostics\\.Process\\b",
+      "\\bProcess\\b",
+      "\\bSystem\\.Net\\b",
+      "\\bHttpClient\\b",
+      "\\bEnvironment\\b"
+    ]
+  },
+  "forbidden_by_role_notes": {
+    "Design": "Design decodes bytes it is handed (MemoryStream, so System.IO itself stays allowed) and reads no file, registry, process, network or environment; the file and data-folder reads go through Connections and the Appearance actions."
+  },
+  "owner_pairs": {
+    "rule": "Any <Name>.axaml plus <Name>.axaml.cs in the same folder count as one owner: screens (<Name>Screen.axaml), App, MainWindow and shared controls.",
+    "pattern": ["{name}.axaml", "{name}.axaml.cs"],
+    "header": "Both files carry the header. The .axaml.cs names its .axaml in TALKS TO and the .axaml names its .axaml.cs.",
+    "banners_in_axaml": "XML comments. Header and the SETUP banner before the root element (resources and namespaces), FUNCTIONS banner with '(none: functions live in the code-behind)', RUN banner before the visual tree."
+  },
+  "headers": {
+    "required_fields": ["FILE", "WHAT", "ROLE", "TALKS TO"],
+    "optional_fields": ["EDIT HERE", "WHY LONG"],
+    "file_field": "path from the repository root, for example launcher/Cli/Program.cs",
+    "role_field": "exactly the role name of the folder the file sits in; files outside role folders use 'build' or 'tooling' as declared below",
+    "comment_syntax": { ".cs": "//", ".axaml": "<!-- -->", ".csproj": "<!-- -->", ".props": "<!-- -->", ".slnx": "<!-- -->", ".py": "#" }
+  },
+  "banners": {
+    "order": [
+      "===== 1. SETUP: imports, settings, connections, tools =====",
+      "===== 2. FUNCTIONS: reusable pieces, called by this file or others =====",
+      "===== 3. RUN: what executes when this file is used ====="
+    ],
+    "empty_section": "keeps its banner with a reason, for example '(none: nothing here is reused)'",
+    "csharp_note": "The namespace line sits under SETUP; the class wrapper is forced by C#, so the FUNCTIONS and RUN banners sit inside the one owned type.",
+    "slnx_note": "In Launcher.slnx the banners sit above <Solution>, because dotnet sln add/remove keeps only the comments outside the root element."
+  },
+  "non_role_files": {
+    "build": {
+      "files": ["Launcher.slnx", "Directory.Packages.props", "Core/EEH.Core.csproj", "Cli/EEH.Cli.csproj", "App/EEH.Launcher.csproj", "Tests/EEH.Tests.csproj"],
+      "checks": ["header", "banners"],
+      "meaning": "Solution, central package versions and project files: header and banners, no role or import check."
+    },
+    "tooling": {
+      "files": ["tools/check_discipline.py"],
+      "checks": ["header", "banners", "names", "function_lines"],
+      "meaning": "The dependency-free checker; it must pass on itself."
+    },
+    "docs": {
+      "files": ["BUILD_PROMPT.md", "ARCHITECTURE.md", "AGENTS.md", "DECISIONS.md", "README.md", "architecture-rules.json"],
+      "checks": [],
+      "meaning": "The navigation kit and the contract; ARCHITECTURE.md paths are verified against the files."
+    },
+    "ignored": ["concept/**", "**/bin/**", "**/obj/**"]
+  },
+  "limits": {
+    "function_lines": 30,
+    "file_lines": 400,
+    "nesting_depth": 3
+  },
+  "names": {
+    "case": { ".cs": "PascalCase", ".axaml": "PascalCase", "folders": "PascalCase", ".py": "snake_case" },
+    "one_owned_type_per_file": true,
+    "banned_words": ["utils", "util", "helpers", "helper", "common", "misc", "stuff", "temp", "tmp", "new", "final", "copy", "v2"],
+    "banned_words_note": "'backup' is not banned here: Backup is a domain noun (BUILD_PROMPT section 8 Shapes, section 7.6 backups folders). Logged in DECISIONS.md.",
+    "min_word_length": 4,
+    "allowed_short_words": ["Id", "Cli", "App", "Eeh", "Dll", "Ui", "Io", "Ok", "Sha", "Nav", "Tag", "Mod", "Zip", "Sdk", "Apk", "Log", "Art", "Key", "Il", "Py", "Net", "Exe", "Run", "Top"],
+    "allowed_short_words_note": "Nav (NavRail), Tag (NameTag), Mod (ModManifest), Zip (zip connection), Sdk (sdk-status), Il (IlPatcher), Py (UnityPy) come from names BUILD_PROMPT fixes. Matching is case-insensitive; EEH counts as Eeh.",
+    "build_file_names_exempt": "Project, solution and props file names follow .NET conventions (EEH.Core.csproj, Directory.Packages.props) and are exempt from the case rule; their words are still checked against banned_words."
+  }
+}
