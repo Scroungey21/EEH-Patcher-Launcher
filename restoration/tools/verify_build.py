@@ -2,32 +2,33 @@
 
     python verify_build.py
 
-1. Build patcher + local-server helper from source.
-2. Patch the pristine Assembly-CSharp.dll.orig into staging (never the live file).
-3. Patched assembly must be byte-identical to the live one; helper must decompile identically.
+1. Build patcher + local-server helper from source into staging (Release, Source Link off and
+   --no-incremental, so the bytes equal the patcher and helper the launcher ships next to eeh-core).
+2. eeh-core verify: patch the pristine Assembly-CSharp.dll.orig into staging (never the live file)
+   with the staged patcher, then compare it byte for byte with the live one.
+3. The staged helper must be byte-identical to the live helper (the helper build is deterministic
+   once Source Link is off, so it is no longer decompiled and compared as text).
 4. Every patch must report 'applied' (changed IL); IL validation must pass.
-Results go to data/results.jsonl. Static checks only: they prove the patch is reproducible
+Results go to data/results.jsonl, failed rows included when eeh-core is missing or gives no answer. Static checks only: they prove the patch is reproducible
 and applies, NOT that the gameplay it targets works (that is the job of gameplay tests).
+eeh-core also leaves a verify record in the launcher's data folder, which the launcher's patch state reads.
 """
-import hashlib
 import json
 import shutil
 import subprocess
 import sys
 import time
 
-from eeh import ledger, paths
+from eeh import core, ledger, paths
 
 STAGING = paths.STAGING
+BUILD = ["-c", "Release", "-nologo", "-v", "q", "--no-incremental", "-p:IncludeSourceRevisionInInformationalVersion=false",
+         "-p:EnableSourceLink=false", "-p:EnableSourceControlManagerQueries=false"]
 
 
-def sh(cmd, **kw):
-    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
-    return r.returncode, r.stdout + r.stderr
-
-
-def sha(p):
-    return hashlib.sha256(p.read_bytes()).hexdigest()
+def build(project, out_dir):
+    r = subprocess.run(["dotnet", "build", str(paths.GAME / project), "-o", str(out_dir)] + BUILD, capture_output=True, text=True)
+    return r.returncode == 0, r.stdout + r.stderr
 
 
 def main():
@@ -36,44 +37,37 @@ def main():
     STAGING.mkdir(exist_ok=True)
     out = {}
 
-    rc, log = sh(["dotnet", "build", str(paths.GAME / "patcher/IlPatcher/IlPatcher.csproj"), "-c", "Release",
-                  "-o", str(STAGING / "patcher-bin"), "-nologo", "-v", "q"])
-    out["patcher_build"] = rc == 0
-    rc2, log2 = sh(["dotnet", "build", str(paths.GAME / "OfflineHelper/EEHOffline.csproj"), "-c", "Release",
-                    "-o", str(STAGING / "helper-bin"), "-nologo", "-v", "q"])
-    out["helper_build"] = rc2 == 0
+    out["patcher_build"], log = build("patcher/IlPatcher/IlPatcher.csproj", STAGING / "patcher-bin")
+    out["helper_build"], log2 = build("OfflineHelper/EEHOffline.csproj", STAGING / "helper-bin")
     (run_dir / "build.log").write_text(log + "\n----\n" + log2)
 
-    staged = STAGING / "Assembly-CSharp.dll"
-    report = STAGING / "patch_report.json"
-    rc3, plog = sh([str(STAGING / "patcher-bin/IlPatcher.exe"), str(paths.ORIG_DLL), str(staged),
-                    "--report", str(report)])
-    (run_dir / "patcher.log").write_text(plog)
-    shutil.copy2(report, run_dir / "patch_report.json") if report.exists() else None
-    out["patcher_ran"] = rc3 == 0
-    out["il_valid"] = "[validate] all branch/switch/handler targets present" in plog
-    out["patched_matches_live"] = staged.exists() and sha(staged) == sha(paths.LIVE_DLL)
-
-    # helper: compare decompiled text (build path is embedded in the binary, so bytes differ)
-    d = STAGING / "ildiff"
-    shutil.rmtree(d, ignore_errors=True)
-    sh(["ilspycmd", str(STAGING / "helper-bin/EEHOffline.dll"), "-o", str(d / "built")])
-    sh(["ilspycmd", str(paths.LIVE_HELPER), "-o", str(d / "live")])
-    strip = lambda p: "\n".join(l for l in p.read_text().splitlines() if "AssemblyInformationalVersion" not in l)
     try:
-        out["helper_matches_live"] = strip(d / "built/EEHOffline.decompiled.cs") == strip(d / "live/EEHOffline.decompiled.cs")
-    except FileNotFoundError:
-        out["helper_matches_live"] = False
+        result = core.run("verify", {"path": str(paths.GAME), "patcher": str(STAGING / "patcher-bin/IlPatcher.exe"),
+                                     "helper": str(STAGING / "helper-bin/EEHOffline.dll"), "outputFolder": str(STAGING)})
+    except (core.CoreError, core.CoreMissing) as problem:
+        # No answer from eeh-core: the run still ends in failed static rows and a result.json, so the ledger shows it.
+        print(problem, file=sys.stderr)
+        result = {"ok": False, "error": {"code": getattr(problem, "code", "CORE_MISSING"), "message": str(problem)}}
+    verify = result["data"].get("verify", {}) if result["ok"] else {}
+    failure = "" if result["ok"] else f"eeh-core: {result['error'].get('code', 'UNKNOWN')}"
+    for name in ("patcher.log", "patch_report.json"):
+        shutil.copy2(STAGING / name, run_dir / name) if (STAGING / name).exists() else None
+    if not result["ok"]:
+        (run_dir / "eeh-core.log").write_text(json.dumps(result["error"], indent=2))
+    out["patcher_ran"] = bool(verify.get("patcherRan"))
+    out["il_valid"] = bool(verify.get("ilValid"))
+    out["patched_matches_live"] = bool(verify.get("patchedMatchesLive"))
+    out["helper_matches_live"] = bool(verify.get("helperMatchesLive"))
 
-    patches = json.loads(report.read_text())["patches"] if report.exists() else []
+    patches = verify.get("patches", [])
     for p in patches:
         ledger.record("static.patch_applies", p["status"] == "applied", [f"patch:{p['name']}"], run_dir,
                       notes=p["status"] if p["status"] != "applied" else "")
     ledger.record("static.patcher_reproducible", out["patched_matches_live"],
-                  ["system:regression.patcher_reproducible"], run_dir)
+                  ["system:regression.patcher_reproducible"], run_dir, notes=failure)
     ledger.record("static.helper_reproducible", out["helper_matches_live"],
-                  ["system:regression.helper_reproducible"], run_dir)
-    ledger.record("static.il_validation", out["il_valid"], ["system:regression.il_valid"], run_dir)
+                  ["system:regression.helper_reproducible"], run_dir, notes=failure)
+    ledger.record("static.il_validation", out["il_valid"], ["system:regression.il_valid"], run_dir, notes=failure)
 
     out["patches"] = {s: sum(1 for p in patches if p["status"] == s) for s in ("applied", "no-op", "failed")}
     (run_dir / "result.json").write_text(json.dumps(out, indent=2))
