@@ -27,6 +27,16 @@ public class ErrorCodeTests
     [InlineData(ErrorCode.ArtSourceMissing, "ART_SOURCE_MISSING")]
     [InlineData(ErrorCode.ArtFormatUnsupported, "ART_FORMAT_UNSUPPORTED")]
     [InlineData(ErrorCode.ArtExtractionFailed, "ART_EXTRACTION_FAILED")]
+    [InlineData(ErrorCode.Cancelled, "CANCELLED")]
+    [InlineData(ErrorCode.OriginalMissing, "ORIGINAL_MISSING")]
+    [InlineData(ErrorCode.PatcherMissing, "PATCHER_MISSING")]
+    [InlineData(ErrorCode.PatchFailed, "PATCH_FAILED")]
+    [InlineData(ErrorCode.BackupFailed, "BACKUP_FAILED")]
+    [InlineData(ErrorCode.BackupNotFound, "BACKUP_NOT_FOUND")]
+    [InlineData(ErrorCode.BackupDamaged, "BACKUP_DAMAGED")]
+    [InlineData(ErrorCode.GameWriteFailed, "GAME_WRITE_FAILED")]
+    [InlineData(ErrorCode.VerifyMismatch, "VERIFY_MISMATCH")]
+    [InlineData(ErrorCode.OperationInProgress, "OPERATION_IN_PROGRESS")]
     public void EachCodeWritesAndReadsItsWireName(ErrorCode code, string wireName)
     {
         string json = JsonSerializer.Serialize(code);

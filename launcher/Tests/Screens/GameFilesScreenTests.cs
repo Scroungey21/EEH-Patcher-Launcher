@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Screens/GameFilesScreenTests.cs
-// WHAT: Headless tests of the Game files screen with stubbed data (no real files): the detected install, engine line and patch state as the concept shows them, the "Game not found" layout, Check files progress and result through a stubbed action, the result sentences, and the keyboard path to each control.
+// WHAT: Headless tests of the Game files screen with stubbed data (no real files): the detected install, engine line and patch state as the concept shows them, the "Game not found" layout, Check files progress and result through a stubbed action, the result sentences, and the keyboard path to each control. Every patch action of the section is a stub that fails the test when called (StubActions), so no test can reach a game folder.
 // ROLE: Tests
-// TALKS TO: launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstallSource.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileDifferenceKind.cs, launcher/Core/Shapes/FileOwner.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/ProgressLine.cs
+// TALKS TO: launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/GameFilesPatchSection.axaml, launcher/App/Screens/GameFilesPatchSection.axaml.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Shapes/BackupEntry.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstallSource.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileDifferenceKind.cs, launcher/Core/Shapes/FileOwner.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/App/Screens/GameFilesPatchWording.cs
 // EDIT HERE: the hashes are today's real ones (launcher/DECISIONS.md, Phase 1), so the short hashes match the concept's snapshot. Change, the Steam link and the folder picker are never clicked here.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -28,11 +28,12 @@ public sealed class GameFilesScreenTests
     private const string Folder = "H:\\Projects\\Elements Epic Heroes - Steam Copy";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
-    public static ActionResult Inspection(InstallSource source = InstallSource.Argument, PatchState state = PatchState.PatchedVerified)
+    public static ActionResult Inspection(InstallSource source = InstallSource.Argument, PatchState state = PatchState.PatchedVerified, string folder = Folder,
+        string? original = Original, string? helper = Helper, PatchJournal? interrupted = null)
     {
-        var install = new Install(Folder, source, "4.6.3f1", 32, Folder + "\\restoration");
+        var install = new Install(folder, source, "4.6.3f1", 32, folder + "\\restoration");
         var patch = new PatchStatus(state, "Assembly-CSharp.dll is the patcher's output from the original, proved by verify run 20261205_193835_verify_build.",
-            Live, Original, Live, Helper, new PatchCounts(82, 81, 1, 0), "20261205_193835_verify_build");
+            state == PatchState.Original ? original : Live, original, Live, helper, new PatchCounts(82, 81, 1, 0), "20261205_193835_verify_build", null, interrupted);
         return ActionResult.Success(new Dictionary<string, object?> { [InstallActions.InstallKey] = install, [PatchActions.PatchKey] = patch });
     }
 
@@ -48,9 +49,21 @@ public sealed class GameFilesScreenTests
         Assert.True(task.IsCompleted, "the screen's task did not finish");
     }
 
-    private static (Window Window, GameFilesScreen Screen) Open(ActionResult? inspection)
+    // Every action of the patch section fails the test when called; the backups list is empty. A test opts in to the actions it needs.
+    public static void StubActions(GameFilesPatchSection section)
+    {
+        section.VerifyAction = (_, _) => throw new Xunit.Sdk.XunitException("Verify was not stubbed");
+        section.RepairAction = (_, _) => throw new Xunit.Sdk.XunitException("Repair was not stubbed");
+        section.RemovePatchAction = (_, _) => throw new Xunit.Sdk.XunitException("Remove patch was not stubbed");
+        section.RollbackAction = (_, _, _) => throw new Xunit.Sdk.XunitException("Roll back was not stubbed");
+        section.ListBackupsAction = _ => ActionResult.Success(new Dictionary<string, object?> { [BackupActions.BackupsKey] = Array.Empty<BackupEntry>() });
+    }
+
+    public static (Window Window, GameFilesScreen Screen) Open(ActionResult? inspection)
     {
         var screen = new GameFilesScreen();
+        StubActions(screen.PatchSection);
+        screen.PatchSection.ConfirmAction = (_, _, _, _) => throw new Xunit.Sdk.XunitException("the sheet was not stubbed");
         var window = new Window { Width = 1080, Height = 900, Content = new ScrollViewer { Content = screen } };
         Spring.SetReducedMotion(window, true);
         window.Show();
@@ -60,7 +73,7 @@ public sealed class GameFilesScreenTests
     }
 
     private static T Named<T>(GameFilesScreen screen, string name) where T : Control =>
-        screen.FindControl<T>(name) ?? throw new Xunit.Sdk.XunitException($"Game files has no {typeof(T).Name} named {name}");
+        screen.FindControl<T>(name) ?? screen.PatchSection.FindControl<T>(name) ?? throw new Xunit.Sdk.XunitException($"Game files has no {typeof(T).Name} named {name}");
 
     private static string TextOf(GameFilesScreen screen, string name) => Named<TextBlock>(screen, name).Text ?? string.Empty;
 
@@ -81,11 +94,11 @@ public sealed class GameFilesScreenTests
         Assert.Contains("ok", Named<Border>(screen, "PatchIcon").Classes);
         Assert.Equal("Change", Named<Button>(screen, "ChangeButton").Content);
         Assert.True(Named<Button>(screen, "CheckButton").IsEnabled);
-        foreach (string phaseTwo in new[] { "VerifyButton", "RepairButton", "RemovePatchButton" })
-        {
-            Assert.False(Named<Button>(screen, phaseTwo).IsEnabled);
-        }
-        Assert.Equal("Verify, Repair and Remove patch arrive in Phase 2.", TextOf(screen, "PhaseLine"));
+        Assert.True(Named<Button>(screen, "VerifyButton").IsEnabled);
+        Assert.False(Named<Button>(screen, "RepairButton").IsEnabled);
+        Assert.True(Named<Button>(screen, "RemovePatchButton").IsEnabled);
+        Assert.Equal(string.Empty, TextOf(screen, "OperationStatus"));
+        Assert.False(Named<Border>(screen, "InterruptedNote").IsVisible);
         Assert.False(Named<Button>(screen, "SteamVerifyButton").IsVisible);
     }
 
@@ -238,15 +251,15 @@ public sealed class GameFilesScreenTests
             GameFilesScreen.ResultSentence(new FileCheckResult("b", 156, 156, [], [], [])));
         Assert.Equal("1 file changed that nothing should change:",
             GameFilesScreen.ResultSentence(new FileCheckResult("b", 156, 155, [], [], [log with { Owner = FileOwner.Unowned }])));
-        Assert.Equal("3 patches: 1 changes the game, 2 have no effect (ISS-003)", GameFilesScreen.CountsText(new PatchCounts(3, 1, 2, 0)));
+        Assert.Equal("3 patches: 1 changes the game, 2 have no effect (ISS-003)", GameFilesPatchWording.CountsText(new PatchCounts(3, 1, 2, 0)));
     }
 
-    // Tab reaches every enabled control in reading order; the disabled Phase 2 buttons are skipped.
+    // Tab reaches every enabled control in reading order; Repair (off on a verified patch) is skipped, and an empty backups list has no button.
     [AvaloniaFact]
     public void TabReachesEachControlInOrder()
     {
         var (window, screen) = Open(Inspection(InstallSource.SteamLibrary));
-        var expected = new[] { "ChangeButton", "CheckButton", "SteamVerifyButton" }.Select(name => (object?)Named<Button>(screen, name)).ToList();
+        var expected = new[] { "ChangeButton", "CheckButton", "SteamVerifyButton", "VerifyButton", "RemovePatchButton" }.Select(name => (object?)Named<Button>(screen, name)).ToList();
         var reached = new List<object?>();
         for (int press = 0; press < expected.Count; press++)
         {

@@ -111,6 +111,17 @@ Alpha rule for rgba(): byte = floor(alpha * 255 + 0.5).
     <GradientStop Offset="0.5" Color="#FFE0B25C" />
     <GradientStop Offset="1" Color="#00E0B25C" />
   </LinearGradientBrush>
+  <!-- .btn-primary: linear-gradient(#148fa0, #0a6170); .btn-destructive: linear-gradient(rust-top, rust-bottom); both white text with
+       box-shadow "inset 0 0 0 1px rgba(255,255,255,.16), 0 0 0 1px stone" (the confirm button of the sheet) -->
+  <LinearGradientBrush x:Key="PrimaryButtonBrush" StartPoint="50%,0%" EndPoint="50%,100%">
+    <GradientStop Offset="0" Color="#FF148FA0" />
+    <GradientStop Offset="1" Color="#FF0A6170" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="DestructiveButtonBrush" StartPoint="50%,0%" EndPoint="50%,100%">
+    <GradientStop Offset="0" Color="#FFC4561F" />
+    <GradientStop Offset="1" Color="#FF8E340F" />
+  </LinearGradientBrush>
+  <BoxShadows x:Key="FilledButtonShadows">inset 0 0 0 1 #29FFFFFF, 0 0 0 1 #FFA19C93</BoxShadows>
   <BoxShadows x:Key="IndicatorShadows">inset 0 0 0 2 #FFA19C93, inset 0 2 0 3 #2EFFFFFF, 0 2 8 0 #59000000</BoxShadows>
   <BoxShadows x:Key="GlassShadows">0 0 0 0.5 #47000000, 0 10 30 0 #59000000</BoxShadows>
   <BoxShadows x:Key="PlayFallbackShadows">inset 0 0 0 4 #FFA19C93, inset 0 0 0 6 #40000000, 0 14 34 0 #80000000</BoxShadows>

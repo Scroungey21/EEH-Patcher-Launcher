@@ -1,9 +1,11 @@
 // FILE: launcher/Tests/Actions/GameFolderFixture.cs
-// WHAT: Builds a fake game install in a temporary folder (epic.exe, epic_Data with mainData and the Managed DLLs, the game log, two plain data files, and optionally restoration\ with a BOM baseline, staging, verify runs and deploy backups); deletes it on Dispose.
+// WHAT: Builds a fake game install in a temporary folder (epic.exe, epic_Data with mainData and the Managed DLLs, the game log, two plain data files, and optionally restoration\ with a BOM baseline, staging, verify runs and deploy backups); builds real .NET assemblies for deploy backups; hashes a file or the whole install; deletes it on Dispose.
 // ROLE: Tests
 // TALKS TO: nothing
 // EDIT HERE: the file contents are the byte constants at the top; every hash is computed from them, so a test never hard-codes one.
 
+using System.Reflection;
+using System.Reflection.Emit;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -26,6 +28,8 @@ public sealed class GameFolderFixture : IDisposable
     public const string RunName = "20261205_193835_verify_build";
     public const string BaselineName = "baseline_20261205_174743";
     public const string LivePath = "epic_Data/Managed/Assembly-CSharp.dll";
+    public const string OriginalPath = "epic_Data/Managed/Assembly-CSharp.dll.orig";
+    public const string HelperPath = "epic_Data/Managed/EEHOffline.dll";
 
     // The baseline lists these, in this order (like the real manifest, the live DLL there is an earlier build and the log an older one).
     public static readonly string[] BaselinePaths =
@@ -69,10 +73,35 @@ public sealed class GameFolderFixture : IDisposable
         return start;
     }
 
+    // A real .NET assembly named name (the deploy-backup check reads the name in its metadata), with one empty public type named after marker so two
+    // builds of one name differ. Built in memory with PersistedAssemblyBuilder; nothing is downloaded.
+    public static byte[] AssemblyBuild(string name, string marker)
+    {
+        var builder = new PersistedAssemblyBuilder(new AssemblyName(name), typeof(object).Assembly);
+        ModuleBuilder module = builder.DefineDynamicModule(name);
+        module.DefineType($"Marker{marker}", TypeAttributes.Public | TypeAttributes.Class).CreateType();
+        using var stream = new MemoryStream();
+        builder.Save(stream);
+        return stream.ToArray();
+    }
+
     public static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
 
     public string GamePath(string relative) => Path.Combine(Folder, relative.Replace('/', Path.DirectorySeparatorChar));
 
+    // The SHA-256 of a game file, or null when it is missing.
+    public string? HashOfGameFile(string relative)
+    {
+        string path = GamePath(relative);
+        return File.Exists(path) ? Hash(File.ReadAllBytes(path)) : null;
+    }
+
+    // Every file of the install (restoration included) with its SHA-256, for "nothing else changed" checks.
+    public IReadOnlyDictionary<string, string> Snapshot()
+    {
+        return Directory.EnumerateFiles(Folder, "*", SearchOption.AllDirectories)
+            .ToDictionary(path => Path.GetRelativePath(Folder, path), path => Hash(File.ReadAllBytes(path)), StringComparer.OrdinalIgnoreCase);
+    }
     public void WriteGameFile(string relative, byte[] bytes)
     {
         string path = GamePath(relative);

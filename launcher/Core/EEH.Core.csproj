@@ -1,8 +1,8 @@
 <!--
 FILE: launcher/Core/EEH.Core.csproj
-WHAT: Builds the core library that holds the Shapes, Rules, Connections and Actions roles (patcher/IlPatcher sources join in Phase 2).
+WHAT: Builds the core library that holds the Shapes, Rules, Connections and Actions roles, and builds the repository's IlPatcher and EEHOffline helper (Release) into Patcher\ next to it, run out of process by the IlPatcher connection.
 ROLE: build
-TALKS TO: nothing
+TALKS TO: patcher/IlPatcher/IlPatcher.csproj, OfflineHelper/EEHOffline.csproj
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
@@ -18,8 +18,32 @@ TALKS TO: nothing
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
+  <PropertyGroup Label="The repository's own patch tools (BUILD_PROMPT 3): built from source in Release, never changed here">
+    <PatcherProject>$(MSBuildThisFileDirectory)..\..\patcher\IlPatcher\IlPatcher.csproj</PatcherProject>
+    <HelperProject>$(MSBuildThisFileDirectory)..\..\OfflineHelper\EEHOffline.csproj</HelperProject>
+    <!-- Release whatever the launcher's configuration, and no git queries (no commit hash in the version, no Source Link commit in the PDB id that the DLL
+         embeds), so the bytes change only with the sources: Debug and Release eeh-core ship the same helper, and it equals the deployed EEHOffline.dll. -->
+    <PatchToolProperties>Configuration=Release;IncludeSourceRevisionInInformationalVersion=false;EnableSourceLink=false;EnableSourceControlManagerQueries=false</PatchToolProperties>
+  </PropertyGroup>
+
   <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
-  <!-- (none: no custom targets) -->
+  <!-- BuildPatchTools: restores and rebuilds IlPatcher and the EEHOffline helper (Rebuild, not Build: a plain build of the same project with git
+       queries on would leave outputs an incremental build keeps), then lists their outputs as None items so they land in Patcher\ and Patcher\Helper\
+       of Core and of every program that references Core (Cli, App, Tests), like Bridge\extract_art.py. Skipped in design-time builds. -->
+  <Target Name="BuildPatchTools" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(PatcherProject);$(HelperProject)" Targets="Restore" Properties="$(PatchToolProperties);PatchToolRestore=true" />
+    <MSBuild Projects="$(PatcherProject)" Targets="Rebuild" Properties="$(PatchToolProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="PatcherAssembly" />
+    </MSBuild>
+    <MSBuild Projects="$(HelperProject)" Targets="Rebuild" Properties="$(PatchToolProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="HelperAssembly" />
+    </MSBuild>
+    <ItemGroup>
+      <PatcherFile Include="%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)*.dll;%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)*.exe;%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)*.json" />
+      <None Include="@(PatcherFile)" Link="Patcher\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+      <None Include="@(HelperAssembly)" Link="Patcher\Helper\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 
   <!-- ===== 3. RUN: what executes when this file is used ===== -->
   <ItemGroup Label="Outside systems are reached only by an explicit using in a Connections file (sibling: launcher/App/EEH.Launcher.csproj)">

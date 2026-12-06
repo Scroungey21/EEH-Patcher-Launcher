@@ -1,6 +1,6 @@
 <!--
 FILE: launcher/App/Design/PanelStyles.axaml
-WHAT: The styles of panel content, translated from the concept's primitives (.group, .item, .ico, .btn, .badge, .progress, .status-line, .section-head, .note, .field) plus the Home chip; included by launcher/App/App.axaml.
+WHAT: The styles of panel content, translated from the concept's primitives (.group, .item, .ico, .btn with .btn-primary and .btn-destructive, .badge, .progress, .status-line, .section-head, .note and .note.warn, .field, the sheet's title and body, the toast's icon and text) plus the Home chip; included by launcher/App/App.axaml.
 ROLE: Design
 TALKS TO: launcher/App/Design/IconGlyph.cs
 EDIT HERE: sizes are the concept's CSS numbers (launcher/concept/launcher-concept.html, lines 191-257); every colour is a DynamicResource from launcher/App/Design/Tokens.axaml.
@@ -95,6 +95,23 @@ EDIT HERE: sizes are the concept's CSS numbers (launcher/concept/launcher-concep
   <Style Selector="Button.btn-danger">
     <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
   </Style>
+  <!-- .btn-primary (teal) and .btn-destructive (rust): the filled confirm buttons of the sheet, white text, a light inset rim and a stone ring -->
+  <Style Selector="Button.btn-primary, Button.btn-destructive">
+    <Setter Property="Foreground" Value="{DynamicResource OnTealBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.btn-primary /template/ ContentPresenter#PART_ContentPresenter, Button.btn-destructive /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource FilledButtonShadows}" />
+  </Style>
+  <Style Selector="Button.btn-primary:pointerover, Button.btn-destructive:pointerover">
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.btn-primary">
+    <Setter Property="Background" Value="{DynamicResource PrimaryButtonBrush}" />
+  </Style>
+  <Style Selector="Button.btn-destructive">
+    <Setter Property="Background" Value="{DynamicResource DestructiveButtonBrush}" />
+  </Style>
   <Style Selector="Button.btn-link">
     <Setter Property="Foreground" Value="{DynamicResource LinkBrush}" />
     <Setter Property="CornerRadius" Value="4" />
@@ -169,6 +186,45 @@ EDIT HERE: sizes are the concept's CSS numbers (launcher/concept/launcher-concep
     <Setter Property="FontSize" Value="13" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+  </Style>
+  <!-- .note.warn: an alert above a group (the interrupted-operation note of Game files); its buttons keep their own colour and size -->
+  <Style Selector="Border.note.warn">
+    <Setter Property="Background" Value="{DynamicResource WarnSoftBrush}" />
+  </Style>
+  <Style Selector="Border.note.warn TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="Border.note.warn Button TextBlock">
+    <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+  <Style Selector="Border.note.warn design|IconGlyph">
+    <Setter Property="Foreground" Value="{DynamicResource WarnBrush}" />
+  </Style>
+  <!-- the sheet's title and body (the concept's .sheet h3 and .sheet p) -->
+  <Style Selector="TextBlock.sheet-title">
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LineHeight" Value="21.25" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.sheet-body">
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+  </Style>
+  <!-- a toast: glass-strong pill, a 15 px ok-coloured check and medium text (the concept's .toast) -->
+  <Style Selector="TextBlock.toast-text">
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource GlassTextBrush}" />
+  </Style>
+  <Style Selector="design|IconGlyph.toast-icon">
+    <Setter Property="Width" Value="15" />
+    <Setter Property="Height" Value="15" />
+    <Setter Property="StrokeThickness" Value="2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource OkBrush}" />
   </Style>
   <Style Selector="Border.field">
     <Setter Property="Height" Value="32" />

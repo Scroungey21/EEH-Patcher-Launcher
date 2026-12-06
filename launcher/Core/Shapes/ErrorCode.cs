@@ -71,4 +71,42 @@ public enum ErrorCode
     // The user stopped a long action (Check files) before it finished; nothing was changed.
     [JsonStringEnumMemberName("CANCELLED")]
     Cancelled,
+
+    // Phase 2, patch lifecycle (BUILD_PROMPT 5.2, 7.4): there is no epic_Data/Managed/Assembly-CSharp.dll.orig, so nothing can be patched or put back
+    // (verify, repair and remove-patch need it; a plain Steam install has none, and creating one is not done without asking the user).
+    [JsonStringEnumMemberName("ORIGINAL_MISSING")]
+    OriginalMissing,
+
+    // The IlPatcher program or the EEHOffline.dll helper that ship in Patcher\ next to eeh-core (or the ones named in --json-args) are missing.
+    [JsonStringEnumMemberName("PATCHER_MISSING")]
+    PatcherMissing,
+
+    // IlPatcher could not start, exited with an error, reported a failed patch, failed its IL validation or wrote no DLL; nothing in the game was changed.
+    [JsonStringEnumMemberName("PATCH_FAILED")]
+    PatchFailed,
+
+    // The backup of the game files could not be written or did not read back with the hashes it was written with; nothing in the game was changed.
+    [JsonStringEnumMemberName("BACKUP_FAILED")]
+    BackupFailed,
+
+    // The backup named for rollback is not a backup of this install (an unknown id, a path, or another install's backup). A missing or empty id is INVALID_ARGUMENT.
+    [JsonStringEnumMemberName("BACKUP_NOT_FOUND")]
+    BackupNotFound,
+
+    // The backup exists but cannot be put back safely: a launcher backup whose files no longer match its record or whose record cannot be read, or a deploy
+    // (live_*) backup whose DLL is missing, unreadable or not the .NET assembly it is named for (truncated, for example). Nothing in the game was changed.
+    [JsonStringEnumMemberName("BACKUP_DAMAGED")]
+    BackupDamaged,
+
+    // A game file could not be written or removed; the message says whether the files were put back from the backup it names.
+    [JsonStringEnumMemberName("GAME_WRITE_FAILED")]
+    GameWriteFailed,
+
+    // After writing, a game file's hash is not the one it should have; the files were put back from the backup the message names.
+    [JsonStringEnumMemberName("VERIFY_MISMATCH")]
+    VerifyMismatch,
+
+    // Another repair, remove-patch or rollback is running for this data folder (its lock file is held).
+    [JsonStringEnumMemberName("OPERATION_IN_PROGRESS")]
+    OperationInProgress,
 }

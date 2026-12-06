@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/FileSystemConnection.cs
-// WHAT: Generic read-only file access: SHA-256 of a file, whether it exists, its size, its first bytes, its whole text or only its end with shared reading, child folder names, the files of a folder with their sizes, a byte-for-byte comparison, last write times, and a path with its junctions and links resolved. Never writes.
+// WHAT: Generic read-only file access: SHA-256 of a file, whether it exists, the name in its .NET assembly metadata, its size, its first bytes, its whole text or only its end with shared reading, child folder names, the files of a folder with their sizes, a byte-for-byte comparison, last write times, and a path with its junctions and links resolved. Never writes.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Connections/DataFolderConnection.cs
 // EDIT HERE: every open uses SharedRead in SETUP, so a file another program holds open (the game's log while it runs) can still be read; every text read of the launcher goes through ReadSharedText or ReadEnd.
@@ -7,6 +7,8 @@
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.IO;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Microsoft.Win32.SafeHandles;
@@ -44,6 +46,27 @@ public static class FileSystemConnection
     }
 
     public static bool Exists(string path) => File.Exists(path);
+
+    // The name in a file's .NET assembly metadata (Assembly-CSharp for the game DLL); null when the file is missing, cannot be read, or is not a whole
+    // .NET assembly (a truncated copy fails here). Reads the headers and the metadata only, with shared reading; the caller logs.
+    public static string? AssemblyNameOf(string path)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, SharedRead);
+            using var reader = new PEReader(stream, PEStreamOptions.PrefetchEntireImage);
+            if (!reader.HasMetadata)
+            {
+                return null;
+            }
+            MetadataReader metadata = reader.GetMetadataReader();
+            return metadata.IsAssembly ? metadata.GetString(metadata.GetAssemblyDefinition().Name) : null;
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     public static long? SizeOf(string path)
     {

@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/ProcessJobConnection.cs
-// WHAT: A Windows job object with "kill on job close" for a helper process the launcher starts (the art bridge): when the launcher or eeh-core ends, even when it is killed, Windows ends that process and its children too, so no orphan keeps writing.
+// WHAT: This process and the helper processes it starts: its own process id (written into the patch operation journal), and a Windows job object with "kill on job close" for a helper process the launcher starts (the art bridge, IlPatcher): when the launcher or eeh-core ends, even when it is killed, Windows ends that process and its children too, so no orphan keeps writing.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Connections/DataFolderConnection.cs
 // EDIT HERE: only for short-lived helpers. Never put the game (epic.exe) in such a job: the launcher must not end the game when it closes (BUILD_PROMPT 6.7).
@@ -18,6 +18,9 @@ public static class ProcessJobConnection
     private const uint KillOnJobClose = 0x2000;
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
+    // The id of the running eeh-core or launcher process (shown in the journal, never used to stop anything).
+    public static int CurrentProcessId => Environment.ProcessId;
+
     // Puts a started process in a new kill-on-close job; dispose the returned handle once the process has exited. Null (with one log line) when Windows
     // refuses or off Windows: the process then simply runs without the tie.
     public static SafeFileHandle? TieToLauncher(Process process)
@@ -87,5 +90,5 @@ public static class ProcessJobConnection
     }
 
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: called by launcher/Core/Connections/UnityPyConnection.cs right after it starts the art bridge)
+    // (none: TieToLauncher is called by launcher/Core/Connections/UnityPyConnection.cs and IlPatcherConnection.cs right after they start their process; CurrentProcessId by launcher/Core/Actions/PatchWriteActions.cs)
 }

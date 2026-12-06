@@ -1,0 +1,42 @@
+<!--
+FILE: launcher/App/Design/Sheet.axaml
+WHAT: Layout of the confirmation sheet (the concept's .scrim and .sheet): a scrim over the whole stage and, centred on the area the stage hands in (the open panel), a raised card with the gold top hairline, a title, a body and the Cancel and confirm buttons.
+ROLE: Design
+TALKS TO: launcher/App/Design/Sheet.axaml.cs
+EDIT HERE: sizes are the concept's CSS numbers (padding 24, radius 20, title 17 px semibold, body 24 px above the buttons, 8 px between the buttons); the width min(440, 92%) is set in the code-behind.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="EEH.Launcher.Design.Sheet"
+             IsVisible="False">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <Panel>
+    <Border x:Name="Scrim" Background="{DynamicResource ScrimBrush}" Opacity="0" />
+    <Panel x:Name="Area">
+      <Border x:Name="Card" HorizontalAlignment="Center" VerticalAlignment="Center" Width="440" Padding="24" CornerRadius="20"
+              Background="{DynamicResource SurfaceRaisedBrush}" BoxShadow="{DynamicResource ShadowLg}" Opacity="0"
+              RenderTransformOrigin="50%,50%" KeyboardNavigation.TabNavigation="Cycle">
+        <Border.RenderTransform>
+          <ScaleTransform ScaleX="0.96" ScaleY="0.96" />
+        </Border.RenderTransform>
+        <Panel>
+          <!-- the concept's .sheet::before: a 1 px gold hairline on the card's top edge, inset 24 px at both ends -->
+          <Border Height="1" VerticalAlignment="Top" Margin="0,-24,0,0" Opacity="0.7" IsHitTestVisible="False"
+                  Background="{DynamicResource GoldHairlineBrush}" />
+          <StackPanel>
+            <TextBlock x:Name="TitleText" Classes="sheet-title" Margin="0,0,0,8" />
+            <TextBlock x:Name="BodyText" Classes="sheet-body" Margin="0,0,0,24" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+              <Button x:Name="CancelButton" Classes="btn" Content="Cancel" />
+              <Button x:Name="ConfirmButton" Classes="btn btn-primary" />
+            </StackPanel>
+          </StackPanel>
+        </Panel>
+      </Border>
+    </Panel>
+  </Panel>
+</UserControl>

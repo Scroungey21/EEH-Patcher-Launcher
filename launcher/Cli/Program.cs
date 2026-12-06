@@ -1,7 +1,7 @@
 // FILE: launcher/Cli/Program.cs
 // WHAT: The eeh-core console entrance: parses "<command> [--json-args <json object>]", calls the action, streams its progress lines and prints one JSON result line last (BUILD_PROMPT 7.1).
 // ROLE: Cli
-// TALKS TO: launcher/Cli/JsonLineProgress.cs, launcher/Core/Actions/HealthActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/InstallArguments.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/EmptyArguments.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs
+// TALKS TO: launcher/Cli/JsonLineProgress.cs, launcher/Core/Actions/HealthActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/InstallArguments.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/EmptyArguments.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs
 // EDIT HERE: the Commands table in SETUP; each new action is one more line, wrapped in WithArguments<T> (T is its Shapes arguments record, EmptyArguments for none; an unknown property is refused by the record). Exit code is 0 for ok and 1 otherwise.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -28,6 +28,11 @@ public static class Program
         ["check-files"] = WithArguments<InstallArguments>((arguments, progress) => InstallActions.CheckFiles(arguments.Path, progress)),
         ["patch-state"] = WithArguments<InstallArguments>((arguments, progress) => PatchActions.GetPatchState(arguments.Path)),
         ["extract-art"] = WithArguments<ExtractArtArguments>((arguments, progress) => ToolsActions.ExtractArt(arguments, progress)),
+        ["verify"] = WithArguments<VerifyArguments>((arguments, progress) => PatchActions.Verify(arguments, progress)),
+        ["repair"] = WithArguments<RepairArguments>((arguments, progress) => PatchActions.Repair(arguments, progress)),
+        ["remove-patch"] = WithArguments<InstallArguments>((arguments, progress) => PatchActions.RemovePatch(arguments.Path, progress)),
+        ["rollback"] = WithArguments<RollbackArguments>((arguments, progress) => BackupActions.Rollback(arguments, progress)),
+        ["list-backups"] = WithArguments<InstallArguments>((arguments, progress) => BackupActions.ListBackups(arguments.Path)),
     };
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====

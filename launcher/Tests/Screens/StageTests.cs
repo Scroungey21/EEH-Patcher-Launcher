@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Screens/StageTests.cs
-// WHAT: Headless tests of the stage: the nav selection and its name tag, Tab order and the tag following keyboard focus, the panel opening and Escape closing it, its unclipped shadow and scroll-edge fade, the theme shortcut and the System theme, reduced motion dropping the pressed scale, the accessibility token swap, and Home's sentence and patch chip from a handed-in patch-state with the files and logs panels hosting their screens.
+// WHAT: Headless tests of the stage: the nav selection and its name tag, Tab order and the tag following keyboard focus, the panel opening and Escape closing it, its unclipped shadow and scroll-edge fade, the theme shortcut and the System theme, reduced motion dropping the pressed scale, the accessibility token swap, and Home's sentence and patch chip from a handed-in patch-state with the files and logs panels hosting their screens; the confirmation sheet over the open panel (Escape answers it, the panel stays) and the re-read of the patch state after a patch operation.
 // ROLE: Tests
-// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Tests/Screens/GameFilesScreenTests.cs
+// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Core/Shapes/PatchState.cs
 // EDIT HERE: OpenStage turns motion off (MainWindow.SetReducedMotion: every spring jumps), so the assertions see final values without driving frames.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -32,6 +32,7 @@ public sealed class StageTests
     private static MainWindow OpenStage()
     {
         var window = new MainWindow();
+        GameFilesScreenTests.StubActions(window.GameFilesView.PatchSection);
         window.SetReducedMotion(true);
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -259,7 +260,7 @@ public sealed class StageTests
         Assert.True(window.GameFilesView.IsVisible);
         Assert.False(window.LogsView.IsVisible);
         Assert.False(Named<TextBlock>(window, "PanelLine").IsVisible);
-        Assert.Equal("Applied and verified", window.GameFilesView.FindControl<TextBlock>("PatchTitle")!.Text);
+        Assert.Equal("Applied and verified", window.GameFilesView.PatchSection.FindControl<TextBlock>("PatchTitle")!.Text);
     }
 
     // The chip is reachable from the keyboard: Tab walks the stage until it lands on it (within one pass of every stop).
@@ -322,5 +323,54 @@ public sealed class StageTests
         Assert.False(Named<TextBlock>(window, "PanelLine").IsVisible);
         Assert.Equal(HomeScreen.NotFoundLine, window.HomeView.StatusLine);
         Assert.False(window.HomeView.PatchChipVisible);
+    }
+
+    // The sheet opens over the open panel (on Cancel, the question being destructive); Escape answers it with false and leaves the panel open; a second Escape then closes the panel.
+    [AvaloniaFact]
+    public void EscapeAnswersTheSheetBeforeItClosesThePanel()
+    {
+        var window = OpenStage();
+        Choose(window, "files");
+        Task<bool> answer = window.ConfirmationSheet.AskAsync("Remove the offline patch?", "Body", "Remove patch", true);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(window.ConfirmationSheet.IsOpen);
+        Assert.Same(window.ConfirmationSheet.Cancel, window.FocusManager?.GetFocusedElement());
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(answer.IsCompleted);
+        Assert.False(answer.Result);
+        Assert.True(window.IsPanelOpen);
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(window.IsPanelOpen);
+    }
+
+    // After a patch operation the stage re-reads the patch state for that install without blanking Home or the card first, and Home's chip follows.
+    [AvaloniaFact]
+    public void APatchOperationMakesTheStageReReadThePatchState()
+    {
+        var window = OpenStage();
+        window.ShowInspection(GameFilesScreenTests.Inspection(folder: "C:\\eeh-no-such-install"));
+        Dispatcher.UIThread.RunJobs();
+        string? asked = null;
+        window.ReadPatchStateAction = folder =>
+        {
+            asked = folder;
+            return GameFilesScreenTests.Inspection(state: PatchState.Original, folder: "C:\\eeh-no-such-install", helper: null);
+        };
+        var section = window.GameFilesView.PatchSection;
+        section.ConfirmAction = (_, _, _, _) => Task.FromResult(true);
+        section.RemovePatchAction = (_, _) => ActionResult.Failure(ErrorCode.GameRunning, "Close the game first: epic.exe is running from C:\\eeh-no-such-install. Nothing was changed.");
+        GameFilesScreenTests.Wait(section.RemovePatchAsync());
+        DateTime limit = DateTime.UtcNow.AddSeconds(10);
+        while (window.HomeView.PatchChipText != "Not applied" && DateTime.UtcNow < limit)
+        {
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(5);
+        }
+        Assert.Equal("C:\\eeh-no-such-install", asked);
+        Assert.Equal("Not applied", window.HomeView.PatchChipText);
+        Assert.Equal("Close the game first: epic.exe is running from C:\\eeh-no-such-install. Nothing was changed.", section.FindControl<TextBlock>("OperationStatus")!.Text);
+        Assert.Empty(window.ToastStack.Texts);
     }
 }

@@ -102,7 +102,8 @@ public sealed class ToolsActionsTests : IDisposable
         }
     }
 
-    private static bool MakeJunction(string link, string target)
+    // Also used by PatchLifecycleActionsTests (a Managed folder reached through a junction).
+    internal static bool MakeJunction(string link, string target)
     {
         var start = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
         using var process = System.Diagnostics.Process.Start(start)!;

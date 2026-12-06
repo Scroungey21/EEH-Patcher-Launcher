@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Connections/RestorationFolderConnection.cs
 // WHAT: The development copy's <install>\restoration folder, read only: the baseline manifests, the deploy backups (backups\live_*), the staged build and helper with their write times, and the verify runs (runs\*_verify_build). Never writes there.
 // ROLE: Connections
-// TALKS TO: launcher/Core/Shapes/BaselineEntry.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/DataFolderConnection.cs
+// TALKS TO: launcher/Core/Shapes/BaselineEntry.cs, launcher/Core/Shapes/BackupFile.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/DataFolderConnection.cs
 // EDIT HERE: the folder and file names are the constants in SETUP; they follow restoration/tools/deploy.py and verify_build.py.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -55,17 +55,52 @@ public static class RestorationFolderConnection
         }
     }
 
-    // SHA-256 of every backups\live_*\Assembly-CSharp.dll (the builds that deploys replaced).
-    public static IReadOnlyList<string> DeployBackupDllHashes(string restoration)
+    // The names of the backups\live_* deploy backups (folders only; listed, read and rolled back to, never written, moved or pruned).
+    public static IReadOnlyList<string> DeployBackupNames(string restoration)
+    {
+        return FileSystemConnection.FolderNames(Path.Combine(restoration, BackupsFolder))
+            .Where(name => name.StartsWith(DeployBackupPrefix, StringComparison.Ordinal))
+            .ToList();
+    }
+
+    public static string DeployBackupFolder(string restoration, string name)
+    {
+        return Path.Combine(restoration, BackupsFolder, name);
+    }
+
+    // A file inside a deploy backup (a bare file name such as EEHOffline.dll).
+    public static string DeployBackupFilePath(string restoration, string name, string fileName)
+    {
+        return Path.Combine(restoration, BackupsFolder, name, fileName);
+    }
+
+    // The named files of a deploy backup as they are now (present, size, SHA-256), with one log line.
+    public static IReadOnlyList<BackupFile> DeployBackupFiles(string restoration, string name, IReadOnlyList<string> fileNames)
+    {
+        var files = fileNames.Select(fileName =>
+        {
+            string path = DeployBackupFilePath(restoration, name, fileName);
+            bool present = FileSystemConnection.Exists(path);
+            return new BackupFile(fileName, present, present ? FileSystemConnection.SizeOf(path) : null, present ? FileSystemConnection.Sha256OfFile(path) : null);
+        }).ToList();
+        DataFolderConnection.AppendLogLine($"RestorationFolderConnection.DeployBackupFiles: hashed {files.Count(file => file.Present)} files of {name}");
+        return files;
+    }
+
+    // Every readable backups\live_*\Assembly-CSharp.dll (the builds that deploys replaced): its SHA-256 and the name in its .NET metadata (null when it is not
+    // a whole .NET assembly, a truncated copy for example). The caller decides which of them count as known builds.
+    public static IReadOnlyList<(string Sha256, string? AssemblyName)> DeployBackupDlls(string restoration)
     {
         string backups = Path.Combine(restoration, BackupsFolder);
-        var hashes = FileSystemConnection.FolderNames(backups)
+        var found = FileSystemConnection.FolderNames(backups)
             .Where(name => name.StartsWith(DeployBackupPrefix, StringComparison.Ordinal))
-            .Select(name => FileSystemConnection.Sha256OfFile(Path.Combine(backups, name, AssemblyFile)))
-            .OfType<string>()
+            .Select(name => Path.Combine(backups, name, AssemblyFile))
+            .Select(path => (Sha256: FileSystemConnection.Sha256OfFile(path), AssemblyName: FileSystemConnection.AssemblyNameOf(path)))
+            .Where(dll => dll.Sha256 is not null)
+            .Select(dll => (dll.Sha256!, dll.AssemblyName))
             .ToList();
-        DataFolderConnection.AppendLogLine($"RestorationFolderConnection.DeployBackupDllHashes: {hashes.Count} deploy backups in {backups}");
-        return hashes;
+        DataFolderConnection.AppendLogLine($"RestorationFolderConnection.DeployBackupDlls: {found.Count} deploy backups in {backups}, {found.Count(dll => dll.AssemblyName is null)} not a .NET assembly");
+        return found;
     }
 
     public static string? StagedDllHash(string restoration)
@@ -174,5 +209,5 @@ public static class RestorationFolderConnection
     }
 
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: called by launcher/Core/Actions/InstallActions.cs and launcher/Core/Actions/PatchActions.cs)
+    // (none: called by launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs and launcher/Core/Actions/BackupActions.cs)
 }

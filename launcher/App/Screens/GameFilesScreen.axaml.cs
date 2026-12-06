@@ -1,8 +1,8 @@
 // FILE: launcher/App/Screens/GameFilesScreen.axaml.cs
-// WHAT: The Game files screen's behaviour: shows the detected install, its engine line and the offline patch state handed in by the stage; runs Check files off the UI thread with live progress, a Cancel, and a plain result announced to screen readers; lets the user choose the game folder (stored by InstallActions.Remember); offers Steam's Verify integrity only for a Steam-library install.
+// WHAT: The Game files screen's behaviour: shows the detected install and its engine line, hands the patch state to its patch section (launcher/App/Screens/GameFilesPatchSection.axaml.cs: the patch card, the operations and Roll back); runs Check files off the UI thread with live progress, a Cancel, and a plain result announced to screen readers; lets the user choose the game folder (stored by InstallActions.Remember); offers Steam's Verify integrity only for a Steam-library install.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Design/Spring.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstallSource.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileDifferenceKind.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/ProgressLine.cs
-// EDIT HERE: the sentences are the constants in SETUP and the small text functions below them; Phase 2 enables Verify, Repair and Remove patch and fills Roll back.
+// TALKS TO: launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesPatchSection.axaml, launcher/App/Screens/GameFilesPatchSection.axaml.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstallSource.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileDifferenceKind.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/ProgressLine.cs
+// EDIT HERE: the sentences are the constants in SETUP and the small text functions below them; the patch card's sentences are in the patch section. Check files and the patch operations never run together (ShowBusy).
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia.Automation;
@@ -28,7 +28,6 @@ public partial class GameFilesScreen : UserControl
     private const string CheckLabel = "Check files";
     private const string CancelLabel = "Cancel";
     private const string StoppingLine = "Stopping after the current file";
-    private const int ShortHash = 16;
     private static readonly string[] ToneClasses = ["ok", "warn", "bad"];
 
     private readonly Spring bar;
@@ -46,11 +45,19 @@ public partial class GameFilesScreen : UserControl
         ChangeButton.Click += OnChangeClick;
         CheckButton.Click += async (_, _) => await CheckOrCancelAsync();
         SteamVerifyButton.Click += OnSteamVerifyClick;
+        Patch.RunningChanged += (_, _) => ShowBusy();
+        Patch.PatchChanged += (_, folder) => PatchChanged?.Invoke(this, folder);
         Show(null);
     }
 
     // Raised after the user chose a folder that holds the game and it was stored as the last used folder; the stage then re-reads the patch state.
     public event EventHandler<Install>? InstallChanged;
+
+    // Raised with the install folder after Verify, Repair, Remove patch or Roll back; the stage re-reads the patch state (Home's chip and this card).
+    public event EventHandler<string>? PatchChanged;
+
+    // The patch card and Roll back list (their actions, sheet and toast are settable there).
+    public GameFilesPatchSection PatchSection => Patch;
 
     // Check files itself; a test replaces it with a stub. Runs on a worker thread; Cancel cancels the token.
     public Func<string, IProgress<ProgressLine>, CancellationToken, ActionResult> CheckFilesAction { get; set; } = InstallActions.CheckFiles;
@@ -75,8 +82,8 @@ public partial class GameFilesScreen : UserControl
         install = inspection?.Ok == true ? inspection.Data?.GetValueOrDefault(InstallActions.InstallKey) as Install : null;
         var patch = install is null ? null : inspection!.Data?.GetValueOrDefault(PatchActions.PatchKey) as PatchStatus;
         ShowInstall(inspection, install);
-        ShowPatch(patch, inspection is null);
-        CheckButton.IsEnabled = install is not null || checking;
+        Patch.Show(install, patch, inspection is null);
+        CheckButton.IsEnabled = (install is not null && !Patch.IsRunning) || checking;
         if (!checking)
         {
             CheckStatus.Text = install is null && inspection is not null ? ChooseFirst : NotChecked;
@@ -114,41 +121,8 @@ public partial class GameFilesScreen : UserControl
         return parts.Count == 0 ? "The engine version could not be read." : string.Join(", ", parts);
     }
 
-    private void ShowPatch(PatchStatus? patch, bool loading)
-    {
-        PatchTitle.Text = patch is not null ? TitleOf(patch.State) : loading ? "Checking" : "Not checked";
-        PatchHashes.Text = patch is null ? string.Empty : HashLine(patch);
-        PatchHashes.IsVisible = patch is not null;
-        PatchReason.Text = patch?.Reason ?? (loading ? "Reading the patch state." : "Choose the game folder to check the offline patch.");
-        PatchSummary.Text = patch?.Counts is PatchCounts counts ? CountsText(counts) : string.Empty;
-        SetTone(PatchIcon, patch?.State switch
-        {
-            PatchState.PatchedVerified => "ok",
-            PatchState.Modified => "bad",
-            null => null,
-            _ => "warn",
-        });
-    }
-
-    // "Assembly-CSharp 7dea6f83b04b54eb   EEHOffline c445e6ed772199d7": the first 16 hex digits in lower case, as the concept shows them.
-    public static string HashLine(PatchStatus patch)
-    {
-        static string Short(string? hash) => hash is null ? "missing" : hash[..Math.Min(ShortHash, hash.Length)].ToLowerInvariant();
-        return $"Assembly-CSharp {Short(patch.LiveSha256)}   EEHOffline {Short(patch.HelperSha256)}";
-    }
-
-    // "82 patches: 81 change the game, 1 has no effect (ISS-003)", singular and plural right; failed patches are named when there are any.
-    public static string CountsText(PatchCounts counts)
-    {
-        string text = $"{counts.Total} patches: {counts.Applied} {(counts.Applied == 1 ? "changes" : "change")} the game";
-        if (counts.NoOp > 0)
-        {
-            text += $", {counts.NoOp} {(counts.NoOp == 1 ? "has" : "have")} no effect (ISS-003)";
-        }
-        return counts.Failed > 0 ? $"{text}, {counts.Failed} failed" : text;
-    }
-
-    private static void SetTone(Border icon, string? tone)
+    // Sets one of the tone classes (ok, warn, bad) on a status icon, or none; the patch section uses it too.
+    internal static void SetTone(Border icon, string? tone)
     {
         foreach (string name in ToneClasses)
         {
@@ -218,10 +192,17 @@ public partial class GameFilesScreen : UserControl
     private void SetChecking(bool running)
     {
         checking = running;
-        CheckButton.IsEnabled = running || install is not null;
         CheckButton.Content = running ? CancelLabel : CheckLabel;
         AutomationProperties.SetName(CheckButton, running ? "Cancel the file check" : CheckLabel);
-        ChangeButton.IsEnabled = !running;
+        Patch.IsBlocked = running;
+        ShowBusy();
+    }
+
+    // Check files and the patch operations read and write the same files: while one runs the other is off, and Change is off for both.
+    private void ShowBusy()
+    {
+        CheckButton.IsEnabled = checking || (install is not null && !Patch.IsRunning);
+        ChangeButton.IsEnabled = !checking && !Patch.IsRunning;
     }
 
     private void ShowCheckResult(ActionResult result)
@@ -302,7 +283,7 @@ public partial class GameFilesScreen : UserControl
     private async void OnChangeClick(object? sender, RoutedEventArgs arguments)
     {
         var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
-        if (storage is null || checking)
+        if (storage is null || checking || Patch.IsRunning)
         {
             return;
         }
@@ -314,7 +295,7 @@ public partial class GameFilesScreen : UserControl
         }
         ChangeButton.IsEnabled = false;
         ActionResult remembered = await Task.Run(() => Guarded(() => InstallActions.Remember(path)));
-        ChangeButton.IsEnabled = true;
+        ShowBusy();
         if (!remembered.Ok || remembered.Data?.GetValueOrDefault(InstallActions.InstallKey) is not Install chosen)
         {
             InstallLine.Classes.Set(MonoClass, false);

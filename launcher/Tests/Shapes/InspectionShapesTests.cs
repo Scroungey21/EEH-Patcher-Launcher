@@ -50,7 +50,7 @@ public class InspectionShapesTests
         var status = new PatchStatus(PatchState.Original, "Matches the original.", "AA", "AA", null, null, new PatchCounts(82, 81, 1, 0), null);
 
         Assert.Equal(
-            "{\"state\":\"original\",\"reason\":\"Matches the original.\",\"liveSha256\":\"AA\",\"originalSha256\":\"AA\",\"verifiedSha256\":null,\"helperSha256\":null,\"counts\":{\"total\":82,\"applied\":81,\"noOp\":1,\"failed\":0},\"proofRun\":null}",
+            "{\"state\":\"original\",\"reason\":\"Matches the original.\",\"liveSha256\":\"AA\",\"originalSha256\":\"AA\",\"verifiedSha256\":null,\"helperSha256\":null,\"counts\":{\"total\":82,\"applied\":81,\"noOp\":1,\"failed\":0},\"proofRun\":null,\"verifiedUtc\":null,\"interrupted\":null}",
             JsonSerializer.Serialize(status));
     }
 

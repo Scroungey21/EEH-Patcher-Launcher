@@ -51,7 +51,7 @@ public static class LogsActions
         return ActionResult.Success(new Dictionary<string, object?> { [LogKey] = path });
     }
 
-    // Game: <install>\epic_Data\output_log.txt. Launcher: the data folder's launcher.log. Patcher: patcher.log of the newest restoration verify run (Phase 1).
+    // Game: <install>\epic_Data\output_log.txt. Launcher: the data folder's launcher.log. Patcher: the launcher's own patch\patcher.log once verify or repair has run, else patcher.log of the newest restoration verify run.
     private static string? LogPath(LogSource source, string? installFolder)
     {
         return source switch

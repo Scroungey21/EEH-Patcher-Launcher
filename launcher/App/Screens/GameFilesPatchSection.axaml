@@ -1,0 +1,74 @@
+<!--
+FILE: launcher/App/Screens/GameFilesPatchSection.axaml
+WHAT: Layout of the Game files screen's patch section (the concept's #screen-files, from "Offline patch" down): the warning note of an operation that did not finish, the offline patch card with Verify, Repair and Remove patch, the patch reason, the status line of the last operation with the seconds it has run, and the Roll back list.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/GameFilesPatchSection.axaml.cs, launcher/App/Design/IconGlyph.cs
+EDIT HERE: a section of launcher/App/Screens/GameFilesScreen.axaml, hosted only by it; the fixed wording is here, everything from the patch state, the operations and the backups list is filled in by the code-behind. PatchReason and OperationStatus are polite live regions (OperationStatus is hidden while empty); OperationElapsed ticks once a second while an operation runs and is not a live region.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.GameFilesPatchSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel>
+    <!-- an operation that did not finish (the concept's .note.warn pattern from Saves) -->
+    <Border x:Name="InterruptedNote" Classes="note warn" Margin="0,24,0,0" IsVisible="False">
+      <DockPanel>
+        <design:IconGlyph Data="{DynamicResource IconAlert}" DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
+          <Button x:Name="InterruptedRollBackButton" Classes="btn" Content="Roll back" />
+          <Button x:Name="InterruptedRepairButton" Classes="btn btn-primary" Content="Repair" AutomationProperties.Name="Repair the offline patch after the operation that did not finish" />
+        </StackPanel>
+        <TextBlock x:Name="InterruptedText" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <!-- offline patch -->
+    <DockPanel Classes="section-head">
+      <TextBlock Classes="section-title" Text="Offline patch" DockPanel.Dock="Left" Margin="0,0,16,0" />
+      <TextBlock x:Name="PatchSummary" Classes="section-note" />
+    </DockPanel>
+    <Border Classes="group">
+      <StackPanel>
+        <Border Classes="item">
+          <DockPanel>
+            <Border x:Name="PatchIcon" Classes="ico" DockPanel.Dock="Left">
+              <design:IconGlyph Data="{DynamicResource IconShield}" />
+            </Border>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button x:Name="VerifyButton" Classes="btn" Content="Verify" IsEnabled="False" AutomationProperties.Name="Verify the offline patch" />
+              <Button x:Name="RepairButton" Classes="btn" Content="Repair" IsEnabled="False" AutomationProperties.Name="Repair the offline patch" />
+              <Button x:Name="RemovePatchButton" Classes="btn btn-danger" Content="Remove patch" IsEnabled="False" AutomationProperties.Name="Remove the offline patch" />
+            </StackPanel>
+            <StackPanel Margin="12,0" VerticalAlignment="Center">
+              <TextBlock x:Name="PatchTitle" Classes="item-title" />
+              <TextBlock x:Name="PatchHashes" Classes="item-sub mono" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Classes="item">
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="PatchReason" Classes="status-line" Margin="0" AutomationProperties.LiveSetting="Polite" />
+            <DockPanel>
+              <TextBlock x:Name="OperationElapsed" Classes="status-line mono" DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Bottom" IsVisible="False" AutomationProperties.LiveSetting="Off" />
+              <TextBlock x:Name="OperationStatus" Classes="status-line" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Border>
+
+    <!-- roll back: one row per backup, newest first (BackupActions.ListBackups) -->
+    <DockPanel Classes="section-head">
+      <TextBlock Classes="section-title" Text="Roll back" DockPanel.Dock="Left" Margin="0,0,16,0" />
+      <TextBlock Classes="section-note" Text="Every repair, removal and roll back keeps the files it replaced" />
+    </DockPanel>
+    <Border Classes="group">
+      <StackPanel x:Name="BackupList" />
+    </Border>
+  </StackPanel>
+</UserControl>

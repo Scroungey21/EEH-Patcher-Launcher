@@ -34,7 +34,7 @@
 #   word with the same spelling can add a false entry; reflection or dynamic lookup is invisible. Extra entries naming existing non-source files are allowed.
 # - Imports are found from "using EEH...;" lines, fully qualified EEH.* names and AXAML "using:" xmlns; each maps to a role by the longest matching role namespace.
 # - AXAML is read as text: comments are blanked, strings are kept. Banners and headers are XML comments. An .axaml with x:Class needs its .axaml.cs and the reverse.
-# - Build files (csproj, slnx) have TALKS TO compared with their ProjectReference / Project Path entries. Python is measured with ast (header, banners, names, function length only).
+# - Build files (csproj, slnx) have TALKS TO compared with their ProjectReference / Project Path entries and the .csproj paths they build through an MSBuild task. Python is measured with ast (header, banners, names, function length only).
 # - File kinds other than .cs .axaml .csproj .props .slnx .py are ignored. ARCHITECTURE.md paths are checked by exact case against the disk.
 
 # ===== 1. SETUP: imports, settings, connections, tools =====
@@ -68,7 +68,9 @@ USING_LINE = re.compile(r"^\s*(?:global\s+)?using\s+(?:static\s+)?(?:\w+\s*=\s*)
 QUALIFIED_NAME = re.compile(r"\bEEH(?:\.\w+)+")
 XMLNS_USING = re.compile(r'xmlns(?::\w+)?="(?:using|clr-namespace):(EEH[\w.]*)')
 X_CLASS = re.compile(r'x:Class="([\w.]+)"')
-PROJECT_LINK = re.compile(r'<ProjectReference\s+Include="([^"]+)"|<Project\s+Path="([^"]+)"')
+# A project another build file links (ProjectReference, a solution's Project Path) or builds itself (a .csproj path relative to the build file, given to an
+# MSBuild task through a property, as launcher/Core/EEH.Core.csproj does for IlPatcher and the helper).
+PROJECT_LINK = re.compile(r'<ProjectReference\s+Include="([^"]+)"|<Project\s+Path="([^"]+)"|\$\(MSBuildThisFileDirectory\)([^<>;"$]+?\.csproj)')
 ATTRIBUTE = re.compile(r"\[[^\[\]]*\]")
 TYPE_HEADER = re.compile(r"^(?:\w+\s+)*?(?:class|struct|interface|enum|record|namespace)\b")
 FUNCTION_HEADER = re.compile(r"^[^=()]*?\b(\w+)\s*(?:<[^()]*>)?\s*\(")
@@ -270,8 +272,8 @@ def repo_relative(path):
 
 def build_talks(sf):
     found = set()
-    for include, location in PROJECT_LINK.findall(sf.code):
-        target = (sf.path.parent / (include or location).replace("\\", "/"))
+    for include, location, built in PROJECT_LINK.findall(sf.code):
+        target = (sf.path.parent / (include or location or built).replace("\\", "/"))
         found.add(repo_relative(target))
     return found
 

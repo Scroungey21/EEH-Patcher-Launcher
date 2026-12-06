@@ -1,13 +1,14 @@
 // FILE: launcher/App/MainWindow.axaml.cs
-// WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files and Logs screens in it, runs patch-state in the background and hands the result to Home, Game files and Logs, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and moves the frameless window.
+// WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files and Logs screens in it, runs patch-state in the background and hands the result to Home, Game files and Logs (again after every patch operation), hosts the one confirmation sheet and the toast stack and places them over the open panel, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and moves the frameless window.
 // ROLE: Screens
-// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs
+// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs
 // EDIT HERE: the panel motion values (the concept's setPanel) and the placeholder lines of the screens not built yet are in SETUP; a new screen is hosted in FillPanel; Ctrl+Shift+L flips Dark and Light for the demo.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
@@ -96,6 +97,10 @@ public partial class MainWindow : Window
 
     public LogsScreen LogsView => Logs;
 
+    public Sheet ConfirmationSheet => ConfirmSheet;
+
+    public Toast ToastStack => Toasts;
+
     // The concept's applyTheme: "system" follows the Windows app mode (light or dark), anything else but "light" is dark.
     public static ThemeVariant ThemeFor(string key, PlatformThemeVariant system) => key switch
     {
@@ -121,6 +126,7 @@ public partial class MainWindow : Window
         }
         ScreenPanel.IsEnabled = open;
         Home.IsEnabled = !open;
+        PlaceOverlays();
         panel.To(open ? 1 : 0);
         blur.To(open ? 1 : 0);
         home.To(open ? 0 : 1);
@@ -240,6 +246,9 @@ public partial class MainWindow : Window
         Home.LaunchOptionsChosen += (_, _) => ShowScreen(TuningKey);
         Home.PatchChipChosen += (_, _) => ShowScreen(FilesKey);
         GameFiles.InstallChanged += async (_, install) => await RefreshInspectionAsync(install.Folder);
+        GameFiles.PatchChanged += async (_, folder) => await RefreshInspectionAsync(folder, afterOperation: true);
+        GameFiles.PatchSection.ConfirmAction = ConfirmSheet.AskAsync;
+        GameFiles.PatchSection.ToastAction = Toasts.Show;
         MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
         QuitButton.Click += (_, _) => Close();
         ThemeSwitch.SelectionChanged += (_, key) => SetTheme(key);
@@ -275,9 +284,21 @@ public partial class MainWindow : Window
         double widest = this.FindResource("PanelWidth") is double cap ? cap : 1080;
         double width = Stage.Bounds.Width;
         ScreenPanel.Width = Math.Max(0, Math.Min(widest, width - 2 * edge));
+        PlaceOverlays();
         Home.FitTitle(width);
         // The panel title's tight line height (1.1) suits Lithos only; the system font's taller glyphs would be cut at the bottom.
         PanelTitle.LineHeight = DataFolderFonts.IsInUse(PanelTitle.FontFamily) ? PanelTitle.FontSize * PanelTitleLineHeight : double.NaN;
+    }
+
+    // The concept's sheet and toasts over an open panel: the sheet centred on the panel, the toasts inside its bottom edge; over Home, on the window.
+    private void PlaceOverlays()
+    {
+        double edge = this.FindResource("Edge") is double found ? found : 28;
+        double top = this.FindResource("PanelTop") is double panelTop ? panelTop : 112;
+        double right = Math.Max(0, Stage.Bounds.Width - edge - (double.IsNaN(ScreenPanel.Width) ? 0 : ScreenPanel.Width));
+        ConfirmSheet.SetArea(IsPanelOpen ? new Thickness(edge, top, right, edge) : default);
+        Toasts.HorizontalAlignment = HorizontalAlignment.Stretch;
+        Toasts.Margin = IsPanelOpen ? new Thickness(edge, 0, right, edge + 16) : new Thickness(0, 0, 0, 24);
     }
 
     // The result of PatchActions.GetPatchState (install and patch, or the detect failure) goes to Home, Game files and Logs.
@@ -292,14 +313,18 @@ public partial class MainWindow : Window
     // Reads patch-state; a test replaces it with a stub. Runs on a worker thread.
     public Func<string?, ActionResult> ReadPatchStateAction { get; set; } = ReadPatchState;
 
-    // Runs patch-state off the UI thread: at start with no folder (last used folder, then Steam), after Change with the chosen one. Only the newest
-    // request is shown: the slow start-up search that finishes after a Change is dropped. Called by launcher/App/App.axaml.cs under the desktop
+    // Runs patch-state off the UI thread: at start with no folder (last used folder, then Steam), after Change with the chosen one, after a patch
+    // operation with its install (afterOperation: the screens keep what they show until the new state arrives, and art is never extracted). Only the
+    // newest request is shown: the slow start-up search that finishes after a Change is dropped. Called by launcher/App/App.axaml.cs under the desktop
     // lifetime only, so headless tests never read the registry or Steam.
-    public async Task RefreshInspectionAsync(string? folder)
+    public async Task RefreshInspectionAsync(string? folder, bool afterOperation = false)
     {
         int mine = ++inspectionGeneration;
-        Home.ShowStatus(null);
-        GameFiles.Show(null);
+        if (!afterOperation)
+        {
+            Home.ShowStatus(null);
+            GameFiles.Show(null);
+        }
         Func<string?, ActionResult> read = ReadPatchStateAction;
         ActionResult inspection = await Task.Run(() => read(folder));
         if (mine != inspectionGeneration)
@@ -307,7 +332,7 @@ public partial class MainWindow : Window
             return;
         }
         ShowInspection(inspection);
-        if (folder is not null && inspection.Ok)
+        if (folder is not null && inspection.Ok && !afterOperation)
         {
             (Application.Current as App)?.ExtractArtWhenMissing();
         }
@@ -341,11 +366,16 @@ public partial class MainWindow : Window
     }
 
     // ===== 3. RUN: what executes when this file is used =====
-    // Escape closes the open panel (the concept's keydown); Ctrl+Shift+L flips Dark and Light (demo only, until Settings is built).
+    // Escape answers an open sheet with Cancel, else closes the open panel (the concept's keydown); Ctrl+Shift+L flips Dark and Light (demo only, until Settings is built).
     protected override void OnKeyDown(KeyEventArgs arguments)
     {
         bool themeShortcut = arguments.Key == Key.L && arguments.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift);
-        if (arguments.Key == Key.Escape && IsPanelOpen)
+        if (arguments.Key == Key.Escape && ConfirmSheet.IsOpen)
+        {
+            ConfirmSheet.Dismiss();
+            arguments.Handled = true;
+        }
+        else if (arguments.Key == Key.Escape && IsPanelOpen)
         {
             ShowScreen(NavRail.HomeKey);
             arguments.Handled = true;

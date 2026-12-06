@@ -1,14 +1,15 @@
 <!--
 FILE: launcher/App/Screens/GameFilesScreen.axaml
-WHAT: Layout of the Game files screen (BUILD_PROMPT 5.2, the concept's #screen-files): the install and engine rows, Check files with its progress bar and status line, the Steam note, the offline patch group, and the Roll back section.
+WHAT: Layout of the Game files screen (BUILD_PROMPT 5.2, the concept's #screen-files): the install and engine rows, Check files with its progress bar and status line, the Steam note, then the patch section (offline patch card, interrupted-operation note, Roll back list).
 ROLE: Screens
-TALKS TO: launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Design/IconGlyph.cs
-EDIT HERE: the wording that never changes is written here (the Steam warning sits beside the link it warns about; CheckStatus and PatchReason are polite live regions); everything that comes from the install, the check or the patch state is filled in by the code-behind.
+TALKS TO: launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/GameFilesPatchSection.axaml, launcher/App/Screens/GameFilesPatchSection.axaml.cs, launcher/App/Design/IconGlyph.cs
+EDIT HERE: the wording that never changes is written here (the Steam warning sits beside the link it warns about; CheckStatus is a polite live region); everything that comes from the install, the check or the patch state is filled in by the code-behind.
 -->
 <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:design="using:EEH.Launcher.Design"
+             xmlns:screens="using:EEH.Launcher.Screens"
              x:Class="EEH.Launcher.Screens.GameFilesScreen">
   <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
   <!-- (none: functions live in the code-behind) -->
@@ -73,54 +74,12 @@ EDIT HERE: the wording that never changes is written here (the Steam warning sit
       <StackPanel Spacing="4">
         <TextBlock Text="To check against the original game, use Steam's Verify integrity." />
         <TextBlock x:Name="SteamVerifyWarning" IsVisible="False"
-                   Text="Steam puts its own copy of every game file back, so verifying removes the offline patch. Repair (Phase 2) applies it again." />
+                   Text="Steam puts its own copy of every game file back, so verifying removes the offline patch. Repair applies it again." />
         <Button x:Name="SteamVerifyButton" Classes="btn-link" Content="Verify integrity in Steam" IsVisible="False" />
       </StackPanel>
     </Border>
 
-    <!-- offline patch -->
-    <DockPanel Classes="section-head">
-      <TextBlock Classes="section-title" Text="Offline patch" DockPanel.Dock="Left" Margin="0,0,16,0" />
-      <TextBlock x:Name="PatchSummary" Classes="section-note" />
-    </DockPanel>
-    <Border Classes="group">
-      <StackPanel>
-        <Border Classes="item">
-          <DockPanel>
-            <Border x:Name="PatchIcon" Classes="ico" DockPanel.Dock="Left">
-              <design:IconGlyph Data="{DynamicResource IconShield}" />
-            </Border>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-              <Button x:Name="VerifyButton" Classes="btn" Content="Verify" IsEnabled="False" />
-              <Button x:Name="RepairButton" Classes="btn" Content="Repair" IsEnabled="False" />
-              <Button x:Name="RemovePatchButton" Classes="btn btn-danger" Content="Remove patch" IsEnabled="False" />
-            </StackPanel>
-            <StackPanel Margin="12,0" VerticalAlignment="Center">
-              <TextBlock x:Name="PatchTitle" Classes="item-title" />
-              <TextBlock x:Name="PatchHashes" Classes="item-sub mono" />
-            </StackPanel>
-          </DockPanel>
-        </Border>
-        <Border Classes="item">
-          <StackPanel VerticalAlignment="Center">
-            <TextBlock x:Name="PatchReason" Classes="status-line" Margin="0" AutomationProperties.LiveSetting="Polite" />
-            <TextBlock x:Name="PhaseLine" Classes="status-line" Text="Verify, Repair and Remove patch arrive in Phase 2." />
-          </StackPanel>
-        </Border>
-      </StackPanel>
-    </Border>
-
-    <!-- roll back -->
-    <DockPanel Classes="section-head">
-      <TextBlock Classes="section-title" Text="Roll back" DockPanel.Dock="Left" Margin="0,0,16,0" />
-      <TextBlock Classes="section-note" Text="Every deploy keeps the files it replaced" />
-    </DockPanel>
-    <Border Classes="group">
-      <StackPanel>
-        <Border Classes="item">
-          <TextBlock Classes="item-sub" VerticalAlignment="Center" Text="Rolling back arrives in Phase 2." />
-        </Border>
-      </StackPanel>
-    </Border>
+    <!-- offline patch, the interrupted-operation note and Roll back (launcher/App/Screens/GameFilesPatchSection.axaml) -->
+    <screens:GameFilesPatchSection x:Name="Patch" />
   </StackPanel>
 </UserControl>

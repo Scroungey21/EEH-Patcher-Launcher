@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Rules/PatchStateRulesTests.cs
-// WHAT: Tests the patch-state rules: one test per state of the BUILD_PROMPT 7.4 table, every way the read-only proof can fail (the checks, the report, the original, the write times, the helper), the plain install without .orig, the reviewers' forged runs, the newest verify run (never one dated in the future) and the patch counts.
+// WHAT: Tests the patch-state rules: one test per state of the BUILD_PROMPT 7.4 table, every way the read-only proof can fail (the checks, the report, the original, the write times, the helper), the plain install without .orig, the reviewers' forged runs, the newest verify run (never one dated in the future), the patch counts, and the Phase 2 rows: verify records (shipped or other patcher, helper missing or other, row order against the Phase 1 proof and the original) and the interrupted journal.
 // ROLE: Tests
-// TALKS TO: launcher/Core/Rules/PatchStateRules.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchEvidence.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/VerifyRun.cs
+// TALKS TO: launcher/Core/Rules/PatchStateRules.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchEvidence.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/PatchVerifyRecord.cs, launcher/Core/Shapes/VerifyRun.cs
 
 using EEH.Core.Rules;
 using EEH.Core.Shapes;
@@ -62,7 +62,7 @@ public class PatchStateRulesTests
         PatchStatus status = PatchStateRules.Decide(Evidence(Staged));
 
         Assert.Equal(PatchState.PatchedVerified, status.State);
-        Assert.Equal($"Assembly-CSharp.dll is the build that verify run {RunName} made from the original, and EEHOffline.dll is the helper it built (a read-only check of the restoration's records; Phase 2 re-patches to verify).", status.Reason);
+        Assert.Equal($"Assembly-CSharp.dll is the build that verify run {RunName} made from the original, and EEHOffline.dll is the helper it built (a read-only check of the restoration's records).", status.Reason);
         Assert.Equal(Staged, status.VerifiedSha256);
         Assert.Equal(RunName, status.ProofRun);
         Assert.Equal(Counts, status.Counts);
@@ -111,7 +111,7 @@ public class PatchStateRulesTests
 
         Assert.Equal(PatchState.Modified, status.State);
         Assert.Equal("Assembly-CSharp.dll matches no known build. " + PatchStateRules.NoRestorationFolder, status.Reason);
-        Assert.Contains("Phase 2", status.Reason);
+        Assert.Contains("run Verify", status.Reason);
     }
 
     public static TheoryData<string, string> ProofFailures() => new()
@@ -235,5 +235,133 @@ public class PatchStateRulesTests
         string[] statuses = [.. Enumerable.Repeat("applied", 81), "no-op", "failed", "skipped"];
 
         Assert.Equal(new PatchCounts(84, 81, 1, 1), PatchStateRules.CountPatches(statuses));
+    }
+
+    // ===== Phase 2 rows: verify records and the journal =====
+    private const string ShippedPatcher = "D57A81E7C251B731";
+    private const string Fresh = "1111111111111111111111111111111111111111111111111111111111111111";
+    private static readonly DateTimeOffset RecordTime = new(2026, 12, 6, 13, 5, 0, TimeSpan.Zero);
+
+    private static PatchVerifyRecord Record(string patcher = ShippedPatcher, string patched = Fresh, string helper = Helper) =>
+        new(Original, patcher, patched, helper, Counts, RecordTime);
+
+    // No restoration folder (Phase 1 would say modified), the shipped patcher and helper known, and the given records.
+    private static PatchEvidence RecordEvidence(string? live, string? helper, params PatchVerifyRecord[] records) =>
+        new(live, Original, helper, null, null, [], VerifyRecords: records, ShippedPatcherSha256: ShippedPatcher, ShippedHelperSha256: Helper);
+
+    [Fact]
+    public void AShippedPatcherRecordOfTheLiveDllWithTheShippedHelperIsPatchedVerified()
+    {
+        PatchStatus status = PatchStateRules.Decide(RecordEvidence(Fresh.ToLowerInvariant(), Helper, Record()), PatchStateRules.NoRestorationFolder);
+
+        Assert.Equal(PatchState.PatchedVerified, status.State);
+        Assert.Equal("Assembly-CSharp.dll is the fresh patch of the original that this launcher made on 2026-12-06 13:05, and EEHOffline.dll is the helper it ships.", status.Reason);
+        Assert.Equal(RecordTime, status.VerifiedUtc);
+        Assert.Equal(Fresh, status.VerifiedSha256);
+        Assert.Equal(Counts, status.Counts);
+        Assert.Null(status.ProofRun);
+    }
+
+    [Fact]
+    public void TheRecordTimeIsShownInTheGivenZone()
+    {
+        TimeZoneInfo plusTwo = TimeZoneInfo.CreateCustomTimeZone("plus two", TimeSpan.FromHours(2), "plus two", "plus two");
+
+        PatchStatus status = PatchStateRules.Decide(RecordEvidence(Fresh, Helper, Record()), null, plusTwo);
+
+        Assert.Contains("made on 2026-12-06 15:05", status.Reason);
+    }
+
+    [Fact]
+    public void AShippedPatcherRecordWithAMissingOrOtherHelperIsOutdated()
+    {
+        PatchStatus missing = PatchStateRules.Decide(RecordEvidence(Fresh, null, Record()), PatchStateRules.NoRestorationFolder);
+        PatchStatus other = PatchStateRules.Decide(RecordEvidence(Fresh, Unknown, Record()), PatchStateRules.NoRestorationFolder);
+
+        Assert.Equal(PatchState.PatchedOutdated, missing.State);
+        Assert.Equal("Assembly-CSharp.dll is the fresh patch, but EEHOffline.dll is missing.", missing.Reason);
+        Assert.Equal(PatchState.PatchedOutdated, other.State);
+        Assert.Equal("Assembly-CSharp.dll is the fresh patch, but EEHOffline.dll is not the helper this launcher ships.", other.Reason);
+    }
+
+    [Fact]
+    public void ARecordByAnotherPatcherBuildIsOutdated()
+    {
+        PatchStatus status = PatchStateRules.Decide(RecordEvidence(Fresh, Helper, Record(patcher: "OTHERPATCHER")), PatchStateRules.NoRestorationFolder);
+
+        Assert.Equal(PatchState.PatchedOutdated, status.State);
+        Assert.StartsWith("Assembly-CSharp.dll is a fresh patch of the original verified with another patcher build", status.Reason);
+    }
+
+    [Fact]
+    public void ARecordOfAnotherDllOrAnotherOriginalProvesNothing()
+    {
+        PatchVerifyRecord otherOriginal = Record() with { OriginalSha256 = Earlier };
+
+        Assert.Equal(PatchState.Modified, PatchStateRules.Decide(RecordEvidence(Fresh, Helper, Record(patched: Unknown)), PatchStateRules.NoRestorationFolder).State);
+        Assert.Equal(PatchState.Modified, PatchStateRules.Decide(RecordEvidence(Fresh, Helper, otherOriginal), PatchStateRules.NoRestorationFolder).State);
+    }
+
+    // Row order: a record never takes away a Phase 1 proof, and the original row comes before any record.
+    [Fact]
+    public void APhaseOneProofStaysVerifiedNextToAnOtherPatcherRecord()
+    {
+        PatchEvidence evidence = Evidence(Staged) with
+        {
+            VerifyRecords = [Record(patcher: "OTHERPATCHER", patched: Staged)], ShippedPatcherSha256 = ShippedPatcher, ShippedHelperSha256 = Helper,
+        };
+
+        PatchStatus status = PatchStateRules.Decide(evidence);
+
+        Assert.Equal(PatchState.PatchedVerified, status.State);
+        Assert.Equal(RunName, status.ProofRun);
+        Assert.Null(status.VerifiedUtc);
+    }
+
+    [Fact]
+    public void TheOriginalWinsOverAnyRecordAndNamesALeftHelper()
+    {
+        PatchStatus status = PatchStateRules.Decide(RecordEvidence(Original, Helper, Record(patched: Original)), PatchStateRules.NoRestorationFolder);
+
+        Assert.Equal(PatchState.Original, status.State);
+        Assert.Equal("Assembly-CSharp.dll is the original game file: the offline patch is not applied. EEHOffline.dll is still in the folder.", status.Reason);
+    }
+
+    [Fact]
+    public void AJournalAddsInterruptedAndASentenceToTheHashState()
+    {
+        var journal = new PatchJournal(PatchOperation.Repair, "C:\\Game", "20261206_140301", "writing", new DateTimeOffset(2026, 12, 6, 14, 3, 0, TimeSpan.Zero), 42, []);
+        var early = journal with { Operation = PatchOperation.RemovePatch, BackupId = null };
+
+        PatchStatus status = PatchStateRules.Decide(RecordEvidence(Fresh, Helper, Record()) with { Journal = journal });
+        PatchStatus before = PatchStateRules.Decide(RecordEvidence(Original, null) with { Journal = early });
+
+        Assert.Equal(PatchState.PatchedVerified, status.State);
+        Assert.Same(journal, status.Interrupted);
+        Assert.EndsWith(" An earlier repair did not finish (started 2026-12-06 14:03). Its backup is 20261206_140301: roll back to it, or Repair.", status.Reason);
+        Assert.Equal(PatchState.Original, before.State);
+        Assert.Contains("An earlier remove patch did not finish (started 2026-12-06 14:03) before its backup was written", before.Reason);
+    }
+
+    [Fact]
+    public void StateOfJudgesOtherFilesAndLeavesTheJournalOut()
+    {
+        var journal = new PatchJournal(PatchOperation.Rollback, "C:\\Game", null, "backing-up", RecordTime, 42, []);
+        PatchEvidence evidence = RecordEvidence(Original, null, Record()) with { Journal = journal };
+
+        Assert.Equal(PatchState.PatchedVerified, PatchStateRules.StateOf(Fresh, Helper, evidence));
+        Assert.Equal(PatchState.PatchedOutdated, PatchStateRules.StateOf(Fresh, null, evidence, PatchStateRules.NoRestorationFolder));
+        Assert.Equal(PatchState.Original, PatchStateRules.StateOf(Original, null, evidence));
+        Assert.Equal(PatchState.NotFound, PatchStateRules.StateOf(null, Helper, evidence));
+    }
+
+    [Theory]
+    [InlineData(PatchOperation.Repair, "repair")]
+    [InlineData(PatchOperation.RemovePatch, "remove patch")]
+    [InlineData(PatchOperation.Rollback, "roll back")]
+    [InlineData(PatchOperation.Deploy, "deploy")]
+    public void OperationWordsAreEveryday(PatchOperation operation, string words)
+    {
+        Assert.Equal(words, PatchStateRules.OperationWords(operation));
     }
 }

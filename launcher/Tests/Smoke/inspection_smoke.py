@@ -123,20 +123,23 @@ def protocol_problems(run, expect_ok):
         problems.append(f"{name}: a line is neither progress nor result")
     if len(results) != 1 or not lines or lines[-1].get("type") != "result":
         return problems + [f"{name}: expected exactly one result line, last (found {len(results)})"]
-    problems += progress_problems(name, [line for line in lines if line.get("type") == "progress"])
+    problems += progress_problems(name, [line for line in lines if line.get("type") == "progress"], results[0].get("ok") is True)
     return problems + result_problems(name, results[0], run["exit"], expect_ok)
 
 
-def progress_problems(name, progress):
-    problems, previous = [], -1
+def progress_problems(name, progress, finished=True):
+    # Each step counts on its own (Phase 2 runs several steps, each from 0 to its total): done never goes back within a step, and every step of a finished (ok) run
+    # ends at its total. A refused run may stop inside a step (rollback reports checking-backup 0 of 2, then BACKUP_NOT_FOUND).
+    problems, last = [], {}
     for line in progress:
-        done, total = line.get("done"), line.get("total")
-        if not (isinstance(line.get("step"), str) and isinstance(done, int) and isinstance(total, int)) or done < previous or done > total:
+        step, done, total = line.get("step"), line.get("done"), line.get("total")
+        if not (isinstance(step, str) and isinstance(done, int) and isinstance(total, int)) or done < last.get(step, {}).get("done", -1) or done > total:
             problems.append(f"{name}: bad progress line {line}")
             break
-        previous = done
-    if progress and progress[-1]["done"] != progress[-1]["total"]:
-        problems.append(f"{name}: progress ends at {progress[-1]['done']} of {progress[-1]['total']}")
+        last[step] = line
+    for step, line in last.items():
+        if finished and line["done"] != line["total"]:
+            problems.append(f"{name}: progress of {step} ends at {line['done']} of {line['total']}")
     return problems
 
 

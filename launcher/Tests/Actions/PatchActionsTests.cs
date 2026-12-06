@@ -1,9 +1,10 @@
 // FILE: launcher/Tests/Actions/PatchActionsTests.cs
-// WHAT: Tests patch-state end to end on fake installs: original, patched and verified, an outdated build with a failing run, modified, not found, an install without a restoration folder, a plain install without .orig or helper, a missing or foreign helper, and a staged build written after the run.
+// WHAT: Tests patch-state end to end on fake installs: original, patched and verified, an outdated build with a failing run, modified, not found, an install without a restoration folder, a plain install without .orig or helper, a missing or foreign helper, a staged build written after the run, and a deploy backup that counts as a known build only when it is a whole .NET assembly.
 // ROLE: Tests
-// TALKS TO: launcher/Core/Actions/PatchActions.cs,launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Tests/Actions/GameFolderFixture.cs
+// TALKS TO: launcher/Core/Actions/PatchActions.cs, launcher/Core/Rules/PatchStateRules.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Tests/Actions/GameFolderFixture.cs
 
 using EEH.Core.Actions;
+using EEH.Core.Rules;
 using EEH.Core.Shapes;
 using Xunit;
 
@@ -70,6 +71,24 @@ public class PatchActionsTests
     }
 
     [Fact]
+    public void ADeployBackupIsAKnownBuildOnlyWhenItIsTheWholeAssembly()
+    {
+        using var game = new GameFolderFixture();
+        byte[] deployed = GameFolderFixture.AssemblyBuild("Assembly-CSharp", "KnownDeploy");
+        byte[] truncated = deployed[..(deployed.Length / 2)];
+        game.WriteVerifyRun(GameFolderFixture.CurrentBuild);
+        game.WriteGameFile(GameFolderFixture.LivePath, deployed);
+        game.WriteDeployBackup("20261205_183713", deployed);
+
+        Assert.Equal(PatchState.PatchedOutdated, StatusOf(game).State);
+
+        game.WriteGameFile(GameFolderFixture.LivePath, truncated);
+        game.WriteDeployBackup("20261205_183713", truncated);
+
+        Assert.Equal(PatchState.Modified, StatusOf(game).State);
+    }
+
+    [Fact]
     public void TheStagedBuildWhoseReportDiffersIsNotVerified()
     {
         using var game = new GameFolderFixture();
@@ -109,7 +128,7 @@ public class PatchActionsTests
     }
 
     [Fact]
-    public void WithoutARestorationFolderTheReasonPointsToPhaseTwo()
+    public void WithoutARestorationFolderTheReasonPointsToVerify()
     {
         using var game = new GameFolderFixture(withRestoration: false);
         game.WriteGameFile(GameFolderFixture.LivePath, GameFolderFixture.CurrentBuild);
@@ -117,8 +136,8 @@ public class PatchActionsTests
         PatchStatus status = StatusOf(game);
 
         Assert.Equal(PatchState.Modified, status.State);
-        Assert.Contains("No restoration folder next to the install", status.Reason);
-        Assert.Contains("Phase 2", status.Reason);
+        Assert.Contains(PatchStateRules.NoRestorationFolder, status.Reason);
+        Assert.Contains("run Verify", status.Reason);
         Assert.Null(status.Counts);
     }
 
