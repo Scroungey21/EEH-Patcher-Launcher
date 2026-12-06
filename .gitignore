@@ -62,3 +62,7 @@ restoration/runs/**/after_restore/
 
 # Launcher concept art: extracted from the user's own game copy by launcher/concept/extract_art.py (publisher material, never committed)
 launcher/concept/assets/
+
+# docs and screenshots for the repo page
+!/docs/
+!/LICENSE
