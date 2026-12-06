@@ -18,6 +18,15 @@ public class ErrorCodeTests
     [InlineData(ErrorCode.InvalidArgument, "INVALID_ARGUMENT")]
     [InlineData(ErrorCode.UnknownCommand, "UNKNOWN_COMMAND")]
     [InlineData(ErrorCode.Internal, "INTERNAL")]
+    [InlineData(ErrorCode.InstallNotFound, "INSTALL_NOT_FOUND")]
+    [InlineData(ErrorCode.BaselineMissing, "BASELINE_MISSING")]
+    [InlineData(ErrorCode.BaselineInvalid, "BASELINE_INVALID")]
+    [InlineData(ErrorCode.PythonMissing, "PYTHON_MISSING")]
+    [InlineData(ErrorCode.UnityPyMissing, "UNITYPY_MISSING")]
+    [InlineData(ErrorCode.PythonModuleMissing, "PYTHON_MODULE_MISSING")]
+    [InlineData(ErrorCode.ArtSourceMissing, "ART_SOURCE_MISSING")]
+    [InlineData(ErrorCode.ArtFormatUnsupported, "ART_FORMAT_UNSUPPORTED")]
+    [InlineData(ErrorCode.ArtExtractionFailed, "ART_EXTRACTION_FAILED")]
     public void EachCodeWritesAndReadsItsWireName(ErrorCode code, string wireName)
     {
         string json = JsonSerializer.Serialize(code);

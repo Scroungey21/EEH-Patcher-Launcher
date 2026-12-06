@@ -22,14 +22,14 @@
       "folders": [{ "path": "Core/Connections", "recursive": true }],
       "namespaces": ["EEH.Core.Connections"],
       "may_import": ["Shapes"],
-      "meaning": "One file per outside thing: file system, registry, process, zip, IlPatcher, http (repository only), UnityPy bridge, Windows display settings; plus the data folder (art, launcher.log) and the Windows appearance settings (motion, transparency)."
+      "meaning": "One file per outside thing: file system, registry, process (and the job object that ties child processes to the launcher), zip, IlPatcher, http (repository only), UnityPy bridge, Windows display settings; plus the data folder (art, launcher.log, settings.json), the game folder's layout, the restoration folder (baseline, deploy backups, staging, verify runs), Steam (registry value and its text files), Explorer and the shell (show a file, steam:// links) and the Windows appearance settings (motion, transparency)."
     },
     "Actions": {
       "project": "Core",
       "folders": [{ "path": "Core/Actions", "recursive": true }],
       "namespaces": ["EEH.Core.Actions"],
       "may_import": ["Rules", "Connections", "Shapes"],
-      "meaning": "One file per action group (Install, Patch, Saves, Profiles, Mods, Play, Tools, Health, plus Appearance for the app only: art bytes, Windows appearance, log observations); the only place rules and connections meet."
+      "meaning": "One file per action group (Install, Patch, Saves, Profiles, Mods, Play, Tools, Health, plus two app-only groups without CLI commands: Appearance (art bytes, Windows appearance, log observations) and Logs (the three logs of BUILD_PROMPT 5.8)); the only place rules and connections meet."
     },
     "Cli": {
       "project": "Cli",
@@ -53,7 +53,7 @@
       "folders": [{ "path": "App/Design", "recursive": false }],
       "namespaces": ["EEH.Launcher.Design"],
       "may_import": ["Shapes"],
-      "meaning": "Tokens.axaml, Icons.axaml, Spring.cs, GlassSurface.cs, DataFolderFonts.cs, the art layer (ArtLayer, CoverImage), IconGlyph, FocusRingRadius and the shared controls NavRail, NameTag, Sheet, Toast, SegmentedControl, Switch."
+      "meaning": "Tokens.axaml, Icons.axaml, PanelStyles.axaml (the panel components' styles), Spring.cs, GlassSurface.cs, DataFolderFonts.cs, the art layer (ArtLayer, CoverImage), IconGlyph, FocusRingRadius and the shared controls NavRail, NameTag, Sheet, Toast, SegmentedControl, Switch, LogTextBlock."
     },
     "Tests": {
       "project": "Tests",
@@ -92,7 +92,58 @@
       "\\bProcess\\b",
       "\\bHttpClient\\b",
       "\\bSystem\\.Net\\b",
-      "\\bEnvironment\\b"
+      "\\bEnvironment\\b",
+      "\\bConsole\\b",
+      "\\bThread\\b",
+      "\\bTask\\.(Delay|Run)\\b",
+      "\\bAppContext\\b",
+      "\\bCultureInfo\\.Current",
+      "\\bAssembly\\b"
+    ],
+    "Actions": [
+      "\\bSystem\\.IO\\b",
+      "\\bFile\\.",
+      "\\bDirectory\\.",
+      "\\bPath\\.",
+      "\\bFileInfo\\b",
+      "\\bDirectoryInfo\\b",
+      "\\bFileStream\\b",
+      "\\bMicrosoft\\.Win32\\b",
+      "\\bRegistry\\b",
+      "\\bSystem\\.Diagnostics\\.Process\\b",
+      "\\bProcess\\b",
+      "\\bHttpClient\\b",
+      "\\bSystem\\.Net\\b"
+    ],
+    "Cli": [
+      "\\bSystem\\.IO\\b",
+      "\\bFile\\.",
+      "\\bDirectory\\.",
+      "\\bPath\\.",
+      "\\bFileInfo\\b",
+      "\\bDirectoryInfo\\b",
+      "\\bFileStream\\b",
+      "\\bMicrosoft\\.Win32\\b",
+      "\\bRegistry\\b",
+      "\\bSystem\\.Diagnostics\\.Process\\b",
+      "\\bProcess\\b",
+      "\\bHttpClient\\b",
+      "\\bSystem\\.Net\\b"
+    ],
+    "Shapes": [
+      "\\bSystem\\.IO\\b",
+      "\\bFile\\.",
+      "\\bDirectory\\.",
+      "\\bPath\\.",
+      "\\bFileInfo\\b",
+      "\\bDirectoryInfo\\b",
+      "\\bFileStream\\b",
+      "\\bMicrosoft\\.Win32\\b",
+      "\\bRegistry\\b",
+      "\\bSystem\\.Diagnostics\\.Process\\b",
+      "\\bProcess\\b",
+      "\\bHttpClient\\b",
+      "\\bSystem\\.Net\\b"
     ],
     "Screens": [
       "\\bSystem\\.IO\\b",
@@ -104,7 +155,11 @@
       "\\bMicrosoft\\.Win32\\b",
       "\\bRegistry\\b",
       "\\bSystem\\.Diagnostics\\.Process\\b",
-      "\\bProcess\\b"
+      "\\bProcess\\b",
+      "\\bOpenReadAsync\\b",
+      "\\bOpenWriteAsync\\b",
+      "\\bLaunchUriAsync\\b",
+      "\\bLaunchFileAsync\\b"
     ],
     "Design": [
       "\\bFile\\.",
@@ -123,8 +178,14 @@
     ]
   },
   "forbidden_by_role_notes": {
+    "Rules": "Pure: no clock, randomness, file system, registry, process, network, environment, console, threads or delays, ambient culture or assembly reads; time, ids, hashes and file times are passed in. A mutable static field is an ERROR in Rules (mutable_static_error_roles), a WARN elsewhere.",
+    "Actions": "Actions combine rules and connections and own no outside work themselves: every file, registry, process and network call goes through a Connection. System.Diagnostics stays allowed for Stopwatch (timing for the log line).",
+    "Cli": "Argument parsing and JSON-line output only, no logic and no outside work of its own: TextWriter and Console (its output) stay allowed, files, registry, processes and network do not.",
+    "Shapes": "Records and enums only: they hold data and never read or write anything.",
+    "Screens": "A screen never opens a file or starts a program itself. It may show the system folder picker and take the chosen path (TryGetLocalPath), then hands that path to an action; storage streams (OpenReadAsync, OpenWriteAsync) and the shell launcher (LaunchUriAsync, LaunchFileAsync) are forbidden.",
     "Design": "Design decodes bytes it is handed (MemoryStream, so System.IO itself stays allowed) and reads no file, registry, process, network or environment; the file and data-folder reads go through Connections and the Appearance actions."
   },
+  "mutable_static_error_roles": ["Rules"],
   "owner_pairs": {
     "rule": "Any <Name>.axaml plus <Name>.axaml.cs in the same folder count as one owner: screens (<Name>Screen.axaml), App, MainWindow and shared controls.",
     "pattern": ["{name}.axaml", "{name}.axaml.cs"],
@@ -135,7 +196,7 @@
     "required_fields": ["FILE", "WHAT", "ROLE", "TALKS TO"],
     "optional_fields": ["EDIT HERE", "WHY LONG"],
     "file_field": "path from the repository root, for example launcher/Cli/Program.cs",
-    "role_field": "exactly the role name of the folder the file sits in; files outside role folders use 'build' or 'tooling' as declared below",
+    "role_field": "exactly the role name of the folder the file sits in; files outside role folders use the name of their non_role_files group ('build', 'tooling', 'bridge' or 'smoke') as declared below",
     "comment_syntax": { ".cs": "//", ".axaml": "<!-- -->", ".csproj": "<!-- -->", ".props": "<!-- -->", ".slnx": "<!-- -->", ".py": "#" }
   },
   "banners": {
@@ -151,19 +212,30 @@
   "non_role_files": {
     "build": {
       "files": ["Launcher.slnx", "Directory.Packages.props", "Core/EEH.Core.csproj", "Cli/EEH.Cli.csproj", "App/EEH.Launcher.csproj", "Tests/EEH.Tests.csproj"],
-      "checks": ["header", "banners"],
-      "meaning": "Solution, central package versions and project files: header and banners, no role or import check."
+      "checks": ["header", "talks", "names", "banners"],
+      "meaning": "Solution, central package versions and project files: header, TALKS TO against their ProjectReference / Project Path entries, banned words in the name, banners; no role or import check."
     },
     "tooling": {
       "files": ["tools/check_discipline.py"],
-      "checks": ["header", "banners", "names", "function_lines"],
+      "checks": ["header", "talks", "names", "banners", "functions", "size"],
       "meaning": "The dependency-free checker; it must pass on itself."
+    },
+    "bridge": {
+      "files": ["Core/Bridge/extract_art.py"],
+      "checks": ["header", "talks", "names", "banners", "functions", "size"],
+      "meaning": "Python scripts that a Core connection runs as an outside process (the UnityPy bridge of BUILD_PROMPT 8): shipped next to the binaries, never imported by C#. Checked like tooling: header, TALKS TO entries must exist, banners, snake_case names, function length and placement, file size."
+    },
+    "smoke": {
+      "files": ["Tests/Smoke/inspection_smoke.py"],
+      "checks": ["header", "talks", "names", "banners", "functions", "size"],
+      "meaning": "Per-phase smoke scripts that run against the real install, outside xUnit (BUILD_PROMPT 12 Integrate stage): dependency-free Python that runs eeh-core, checks its JSON lines and that the game folder did not change, and records one row in the test ledger. Checked like tooling: header, TALKS TO entries must exist, banners, snake_case names, function length and placement, file size."
     },
     "docs": {
       "files": ["BUILD_PROMPT.md", "ARCHITECTURE.md", "AGENTS.md", "DECISIONS.md", "README.md", "architecture-rules.json"],
       "checks": [],
       "meaning": "The navigation kit and the contract; ARCHITECTURE.md paths are verified against the files."
     },
+    "checks_note": "The checker reads each group's 'checks' list and the group names from here (every key but 'ignored' and this note). Known check names: header, talks, names, banners, functions, size; an unknown name is an ERROR. For Python files 'talks' checks only that each TALKS TO entry exists (no computed set), and 'functions' also requires every module-level def to sit under the FUNCTIONS banner.",
     "ignored": ["concept/**", "**/bin/**", "**/obj/**"]
   },
   "limits": {
@@ -172,13 +244,13 @@
     "nesting_depth": 3
   },
   "names": {
-    "case": { ".cs": "PascalCase", ".axaml": "PascalCase", "folders": "PascalCase", ".py": "snake_case" },
+    "case": { ".cs": "PascalCase", ".axaml": "PascalCase", "folders": "PascalCase", ".py": "snake_case (tooling and bridge files)" },
     "one_owned_type_per_file": true,
     "banned_words": ["utils", "util", "helpers", "helper", "common", "misc", "stuff", "temp", "tmp", "new", "final", "copy", "v2"],
     "banned_words_note": "'backup' is not banned here: Backup is a domain noun (BUILD_PROMPT section 8 Shapes, section 7.6 backups folders). Logged in DECISIONS.md.",
     "min_word_length": 4,
-    "allowed_short_words": ["Id", "Cli", "App", "Eeh", "Dll", "Ui", "Io", "Ok", "Sha", "Nav", "Tag", "Mod", "Zip", "Sdk", "Apk", "Log", "Art", "Key", "Il", "Py", "Net", "Exe", "Run", "Top"],
-    "allowed_short_words_note": "Nav (NavRail), Tag (NameTag), Mod (ModManifest), Zip (zip connection), Sdk (sdk-status), Il (IlPatcher), Py (UnityPy) come from names BUILD_PROMPT fixes. Matching is case-insensitive; EEH counts as Eeh.",
+    "allowed_short_words": ["Id", "Cli", "App", "Eeh", "Dll", "Ui", "Io", "Ok", "Sha", "Nav", "Tag", "Mod", "Zip", "Sdk", "Apk", "Log", "Art", "Key", "Il", "Py", "Net", "Exe", "Run", "Top", "Job"],
+    "allowed_short_words_note": "Nav (NavRail), Tag (NameTag), Mod (ModManifest), Zip (zip connection), Sdk (sdk-status), Il (IlPatcher), Py (UnityPy) come from names BUILD_PROMPT fixes; Job is the Windows job object (ProcessJobConnection), a full English word that is only three letters. Matching is case-insensitive; EEH counts as Eeh.",
     "build_file_names_exempt": "Project, solution and props file names follow .NET conventions (EEH.Core.csproj, Directory.Packages.props) and are exempt from the case rule; their words are still checked against banned_words."
   }
 }

@@ -101,6 +101,11 @@ Alpha rule for rgba(): byte = floor(alpha * 255 + 0.5).
     <GradientStop Offset="0.4" Color="#FF1FA9BA" />
     <GradientStop Offset="1" Color="#FF0A6575" />
   </LinearGradientBrush>
+  <!-- .progress > span: a linear gradient at 90deg from teal-bottom to teal-top, left to right -->
+  <LinearGradientBrush x:Key="ProgressFillBrush" StartPoint="0%,50%" EndPoint="100%,50%">
+    <GradientStop Offset="0" Color="#FF0A6575" />
+    <GradientStop Offset="1" Color="#FF1FA9BA" />
+  </LinearGradientBrush>
   <LinearGradientBrush x:Key="GoldHairlineBrush" StartPoint="0%,50%" EndPoint="100%,50%">
     <GradientStop Offset="0" Color="#00E0B25C" />
     <GradientStop Offset="0.5" Color="#FFE0B25C" />

@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Screens/StageTests.cs
-// WHAT: Headless tests of the stage: the nav selection and its name tag, Tab order and the tag following keyboard focus, the panel opening and Escape closing it, its unclipped shadow and scroll-edge fade, the theme shortcut and the System theme, reduced motion dropping the pressed scale, and the accessibility token swap.
+// WHAT: Headless tests of the stage: the nav selection and its name tag, Tab order and the tag following keyboard focus, the panel opening and Escape closing it, its unclipped shadow and scroll-edge fade, the theme shortcut and the System theme, reduced motion dropping the pressed scale, the accessibility token swap, and Home's sentence and patch chip from a handed-in patch-state with the files and logs panels hosting their screens.
 // ROLE: Tests
-// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs
+// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Tests/Screens/GameFilesScreenTests.cs
 // EDIT HERE: OpenStage turns motion off (MainWindow.SetReducedMotion: every spring jumps), so the assertions see final values without driving frames.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -16,8 +16,10 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using EEH.Core.Shapes;
 using EEH.Launcher;
 using EEH.Launcher.Design;
+using EEH.Launcher.Screens;
 using Xunit;
 
 namespace EEH.Tests;
@@ -236,5 +238,89 @@ public sealed class StageTests
             app.ApplyAccessibilityTokens(reducedTransparency: false, highContrast: false);
         }
         Assert.Equal(Color.Parse("#8016120E"), BrushColour("GlassBrush", ThemeVariant.Dark));
+    }
+
+    // Home's sentence and chip come from the patch-state the stage hands out; the chip opens Game files, which hosts the real screen (no placeholder line).
+    [AvaloniaFact]
+    public void HomeShowsThePatchStateAndItsChipOpensGameFiles()
+    {
+        var window = OpenStage();
+        Assert.Equal(HomeScreen.CheckingLine, window.HomeView.StatusLine);
+        Assert.False(window.HomeView.PatchChipVisible);
+        window.ShowInspection(GameFilesScreenTests.Inspection());
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("The offline patch is applied and verified. Play is connected in a later phase.", window.HomeView.StatusLine);
+        Assert.True(window.HomeView.PatchChipVisible);
+        Assert.Equal("Applied and verified", window.HomeView.PatchChipText);
+        Assert.Equal("Offline patch: Applied and verified", window.HomeView.PatchChipName);
+        window.HomeView.FindControl<Button>("PatchChip")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("files", window.CurrentScreen);
+        Assert.True(window.GameFilesView.IsVisible);
+        Assert.False(window.LogsView.IsVisible);
+        Assert.False(Named<TextBlock>(window, "PanelLine").IsVisible);
+        Assert.Equal("Applied and verified", window.GameFilesView.FindControl<TextBlock>("PatchTitle")!.Text);
+    }
+
+    // The chip is reachable from the keyboard: Tab walks the stage until it lands on it (within one pass of every stop).
+    [AvaloniaFact]
+    public void TabReachesTheOfflinePatchChip()
+    {
+        var window = OpenStage();
+        window.ShowInspection(GameFilesScreenTests.Inspection());
+        Dispatcher.UIThread.RunJobs();
+        var chip = window.HomeView.FindControl<Button>("PatchChip")!;
+        for (int press = 0; press < 40 && !ReferenceEquals(window.FocusManager?.GetFocusedElement(), chip); press++)
+        {
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert.Same(chip, window.FocusManager?.GetFocusedElement());
+    }
+
+    // The slow start-up search finishing after a newer request (a Change) must not overwrite it: only the newest patch-state is shown.
+    // Both requests pass no folder, so the stage never starts extract-art here.
+    [AvaloniaFact]
+    public void AnOlderPatchStateFinishingLastIsDropped()
+    {
+        var window = OpenStage();
+        using var release = new ManualResetEventSlim();
+        int calls = 0;
+        window.ReadPatchStateAction = _ =>
+        {
+            if (Interlocked.Increment(ref calls) == 1)
+            {
+                release.Wait(TimeSpan.FromSeconds(10));
+                return ActionResult.Failure(ErrorCode.InstallNotFound, "No install was found.");
+            }
+            return GameFilesScreenTests.Inspection();
+        };
+        Task older = window.RefreshInspectionAsync(null);
+        GameFilesScreenTests.Wait(window.RefreshInspectionAsync(null));
+        release.Set();
+        GameFilesScreenTests.Wait(older);
+        Assert.Equal("The offline patch is applied and verified. Play is connected in a later phase.", window.HomeView.StatusLine);
+        Assert.Equal("Install found", window.GameFilesView.FindControl<TextBlock>("InstallTitle")!.Text);
+    }
+
+    // Play has no flow before Phase 4: its help text says so to a screen reader instead of a silent enabled button.
+    [AvaloniaFact]
+    public void PlaySaysItIsConnectedLater()
+    {
+        var window = OpenStage();
+        Assert.Equal("Play is connected in a later phase.", AutomationProperties.GetHelpText(window.HomeView.FindControl<Button>("PlayButton")!));
+    }
+
+    [AvaloniaFact]
+    public void TheLogsPanelHostsTheLogsScreenAndADetectFailureReachesHome()
+    {
+        var window = OpenStage();
+        window.ShowInspection(ActionResult.Failure(ErrorCode.InstallNotFound, "No install was found."));
+        Choose(window, "logs");
+        Assert.True(window.LogsView.IsVisible);
+        Assert.False(window.GameFilesView.IsVisible);
+        Assert.False(Named<TextBlock>(window, "PanelLine").IsVisible);
+        Assert.Equal(HomeScreen.NotFoundLine, window.HomeView.StatusLine);
+        Assert.False(window.HomeView.PatchChipVisible);
     }
 }

@@ -1,8 +1,8 @@
 // FILE: launcher/Cli/Program.cs
-// WHAT: The eeh-core console entrance: parses "<command> [--json-args <json>]", calls the action and prints one JSON result line (BUILD_PROMPT 7.1).
+// WHAT: The eeh-core console entrance: parses "<command> [--json-args <json object>]", calls the action, streams its progress lines and prints one JSON result line last (BUILD_PROMPT 7.1).
 // ROLE: Cli
-// TALKS TO: launcher/Core/Actions/HealthActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs
-// EDIT HERE: the Commands table in SETUP; each new action is one more line. Exit code is 0 for ok and 1 otherwise.
+// TALKS TO: launcher/Cli/JsonLineProgress.cs, launcher/Core/Actions/HealthActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/InstallArguments.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/EmptyArguments.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs
+// EDIT HERE: the Commands table in SETUP; each new action is one more line, wrapped in WithArguments<T> (T is its Shapes arguments record, EmptyArguments for none; an unknown property is refused by the record). Exit code is 0 for ok and 1 otherwise.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.Text.Json;
@@ -16,24 +16,30 @@ public static class Program
     private const string VersionFlag = "--version";
     private const string VersionCommand = "version";
     private const string JsonArgumentsFlag = "--json-args";
-    private const string UsageText = "usage: eeh-core COMMAND [--json-args JSON]";
+    private const string UsageText = "usage: eeh-core COMMAND [--json-args JSON-OBJECT]";
+    private static readonly JsonElement NoArguments = JsonDocument.Parse("{}").RootElement.Clone();
 
-    // One line per command, each a thin call into an action. Actions that take --json-args will receive the parsed JSON here.
-    private static readonly Dictionary<string, Func<ActionResult>> Commands = new()
+    // One line per command, each a thin call into an action: it gets the parsed --json-args object ({} when absent) and the progress writer.
+    // A command with arguments is written as: ["detect"] = WithArguments<InstallArguments>((arguments, progress) => InstallActions.Detect(arguments.Path)),
+    private static readonly Dictionary<string, Func<JsonElement, IProgress<ProgressLine>, ActionResult>> Commands = new()
     {
-        [VersionCommand] = HealthActions.GetVersion,
+        [VersionCommand] = WithArguments<EmptyArguments>((arguments, progress) => HealthActions.GetVersion()),
+        ["detect"] = WithArguments<InstallArguments>((arguments, progress) => InstallActions.Detect(arguments.Path)),
+        ["check-files"] = WithArguments<InstallArguments>((arguments, progress) => InstallActions.CheckFiles(arguments.Path, progress)),
+        ["patch-state"] = WithArguments<InstallArguments>((arguments, progress) => PatchActions.GetPatchState(arguments.Path)),
+        ["extract-art"] = WithArguments<ExtractArtArguments>((arguments, progress) => ToolsActions.ExtractArt(arguments, progress)),
     };
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
-    // Runs one command line and writes exactly one JSON line to the output; returns the exit code.
+    // Runs one command line: progress lines as the action reports them, then exactly one result line; returns the exit code.
     public static int Run(string[] arguments, TextWriter output)
     {
-        ActionResult result = Execute(arguments);
+        ActionResult result = Execute(arguments, new JsonLineProgress(output));
         output.Write(JsonSerializer.Serialize(result) + "\n");
         return result.Ok ? 0 : 1;
     }
 
-    private static ActionResult Execute(string[] arguments)
+    private static ActionResult Execute(string[] arguments, IProgress<ProgressLine> progress)
     {
         if (arguments.Length == 0)
         {
@@ -41,20 +47,20 @@ public static class Program
         }
 
         string command = arguments[0] == VersionFlag ? VersionCommand : arguments[0];
-        if (!Commands.TryGetValue(command, out Func<ActionResult>? action))
+        if (!Commands.TryGetValue(command, out var action))
         {
             return ActionResult.Failure(ErrorCode.UnknownCommand, $"Unknown command: {command}");
         }
 
-        ActionResult? problem = CheckExtraArguments(arguments.Skip(1).ToArray());
-        if (problem is not null)
+        var parsed = ParseExtraArguments(arguments.Skip(1).ToArray());
+        if (parsed.Problem is not null)
         {
-            return problem;
+            return parsed.Problem;
         }
 
         try
         {
-            return action();
+            return action(parsed.Arguments, progress);
         }
         catch (Exception exception)
         {
@@ -62,28 +68,49 @@ public static class Program
         }
     }
 
-    // Everything after the command must be nothing, or "--json-args" followed by valid JSON. Returns a failure or null.
-    private static ActionResult? CheckExtraArguments(string[] extra)
+    // Everything after the command must be nothing, or "--json-args" followed by one JSON object. Returns the object or a failure.
+    private static (JsonElement Arguments, ActionResult? Problem) ParseExtraArguments(string[] extra)
     {
         if (extra.Length == 0)
         {
-            return null;
+            return (NoArguments, null);
         }
 
         if (extra.Length != 2 || extra[0] != JsonArgumentsFlag)
         {
-            return ActionResult.Failure(ErrorCode.InvalidArgument, UsageText);
+            return (NoArguments, ActionResult.Failure(ErrorCode.InvalidArgument, UsageText));
         }
 
         try
         {
-            using JsonDocument parsed = JsonDocument.Parse(extra[1]);
-            return null;
+            using JsonDocument document = JsonDocument.Parse(extra[1]);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                ? (document.RootElement.Clone(), null)
+                : (NoArguments, ActionResult.Failure(ErrorCode.InvalidArgument, "The --json-args value must be a JSON object."));
         }
         catch (JsonException exception)
         {
-            return ActionResult.Failure(ErrorCode.InvalidArgument, $"The --json-args value is not valid JSON: {exception.Message}");
+            return (NoArguments, ActionResult.Failure(ErrorCode.InvalidArgument, $"The --json-args value is not valid JSON: {exception.Message}"));
         }
+    }
+
+    // Turns the JSON object into the action's typed arguments record; a value of the wrong type is INVALID_ARGUMENT, not INTERNAL.
+    private static Func<JsonElement, IProgress<ProgressLine>, ActionResult> WithArguments<T>(Func<T, IProgress<ProgressLine>, ActionResult> action)
+        where T : class
+    {
+        return (json, progress) =>
+        {
+            T? typed;
+            try
+            {
+                typed = json.Deserialize<T>();
+            }
+            catch (JsonException exception)
+            {
+                return ActionResult.Failure(ErrorCode.InvalidArgument, $"The --json-args value does not fit this command: {exception.Message}");
+            }
+            return typed is null ? ActionResult.Failure(ErrorCode.InvalidArgument, UsageText) : action(typed, progress);
+        };
     }
 
     // ===== 3. RUN: what executes when this file is used =====

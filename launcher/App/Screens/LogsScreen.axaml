@@ -1,0 +1,47 @@
+<!--
+FILE: launcher/App/Screens/LogsScreen.axaml
+WHAT: Layout of the Logs screen (BUILD_PROMPT 5.8, the concept's #screen-logs): the source switch (Game, Launcher, Patcher), the filter field, Copy and Open folder, the log lines in their own scroll area, and a status line.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/LogTextBlock.cs
+EDIT HERE: the status line is a polite live region (the concept's aria-live); the log view is the concept's .log, named "Log lines" for UI Automation by LogTextBlock: mono 12 px, line height 1.6 (19.2 px), wrapped, at most 460 px high with its own scroll.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.LogsScreen">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel>
+    <!-- the concept's .section-head.first: the source switch on the left, the filter and the buttons on the right -->
+    <DockPanel Margin="4,8,4,8">
+      <design:SegmentedControl x:Name="SourceSwitch" DockPanel.Dock="Left" VerticalAlignment="Center" AutomationProperties.Name="Log source" />
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <Panel Classes="field-wrap">
+          <Border Classes="field-ring" />
+          <Border Classes="field" Width="220">
+            <DockPanel>
+              <design:IconGlyph Data="{DynamicResource IconSearch}" Width="14" Height="14" Margin="0,0,8,0" DockPanel.Dock="Left"
+                                VerticalAlignment="Center" Foreground="{DynamicResource Text3Brush}" />
+              <TextBox x:Name="FilterBox" Classes="field-input" PlaceholderText="Filter" AutomationProperties.Name="Filter log lines" />
+            </DockPanel>
+          </Border>
+        </Panel>
+        <Button x:Name="CopyButton" Classes="btn" Content="Copy" AutomationProperties.Name="Copy the shown log lines" />
+        <Button x:Name="OpenFolderButton" Classes="btn" Content="Open folder" AutomationProperties.Name="Show the log file in its folder" />
+      </StackPanel>
+    </DockPanel>
+    <Border Classes="group">
+      <Panel>
+        <ScrollViewer x:Name="LogScroll" MaxHeight="460" HorizontalScrollBarVisibility="Disabled">
+          <design:LogTextBlock x:Name="LogText" Margin="16,12" FontFamily="{DynamicResource FontMono}" FontSize="12" LineHeight="19.2"
+                               TextWrapping="Wrap" Focusable="True" AutomationProperties.Name="Log lines" />
+        </ScrollViewer>
+        <Border x:Name="LogFocusRing" Classes="focus-ring" Margin="-4" CornerRadius="20" IsVisible="False" />
+      </Panel>
+    </Border>
+    <TextBlock x:Name="LogStatus" Classes="status-line" Margin="4,8,4,0" AutomationProperties.LiveSetting="Polite" />
+  </StackPanel>
+</UserControl>

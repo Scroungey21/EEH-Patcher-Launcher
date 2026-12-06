@@ -1,7 +1,7 @@
 // FILE: launcher/App/App.axaml.cs
-// WHAT: Starts the stage: reads the art and Lithos through the Appearance actions, registers the display font, opens the window, and applies the Windows motion, transparency and contrast settings (read at start and again on change).
+// WHAT: Starts the stage: reads the art and Lithos through the Appearance actions, registers the display font, opens the window, asks it to read the patch state once it is open, runs extract-art in the background when the art folder is incomplete (then reloads the art), and applies the Windows motion, transparency and contrast settings (read at start and again on change).
 // ROLE: Screens
-// TALKS TO: launcher/App/App.axaml, launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/AppearanceActions.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/SystemAppearance.cs
+// TALKS TO: launcher/App/App.axaml, launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/AppearanceActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ArtExtraction.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/SystemAppearance.cs
 // EDIT HERE: which tokens the accessibility settings replace is the two lists in SETUP (the concept's @media blocks).
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -28,6 +28,8 @@ public partial class App : Application
 
     private MainWindow? stage;
     private string lastAppearance = string.Empty;
+    private bool lithosRegistered;
+    private bool extracting;
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     public override void Initialize()
@@ -74,6 +76,8 @@ public partial class App : Application
             AppearanceActions.RecordObservation(problem);
         }
         stage.Opened += (_, _) => Spring.MeasureFrames(stage, FrameSample, RecordFrames);
+        stage.Opened += (_, _) => ExtractArtWhenMissing();
+        stage.Opened += async (_, _) => await stage.RefreshInspectionAsync(null);
         ApplySystemAppearance();
         stage.Activated += (_, _) => ApplySystemAppearance();
         if (PlatformSettings is not null)
@@ -90,6 +94,60 @@ public partial class App : Application
         if (family is not null)
         {
             Resources[DisplayFontKey] = FontFamily.Parse(family);
+            lithosRegistered = true;
+        }
+    }
+
+    // First start (BUILD_PROMPT 4.4): when the art folder lacks any expected file, extract-art runs in the background (it fails with INSTALL_NOT_FOUND when no install is known)
+    // while the stage keeps its fallbacks, then the stage reloads the new art. Also callable after the user picks the game folder.
+    public async void ExtractArtWhenMissing()
+    {
+        var missing = (IReadOnlyList<string>)ToolsActions.MissingArt().Data![ToolsActions.MissingKey]!;
+        if (missing.Count == 0 || extracting)
+        {
+            return;
+        }
+        extracting = true;
+        AppearanceActions.RecordObservation($"App.ExtractArtWhenMissing: the art folder lacks {string.Join(", ", missing)}; running extract-art in the background");
+        (string outcome, ArtAssets? art) = await Task.Run(ExtractAndReadArt);
+        extracting = false;
+        AppearanceActions.RecordObservation($"App.ExtractArtWhenMissing: {outcome}");
+        if (art is not null)
+        {
+            ReloadArt(art);
+        }
+    }
+
+    // Runs on a worker thread: the same extract-art the CLI runs, with no arguments (it detects the install: last used folder, then Steam; INSTALL_NOT_FOUND
+    // when there is none), then reads the new art. Never throws.
+    private static (string Outcome, ArtAssets? Art) ExtractAndReadArt()
+    {
+        try
+        {
+            ActionResult extracted = ToolsActions.ExtractArt(new ExtractArtArguments(), null);
+            if (!extracted.Ok)
+            {
+                return ($"extract-art failed with {extracted.Error!.Code}: {extracted.Error.Message}; the fallbacks stay", null);
+            }
+            var written = (ArtExtraction)extracted.Data![ToolsActions.ArtKey]!;
+            return ($"extract-art wrote the art into {written.ArtFolder}; reloading it", (ArtAssets)AppearanceActions.ReadArt().Data![AppearanceActions.ArtKey]!);
+        }
+        catch (Exception problem)
+        {
+            return ($"extract-art stopped with {problem.GetType().Name}: {problem.Message}; the fallbacks stay", null);
+        }
+    }
+
+    // Shows the new art on the stage; Lithos is registered only if it was not at start (a second registration of the same collection is never tried).
+    private void ReloadArt(ArtAssets art)
+    {
+        if (!lithosRegistered)
+        {
+            RegisterDisplayFont(art.Lithos);
+        }
+        foreach (string problem in stage?.ReloadArt(art) ?? [])
+        {
+            AppearanceActions.RecordObservation(problem);
         }
     }
 

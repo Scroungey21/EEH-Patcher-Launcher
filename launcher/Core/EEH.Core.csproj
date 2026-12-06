@@ -26,4 +26,7 @@ TALKS TO: nothing
     <Using Remove="System.IO" />
     <Using Remove="System.Net.Http" />
   </ItemGroup>
+  <ItemGroup Label="The UnityPy art bridge run by launcher/Core/Connections/UnityPyConnection.cs; it lands in Bridge\ next to every program that references Core">
+    <None Update="Bridge\extract_art.py" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -13,10 +13,12 @@
 #   duplicated or out of order, or two banners with nothing between them; in C#, the SETUP banner after the first code line, or the FUNCTIONS and RUN banners
 #   outside the owned type's braces; more than one top-level type in a C# role file (one_owned_type_per_file); a "using" line after SETUP; a forbidden_by_role
 #   pattern in the code; file or folder name not PascalCase/snake_case, with a banned or abbreviated word; .axaml with x:Class but no .axaml.cs (or the reverse);
-#   Python that cannot be parsed; ARCHITECTURE.md missing a file's full path or naming a path that does not exist (exact case).
-# WARN (exit stays 0): function or property accessor over the line cap without WHY LONG above it; nesting deeper than the limit; function declared in SETUP;
-#   mutable static field; file over the line cap without WHY LONG in its header.
-# Role "relaxed" (Tests) skips banners, functions, size and forbidden patterns. Kinds: role files, build (csproj/props/slnx), tooling (this file), docs (only listed).
+#   Python that cannot be parsed; a module-level Python def outside the FUNCTIONS section; a mutable static field in a role listed in mutable_static_error_roles
+#   (Rules); a non_role_files group naming an unknown check; ARCHITECTURE.md missing a file's full path or naming a path that does not exist (exact case).
+# WARN (exit stays 0): function or property accessor over the line cap without WHY LONG above it; nesting deeper than the limit; C# function declared in SETUP;
+#   mutable static field (other roles); file over the line cap without WHY LONG in its header.
+# Role "relaxed" (Tests) skips banners, functions, size and forbidden patterns. Kinds: role files, plus every group of non_role_files in the contract (build,
+#   tooling, bridge, smoke, docs), each checked with exactly the "checks" list the contract gives it.
 #
 # LIMITS (regular expressions, not a compiler; the checker can be fooled and can false-alarm):
 # - C# comments, strings and char literals are blanked by one regex before any code rule runs. Raw strings, nested interpolation and #if branches are approximated.
@@ -53,6 +55,8 @@ ERROR = "ERROR"
 WARN = "WARN"
 SOURCE_ENDINGS = (".cs", ".axaml")
 DECLARED_ENDINGS = (".csproj", ".props", ".slnx", ".py")
+ROLE_CHECKS = ["header", "talks", "names", "imports", "pair"]
+STRICT_ROLE_CHECKS = ["banners", "banner_places", "owned_types", "late_imports", "forbidden", "functions", "size"]
 NOT_FUNCTION_NAMES = {"if", "for", "foreach", "while", "switch", "using", "lock", "catch", "fixed", "return", "new", "else", "when", "nameof", "typeof"}
 
 FIELD_PATTERN = re.compile(r"^\s*(FILE|WHAT|ROLE|TALKS TO|EDIT HERE|WHY LONG|KEYS|SCALES BY):\s*(.*?)\s*$")
@@ -141,9 +145,14 @@ def find_role(rel, rules):
     return best
 
 
+def non_role_groups(rules):
+    # Every group of non_role_files (a JSON object with "files"); "ignored" and the notes are not groups.
+    return {name: spec for name, spec in rules["non_role_files"].items() if isinstance(spec, dict) and "files" in spec}
+
+
 def classify(rel, rules):
-    for kind in ("build", "tooling", "docs"):
-        if rel in rules["non_role_files"][kind]["files"]:
+    for kind, spec in non_role_groups(rules).items():
+        if rel in spec["files"]:
             return kind, kind
     if rel.endswith(SOURCE_ENDINGS):
         role = find_role(rel, rules)
@@ -348,7 +357,7 @@ def check_talks(sf, project):
             project.add(sf.repo, line, ERROR, "talks-to", f"names {entry}, which does not exist")
         else:
             listed.add(resolved)
-    if sf.kind == "tooling":
+    if sf.path.suffix == ".py":
         return
     for repo in sorted(sf.talks - listed):
         project.add(sf.repo, line, ERROR, "talks-to", f"TALKS TO misses {repo}, which this file uses")
@@ -431,7 +440,7 @@ def check_owned_types(sf, project):
 def check_names(sf, project):
     names = project.rules["names"]
     stem = stem_of(sf.path.name)
-    case = {"role": "PascalCase", "tooling": "snake_case"}.get(sf.kind)
+    case = "snake_case" if sf.path.suffix == ".py" else "PascalCase" if sf.kind == "role" else None
     if case and not CASE_PATTERNS[case].match(stem):
         project.add(sf.repo, 1, ERROR, "names", f"file name {stem} is not {case}")
     allowed = {word.lower() for word in names["allowed_short_words"]}
@@ -606,8 +615,25 @@ def check_functions(sf, project):
             project.add(sf.repo, function["start"], WARN, "function", f"{function['name']} nests {function['nesting']} levels, over {limits['nesting_depth']}")
         if sf.banners and function["start"] < sf.banners[1] and sf.path.suffix == ".cs":
             project.add(sf.repo, function["start"], WARN, "function", f"{function['name']} sits in SETUP; functions belong under FUNCTIONS or RUN")
+    level = ERROR if sf.role in project.rules.get("mutable_static_error_roles", []) else WARN
     for line in scan["statics"]:
-        project.add(sf.repo, line, WARN, "state", "mutable static field; keep state out of module level")
+        project.add(sf.repo, line, level, "state", "mutable static field; keep state out of module level")
+    if sf.path.suffix == ".py":
+        check_python_placement(sf, project)
+
+
+def check_python_placement(sf, project):
+    # Python has no forced class wrapper, so the rule is exact: every module-level def sits between the FUNCTIONS and RUN banners (RUN holds only the call).
+    # Methods of a class are judged by their class's place. Requires the banners (found by check_banners, which runs first).
+    if len(sf.banners) != 3:
+        return
+    try:
+        tree = ast.parse(sf.text)
+    except SyntaxError:
+        return
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not sf.banners[1] < node.lineno < sf.banners[2]:
+            project.add(sf.repo, node.lineno, ERROR, "function", f"{node.name} sits outside the FUNCTIONS section; only the call belongs under RUN")
 
 
 def check_late_imports(sf, project):
@@ -618,22 +644,31 @@ def check_late_imports(sf, project):
             project.add(sf.repo, number, ERROR, "banners", "an import appears after the SETUP section")
 
 
+RUNNERS = {"header": check_header, "talks": check_talks, "names": check_names, "imports": check_imports, "pair": check_pair,
+           "banners": check_banners, "banner_places": check_banner_places, "owned_types": check_owned_types,
+           "late_imports": check_late_imports, "forbidden": check_forbidden, "functions": check_functions, "size": check_size}
+
+
 def checks_for(sf, project):
+    # Role files: the fixed role checks (fewer for a relaxed role). Every other group: exactly its "checks" list in the contract, in the order of RUNNERS.
     if sf.kind == "role":
         relaxed = project.rules["roles"][sf.role].get("relaxed", False)
-        names = ["header", "talks", "names", "imports", "pair"]
-        return names if relaxed else names + ["banners", "banner_places", "owned_types", "late_imports", "forbidden", "functions", "size"]
-    if sf.kind == "build":
-        return ["header", "talks", "names", "banners"]
-    return ["header", "talks", "names", "banners", "functions", "size"] if sf.kind == "tooling" else []
+        return ROLE_CHECKS if relaxed else ROLE_CHECKS + STRICT_ROLE_CHECKS
+    listed = non_role_groups(project.rules)[sf.kind].get("checks", []) if sf.kind in non_role_groups(project.rules) else []
+    return [name for name in RUNNERS if name in listed]
+
+
+def check_contract_checks(project):
+    # A group's "checks" may name only checks this file runs, so a typo cannot drop a check without anyone noticing.
+    for kind, spec in non_role_groups(project.rules).items():
+        for name in spec.get("checks", []):
+            if name not in RUNNERS or name in ("imports", "pair", "banner_places", "owned_types", "late_imports", "forbidden"):
+                project.add(f"{LAUNCHER_DIR.name}/{RULES_FILE.name}", 1, ERROR, "contract", f"non_role_files.{kind}.checks names an unknown check '{name}'")
 
 
 def check_file(sf, project):
-    runners = {"header": check_header, "talks": check_talks, "names": check_names, "imports": check_imports, "pair": check_pair,
-               "banners": check_banners, "banner_places": check_banner_places, "owned_types": check_owned_types,
-               "late_imports": check_late_imports, "forbidden": check_forbidden, "functions": check_functions, "size": check_size}
     for name in checks_for(sf, project):
-        runners[name](sf, project)
+        RUNNERS[name](sf, project)
 
 
 def check_strays(project):
@@ -707,6 +742,7 @@ def main(arguments):
         print_map(project)
         return 0
     check_strays(project)
+    check_contract_checks(project)
     for sf in project.files:
         check_file(sf, project)
     check_directory_names(project)

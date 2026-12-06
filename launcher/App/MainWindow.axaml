@@ -1,8 +1,8 @@
 <!--
 FILE: launcher/App/MainWindow.axaml
-WHAT: Layout of the stage: the frameless window with the full-bleed art layer, the top bar (nav rail, platform switch, window controls), the Home placeholder (title, line, Play) and the one panel host.
+WHAT: Layout of the stage: the frameless window with the full-bleed art layer, the top bar (nav rail, platform switch, window controls), the Home screen and the one panel host (the Game files and Logs screens, a placeholder line for the screens not built yet, the Appearance switch).
 ROLE: Screens
-TALKS TO: launcher/App/MainWindow.axaml.cs, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs
+TALKS TO: launcher/App/MainWindow.axaml.cs, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs
 EDIT HERE: geometry follows the concept: edge 28, top bar padding 16, rail 50 high, panel top 112, panel bottom 28; the panel width is set in code (min(1080, window - 56)).
 Child order is the concept's DOM order (top bar first, so the first Tab lands on the rail); ZIndex keeps the concept's stacking (art 0, Home 2, panel 5, top bar 10).
 -->
@@ -10,6 +10,7 @@ Child order is the concept's DOM order (top bar first, so the first Tab lands on
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:design="using:EEH.Launcher.Design"
+        xmlns:screens="using:EEH.Launcher.Screens"
         x:Class="EEH.Launcher.MainWindow"
         Title="EEH Restoration"
         Width="1280" Height="800" MinWidth="960" MinHeight="640"
@@ -44,59 +45,8 @@ Child order is the concept's DOM order (top bar first, so the first Tab lands on
       </StackPanel>
     </Grid>
 
-    <!-- Home: title lockup, one line and Play, bottom left. The title has the concept's two text shadows: the far, soft one on the lockup, the near, crisp one on each line. -->
-    <StackPanel x:Name="Home" ZIndex="2" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="28" Spacing="16" MaxWidth="640">
-      <StackPanel>
-        <StackPanel.Effect>
-          <DropShadowEffect OffsetX="0" OffsetY="10" BlurRadius="32" Color="{DynamicResource TitleShadowFar}" />
-        </StackPanel.Effect>
-        <TextBlock x:Name="TitleTop" Text="Elements" FontFamily="{DynamicResource FontDisplay}" FontWeight="Bold"
-                   Foreground="{DynamicResource GoldBrush}">
-          <TextBlock.Effect>
-            <DropShadowEffect OffsetX="0" OffsetY="2" BlurRadius="0" Color="{DynamicResource TitleShadowNear}" />
-          </TextBlock.Effect>
-        </TextBlock>
-        <TextBlock x:Name="TitleMain" Text="Epic Heroes" FontFamily="{DynamicResource FontDisplay}" FontWeight="Bold"
-                   Foreground="{DynamicResource OnArtBrush}" TextWrapping="Wrap">
-          <TextBlock.Effect>
-            <DropShadowEffect OffsetX="0" OffsetY="2" BlurRadius="0" Color="{DynamicResource TitleShadowNear}" />
-          </TextBlock.Effect>
-        </TextBlock>
-      </StackPanel>
-      <TextBlock x:Name="HomeLine" FontSize="16" MaxWidth="430" TextWrapping="Wrap" HorizontalAlignment="Left"
-                 Foreground="{DynamicResource OnArt2Brush}">
-        <TextBlock.Effect>
-          <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="10" Color="{DynamicResource HomeLineShadow}" />
-        </TextBlock.Effect>
-      </TextBlock>
-      <StackPanel x:Name="PlayRow" Orientation="Horizontal" Spacing="12">
-        <Button x:Name="PlayButton" Classes="play" AutomationProperties.Name="Play">
-          <Panel>
-            <Border x:Name="PlayFallback" CornerRadius="22" Background="{DynamicResource PlayFallbackBrush}"
-                    BoxShadow="{DynamicResource PlayFallbackShadows}" />
-            <Image x:Name="PlaySprite" Stretch="Fill" IsVisible="False">
-              <Image.Effect>
-                <DropShadowEffect OffsetX="0" OffsetY="12" BlurRadius="22" Color="{DynamicResource PlaySpriteShadow}" />
-              </Image.Effect>
-            </Image>
-            <Border Classes="play-hover" Margin="10,8" CornerRadius="16" Background="{DynamicResource PlayHoverBrush}" />
-            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <StackPanel.Effect>
-                <DropShadowEffect OffsetX="0" OffsetY="2" BlurRadius="0" Color="{DynamicResource PlayLabelShadow}" />
-              </StackPanel.Effect>
-              <design:IconGlyph Data="{DynamicResource IconPlay}" IsFilled="True" Width="24" Height="24" VerticalAlignment="Center" />
-              <TextBlock Text="Play" FontFamily="{DynamicResource FontDisplay}" FontWeight="Bold" FontSize="30" VerticalAlignment="Center" />
-            </StackPanel>
-          </Panel>
-        </Button>
-        <Button x:Name="LaunchOptionsButton" Classes="round" AutomationProperties.Name="Launch options">
-          <design:GlassSurface IsStrong="True" Width="58" Height="58">
-            <design:IconGlyph Data="{DynamicResource IconSliders}" Width="20" Height="20"
-                              HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </design:GlassSurface>
-        </Button>
-      </StackPanel>
-    </StackPanel>
+    <!-- Home: the title lockup, the status sentence, Play and the offline patch chip, bottom left (launcher/App/Screens/HomeScreen.axaml) -->
+    <screens:HomeScreen x:Name="Home" ZIndex="2" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="28" MaxWidth="640" />
 
     <!-- The one panel host: opaque, anchored under the rail, opening downward from it. The outer border carries the shadow and the motion
          (it must not clip, or its own shadow is clipped away); the inner border clips the content to the rounded corners. -->
@@ -128,6 +78,8 @@ Child order is the concept's DOM order (top bar first, so the first Tab lands on
               <ScrollViewer x:Name="PanelScroll" Padding="24,4,24,32">
                 <StackPanel x:Name="PanelBody" Spacing="24">
                   <TextBlock x:Name="PanelLine" TextWrapping="Wrap" Foreground="{DynamicResource Text2Brush}" />
+                  <screens:GameFilesScreen x:Name="GameFiles" IsVisible="False" />
+                  <screens:LogsScreen x:Name="Logs" IsVisible="False" />
                   <StackPanel x:Name="AppearanceRow" Spacing="8" IsVisible="False">
                     <TextBlock Text="Appearance" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
                     <design:SegmentedControl x:Name="ThemeSwitch" AutomationProperties.Name="Appearance" />

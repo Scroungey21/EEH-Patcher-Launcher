@@ -1,8 +1,8 @@
 // FILE: launcher/App/MainWindow.axaml.cs
-// WHAT: The stage's behaviour: shows the art, opens and closes the one panel along the same path while the art crossfades to its blurred copy, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and moves the frameless window.
+// WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files and Logs screens in it, runs patch-state in the background and hands the result to Home, Game files and Logs, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and moves the frameless window.
 // ROLE: Screens
-// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/Core/Shapes/ArtAssets.cs
-// EDIT HERE: the panel motion values (the concept's setPanel) and the placeholder lines are in SETUP; Ctrl+Shift+L flips Dark and Light for the demo.
+// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs
+// EDIT HERE: the panel motion values (the concept's setPanel) and the placeholder lines of the screens not built yet are in SETUP; a new screen is hosted in FillPanel; Ctrl+Shift+L flips Dark and Light for the demo.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia;
@@ -11,8 +11,10 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
+using EEH.Core.Actions;
 using EEH.Core.Shapes;
 using EEH.Launcher.Design;
+using EEH.Launcher.Screens;
 
 namespace EEH.Launcher;
 
@@ -30,22 +32,16 @@ public partial class MainWindow : Window
     private const double HiddenBelow = 0.01;
     private const double PrepareOpacity = 0.004;
     private const double BodyEnterOpacity = 0.3;
-    private const double TitleViewportShare = 0.054;
-    private const double TitleMinimum = 40;
-    private const double TitleMaximum = 73.6;
-    private const double TitleLineHeight = 0.92;
     private const double PanelTitleLineHeight = 1.1;
-    private const string WindowsLine = "Preview build: the window, the rail and the panels are here. Play is connected in a later phase.";
-    private const string AndroidLine = "Waiting for the Android build. Choose its APK so it can be inspected, patched and tested. Windows keeps working meanwhile.";
+    private const string FilesKey = "files";
+    private const string LogsKey = "logs";
     private static readonly Dictionary<string, string> ScreenLines = new()
     {
-        ["files"] = "Game files will find the install, check its files and manage the offline patch. Not built yet.",
         ["saves"] = "Saves will back up, restore and reset saves and manage profiles. Not built yet.",
         ["mods"] = "Mods will install, order and apply mods. Not built yet.",
         [TuningKey] = "Gameplay and graphics will hold the mode, the gameplay changes and the display options. Not built yet.",
         ["tools"] = "Tools will extract game assets and report the SDKs. Not built yet.",
         ["health"] = "Health will show the restoration score and the open issues. Not built yet.",
-        ["logs"] = "Logs will show the game, launcher and patcher logs. Not built yet.",
         [SettingsKey] = "Appearance changes the panels and the glass; Home always shows the art. The other settings are not built yet.",
     };
 
@@ -58,6 +54,7 @@ public partial class MainWindow : Window
     private readonly TranslateTransform panelShift;
     private string screen = NavRail.HomeKey;
     private string themeChoice = DarkKey;
+    private int inspectionGeneration;
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     public MainWindow() : this(ArtAssets.None(string.Empty))
@@ -81,7 +78,6 @@ public partial class MainWindow : Window
         ApplyPanel(0);
         FillSwitches();
         WireEvents();
-        HomeLine.Text = WindowsLine;
     }
 
     public IReadOnlyList<string> ArtProblems { get; }
@@ -93,6 +89,12 @@ public partial class MainWindow : Window
     public NavRail NavigationRail => Rail;
 
     public Control PanelHost => ScreenPanel;
+
+    public HomeScreen HomeView => Home;
+
+    public GameFilesScreen GameFilesView => GameFiles;
+
+    public LogsScreen LogsView => Logs;
 
     // The concept's applyTheme: "system" follows the Windows app mode (light or dark), anything else but "light" is dark.
     public static ThemeVariant ThemeFor(string key, PlatformThemeVariant system) => key switch
@@ -124,6 +126,16 @@ public partial class MainWindow : Window
         home.To(open ? 0 : 1);
     }
 
+    // New art after extract-art: the art layer, the glass behind it, the rail portrait and the Play and close sprites follow; returns one sentence per picture that failed.
+    // The title's line height is re-fitted, because Lithos may have arrived with the art.
+    public IReadOnlyList<string> ReloadArt(ArtAssets art)
+    {
+        IReadOnlyList<string> problems = Art.Load(art);
+        ShowSprites();
+        FitToWindow();
+        return problems;
+    }
+
     // "dark", "light" or "system"; the theme changes panels and glass, Home keeps the art. "System" is re-applied when Windows changes its app mode.
     public void SetTheme(string key)
     {
@@ -146,7 +158,14 @@ public partial class MainWindow : Window
     {
         PanelTitle.Text = Rail.NameOf(key);
         PanelLine.Text = ScreenLines.GetValueOrDefault(key, string.Empty);
+        PanelLine.IsVisible = ScreenLines.ContainsKey(key);
         AppearanceRow.IsVisible = key == SettingsKey;
+        GameFiles.IsVisible = key == FilesKey;
+        Logs.IsVisible = key == LogsKey;
+        if (key == LogsKey)
+        {
+            _ = Logs.RefreshAsync();
+        }
         PanelScroll.Offset = default;
         if (wasOpen)
         {
@@ -198,9 +217,7 @@ public partial class MainWindow : Window
     private void ShowSprites()
     {
         Rail.SetHomePortrait(Art.HeroWarrior);
-        PlaySprite.Source = Art.PlayButton;
-        PlaySprite.IsVisible = Art.PlayButton is not null;
-        PlayFallback.IsVisible = Art.PlayButton is null;
+        Home.ShowSprites(Art.PlayButton);
         CloseSprite.Source = Art.CloseButton;
         CloseSprite.IsVisible = Art.CloseButton is not null;
         CloseFallback.IsVisible = Art.CloseButton is null;
@@ -220,7 +237,9 @@ public partial class MainWindow : Window
     {
         Rail.ItemChosen += (_, key) => ShowScreen(key);
         PanelClose.Click += (_, _) => ShowScreen(NavRail.HomeKey);
-        LaunchOptionsButton.Click += (_, _) => ShowScreen(TuningKey);
+        Home.LaunchOptionsChosen += (_, _) => ShowScreen(TuningKey);
+        Home.PatchChipChosen += (_, _) => ShowScreen(FilesKey);
+        GameFiles.InstallChanged += async (_, install) => await RefreshInspectionAsync(install.Folder);
         MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
         QuitButton.Click += (_, _) => Close();
         ThemeSwitch.SelectionChanged += (_, key) => SetTheme(key);
@@ -245,27 +264,65 @@ public partial class MainWindow : Window
 
     private void SetPlatform(string key)
     {
-        bool android = key == AndroidKey;
-        HomeLine.Text = android ? AndroidLine : WindowsLine;
-        PlayRow.IsVisible = !android;
+        Home.SetPlatform(key == AndroidKey);
         ShowScreen(NavRail.HomeKey);
     }
 
-    // Panel width min(1080, window - 2 * edge); title size clamp(2.5rem, 5.4vw, 4.6rem) with the top line at half size.
+    // Panel width min(1080, window - 2 * edge); Home fits its title to the width.
     private void FitToWindow()
     {
         double edge = this.FindResource("Edge") is double found ? found : 28;
         double widest = this.FindResource("PanelWidth") is double cap ? cap : 1080;
         double width = Stage.Bounds.Width;
         ScreenPanel.Width = Math.Max(0, Math.Min(widest, width - 2 * edge));
-        double title = Math.Clamp(width * TitleViewportShare, TitleMinimum, TitleMaximum);
-        TitleMain.FontSize = title;
-        // The tight line heights (title .92, panel title 1.1) suit Lithos only; the system font's taller glyphs would be cut at the bottom.
-        bool lithos = DataFolderFonts.IsInUse(TitleMain.FontFamily);
-        TitleMain.LineHeight = lithos ? title * TitleLineHeight : double.NaN;
-        PanelTitle.LineHeight = lithos ? PanelTitle.FontSize * PanelTitleLineHeight : double.NaN;
-        TitleTop.FontSize = title / 2;
-        TitleTop.Margin = new Thickness(0, 0, 0, title / 2 * 0.12);
+        Home.FitTitle(width);
+        // The panel title's tight line height (1.1) suits Lithos only; the system font's taller glyphs would be cut at the bottom.
+        PanelTitle.LineHeight = DataFolderFonts.IsInUse(PanelTitle.FontFamily) ? PanelTitle.FontSize * PanelTitleLineHeight : double.NaN;
+    }
+
+    // The result of PatchActions.GetPatchState (install and patch, or the detect failure) goes to Home, Game files and Logs.
+    public void ShowInspection(ActionResult inspection)
+    {
+        Home.ShowStatus(inspection);
+        GameFiles.Show(inspection);
+        var install = inspection.Ok ? inspection.Data?.GetValueOrDefault(InstallActions.InstallKey) as Install : null;
+        Logs.Show(install?.Folder);
+    }
+
+    // Reads patch-state; a test replaces it with a stub. Runs on a worker thread.
+    public Func<string?, ActionResult> ReadPatchStateAction { get; set; } = ReadPatchState;
+
+    // Runs patch-state off the UI thread: at start with no folder (last used folder, then Steam), after Change with the chosen one. Only the newest
+    // request is shown: the slow start-up search that finishes after a Change is dropped. Called by launcher/App/App.axaml.cs under the desktop
+    // lifetime only, so headless tests never read the registry or Steam.
+    public async Task RefreshInspectionAsync(string? folder)
+    {
+        int mine = ++inspectionGeneration;
+        Home.ShowStatus(null);
+        GameFiles.Show(null);
+        Func<string?, ActionResult> read = ReadPatchStateAction;
+        ActionResult inspection = await Task.Run(() => read(folder));
+        if (mine != inspectionGeneration)
+        {
+            return;
+        }
+        ShowInspection(inspection);
+        if (folder is not null && inspection.Ok)
+        {
+            (Application.Current as App)?.ExtractArtWhenMissing();
+        }
+    }
+
+    private static ActionResult ReadPatchState(string? folder)
+    {
+        try
+        {
+            return PatchActions.GetPatchState(folder);
+        }
+        catch (Exception problem)
+        {
+            return ActionResult.Failure(ErrorCode.Internal, $"The game files could not be read: {problem.Message}");
+        }
     }
 
     private void OnTopBarPressed(object? sender, PointerPressedEventArgs arguments)

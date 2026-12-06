@@ -26,4 +26,7 @@ EDIT HERE: an icon is one StreamGeometry; SVG circles and rounded rectangles are
   <StreamGeometry x:Key="IconPhone">M9.5,3 H14.5 A2.5,2.5 0 0 1 17,5.5 V18.5 A2.5,2.5 0 0 1 14.5,21 H9.5 A2.5,2.5 0 0 1 7,18.5 V5.5 A2.5,2.5 0 0 1 9.5,3 Z M11,18 H13</StreamGeometry>
   <StreamGeometry x:Key="IconClose">M6,6 L18,18 M18,6 L6,18</StreamGeometry>
   <StreamGeometry x:Key="IconMinus">M6,12 H18</StreamGeometry>
+  <StreamGeometry x:Key="IconShield">M12,3.5 L5,6 V11.5 C5,15.8 7.9,19.1 12,20.5 C16.1,19.1 19,15.8 19,11.5 V6 Z M9,12 L11.2,14.2 L15.5,10</StreamGeometry>
+  <StreamGeometry x:Key="IconAlert">M12,4 L3,19.5 H21 Z M12,10 V14.5 M12,17 H12.01</StreamGeometry>
+  <StreamGeometry x:Key="IconSearch">M5,11 A6,6 0 1 0 17,11 A6,6 0 1 0 5,11 M20,20 L15.5,15.5</StreamGeometry>
 </ResourceDictionary>

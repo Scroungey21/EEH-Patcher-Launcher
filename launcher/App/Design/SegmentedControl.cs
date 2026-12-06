@@ -1,5 +1,5 @@
 // FILE: launcher/App/Design/SegmentedControl.cs
-// WHAT: A segmented control with equal-width segments and one thumb that springs to the chosen segment (the concept's .seg; the glass variant is the platform switch).
+// WHAT: A segmented control with equal-width segments and one thumb that springs to the chosen segment (the concept's .seg; the glass variant is the platform switch). Each segment is a toggle button checked only while chosen, so UI Automation reports which one is selected (the concept's aria-pressed).
 // ROLE: Design
 // TALKS TO: launcher/App/Design/IconGlyph.cs, launcher/App/Design/Spring.cs
 // EDIT HERE: colours, sizes and the glass variant are styles in launcher/App/App.axaml (classes segment, segment-thumb, on-glass).
@@ -29,7 +29,7 @@ public sealed class SegmentedControl : Border
     private readonly UniformGrid row = new() { Rows = 1 };
     private readonly Border thumb = new() { HorizontalAlignment = HorizontalAlignment.Left, IsHitTestVisible = false };
     private readonly TranslateTransform slide = new();
-    private readonly List<Button> segments = new();
+    private readonly List<Segment> segments = new();
     private readonly Spring spring;
     private int index;
 
@@ -65,11 +65,10 @@ public sealed class SegmentedControl : Border
         {
             content.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
         }
-        var button = new Button { Tag = key, Content = content };
+        var button = new Segment(() => Choose(key)) { Tag = key, Content = content, IsChecked = segments.Count == 0 };
         button.Classes.Add(SegmentClass);
         button.Classes.Set(SelectedClass, segments.Count == 0);
         AutomationProperties.SetName(button, automationName ?? label ?? key);
-        button.Click += (_, _) => Choose(key);
         segments.Add(button);
         row.Children.Add(button);
     }
@@ -81,9 +80,12 @@ public sealed class SegmentedControl : Border
         {
             return;
         }
-        segments[index].Classes.Remove(SelectedClass);
         index = chosen;
-        segments[index].Classes.Add(SelectedClass);
+        for (int each = 0; each < segments.Count; each++)
+        {
+            segments[each].Classes.Set(SelectedClass, each == index);
+            segments[each].IsChecked = each == index;
+        }
         spring.To(index * SegmentWidth());
         SelectionChanged?.Invoke(this, key);
     }
@@ -94,6 +96,15 @@ public sealed class SegmentedControl : Border
     {
         thumb.Width = SegmentWidth();
         spring.Jump(index * SegmentWidth());
+    }
+
+    // A segment: styled as a Button (the Button.segment styles in App.axaml), but a toggle button for UI Automation. A click or the automation
+    // Toggle chooses it; it never unchecks itself, because one segment is always chosen.
+    private sealed class Segment(Action choose) : ToggleButton
+    {
+        protected override Type StyleKeyOverride => typeof(Button);
+
+        protected override void Toggle() => choose();
     }
 
     // ===== 3. RUN: what executes when this file is used =====
