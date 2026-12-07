@@ -1,8 +1,8 @@
 <!--
 FILE: launcher/Launcher.slnx
-WHAT: The launcher solution: lists the four projects that build together.
+WHAT: The launcher solution: lists the five projects that build together (the three of BUILD_PROMPT 8, the tests and, from Phase 4, the fake test game).
 ROLE: build
-TALKS TO: launcher/Core/EEH.Core.csproj, launcher/Cli/EEH.Cli.csproj, launcher/App/EEH.Launcher.csproj, launcher/Tests/EEH.Tests.csproj
+TALKS TO: launcher/Core/EEH.Core.csproj, launcher/Cli/EEH.Cli.csproj, launcher/App/EEH.Launcher.csproj, launcher/Tests/EEH.Tests.csproj, launcher/Tests/FakeGame/EEH.FakeGame.csproj
 EDIT HERE: change it with "dotnet sln launcher/Launcher.slnx add|remove". The banners sit above <Solution> because dotnet sln keeps only comments outside it.
 -->
 <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
@@ -22,5 +22,6 @@ EDIT HERE: change it with "dotnet sln launcher/Launcher.slnx add|remove". The ba
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="Tests/EEH.Tests.csproj" />
+    <Project Path="Tests/FakeGame/EEH.FakeGame.csproj" />
   </Folder>
 </Solution>

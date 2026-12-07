@@ -1,8 +1,8 @@
 // FILE: launcher/Cli/Program.cs
-// WHAT: The eeh-core console entrance: parses "<command> [--json-args <json object>]", calls the action, streams its progress lines and prints one JSON result line last (BUILD_PROMPT 7.1).
+// WHAT: The eeh-core console entrance: parses "<command> [--json-args <json object>]", calls the action, streams its progress lines (and play's session lines) and prints one JSON result line last (BUILD_PROMPT 7.1). Only play reads standard input (a "force-quit" line).
 // ROLE: Cli
-// TALKS TO: launcher/Cli/JsonLineProgress.cs, launcher/Core/Actions/HealthActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/InstallArguments.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/EmptyArguments.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/SaveListArguments.cs, launcher/Core/Shapes/SaveBackupArguments.cs, launcher/Core/Shapes/SaveRestoreArguments.cs, launcher/Core/Shapes/SaveResetArguments.cs, launcher/Core/Shapes/RecoverArguments.cs, launcher/Core/Shapes/ProfileNameArguments.cs, launcher/Core/Shapes/ProfileArguments.cs, launcher/Core/Shapes/DeletedProfileArguments.cs
-// EDIT HERE: the Commands table in SETUP; each new action is one more line, wrapped in WithArguments<T> (T is its Shapes arguments record, EmptyArguments for none; an unknown property is refused by the record). Exit code is 0 for ok and 1 otherwise.
+// TALKS TO: launcher/Cli/JsonLineProgress.cs, launcher/Cli/ForceQuitListener.cs, launcher/Core/Actions/PlayActions.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/ApkArguments.cs, launcher/Core/Actions/HealthActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/InstallArguments.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/EmptyArguments.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/SaveListArguments.cs, launcher/Core/Shapes/SaveBackupArguments.cs, launcher/Core/Shapes/SaveRestoreArguments.cs, launcher/Core/Shapes/SaveResetArguments.cs, launcher/Core/Shapes/RecoverArguments.cs, launcher/Core/Shapes/ProfileNameArguments.cs, launcher/Core/Shapes/ProfileArguments.cs, launcher/Core/Shapes/DeletedProfileArguments.cs
+// EDIT HERE: the Commands table in SETUP; each new action is one more line, wrapped in WithArguments<T> (T is its Shapes arguments record, EmptyArguments for none; an unknown property is refused by the record), or WithSession<T> for play (session lines and the Force quit listener). Exit code is 0 for ok and 1 otherwise.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.Text.Json;
@@ -21,7 +21,7 @@ public static class Program
 
     // One line per command, each a thin call into an action: it gets the parsed --json-args object ({} when absent) and the progress writer.
     // A command with arguments is written as: ["detect"] = WithArguments<InstallArguments>((arguments, progress) => InstallActions.Detect(arguments.Path)),
-    private static readonly Dictionary<string, Func<JsonElement, IProgress<ProgressLine>, ActionResult>> Commands = new()
+    private static readonly Dictionary<string, Func<JsonElement, JsonLineProgress, ActionResult>> Commands = new()
     {
         [VersionCommand] = WithArguments<EmptyArguments>((arguments, progress) => HealthActions.GetVersion()),
         ["detect"] = WithArguments<InstallArguments>((arguments, progress) => InstallActions.Detect(arguments.Path)),
@@ -48,18 +48,24 @@ public static class Program
         ["profile-delete"] = WithArguments<ProfileArguments>((arguments, progress) => ProfilesActions.Delete(arguments, progress)),
         ["profile-restore"] = WithArguments<DeletedProfileArguments>((arguments, progress) => ProfilesActions.RestoreDeleted(arguments, progress)),
         ["profile-purge"] = WithArguments<DeletedProfileArguments>((arguments, progress) => ProfilesActions.Purge(arguments, progress)),
+        ["play"] = WithSession<PlayArguments>((arguments, lines, forceQuit) => PlayActions.Play(arguments, lines, lines, forceQuit)),
+        ["launch-options"] = WithArguments<InstallArguments>((arguments, progress) => LaunchOptionsActions.Read(arguments.Path)),
+        ["graphics-set"] = WithArguments<GraphicsArguments>((arguments, progress) => LaunchOptionsActions.SetGraphics(arguments)),
+        ["apk-record"] = WithArguments<ApkArguments>((arguments, progress) => AndroidActions.RecordApk(arguments)),
     };
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
-    // Runs one command line: progress lines as the action reports them, then exactly one result line; returns the exit code.
-    public static int Run(string[] arguments, TextWriter output)
+    // Runs one command line: progress (and session) lines as the action reports them, then exactly one result line; returns the exit code. input is
+    // standard input (only play reads it; null reads nothing).
+    public static int Run(string[] arguments, TextWriter output, TextReader? input = null)
     {
-        ActionResult result = Execute(arguments, new JsonLineProgress(output));
+        ActionResult result = Execute(arguments, new JsonLineProgress(output, input));
         output.Write(JsonSerializer.Serialize(result) + "\n");
+        output.Flush();
         return result.Ok ? 0 : 1;
     }
 
-    private static ActionResult Execute(string[] arguments, IProgress<ProgressLine> progress)
+    private static ActionResult Execute(string[] arguments, JsonLineProgress progress)
     {
         if (arguments.Length == 0)
         {
@@ -115,7 +121,7 @@ public static class Program
     }
 
     // Turns the JSON object into the action's typed arguments record; a value of the wrong type is INVALID_ARGUMENT, not INTERNAL.
-    private static Func<JsonElement, IProgress<ProgressLine>, ActionResult> WithArguments<T>(Func<T, IProgress<ProgressLine>, ActionResult> action)
+    private static Func<JsonElement, JsonLineProgress, ActionResult> WithArguments<T>(Func<T, IProgress<ProgressLine>, ActionResult> action)
         where T : class
     {
         return (json, progress) =>
@@ -133,9 +139,22 @@ public static class Program
         };
     }
 
+    // play: the typed arguments, the line writer for both progress and session lines, and the Force quit token of a listener on standard input
+    // (started only once the arguments are accepted; with no input the token is never cancelled).
+    private static Func<JsonElement, JsonLineProgress, ActionResult> WithSession<T>(Func<T, JsonLineProgress, CancellationToken, ActionResult> action)
+        where T : class
+    {
+        return WithArguments<T>((typed, progress) =>
+        {
+            var lines = (JsonLineProgress)progress;
+            CancellationToken forceQuit = lines.Input is null ? CancellationToken.None : new ForceQuitListener(lines.Input).Start();
+            return action(typed, lines, forceQuit);
+        });
+    }
+
     // ===== 3. RUN: what executes when this file is used =====
     public static int Main(string[] arguments)
     {
-        return Run(arguments, Console.Out);
+        return Run(arguments, Console.Out, Console.In);
     }
 }

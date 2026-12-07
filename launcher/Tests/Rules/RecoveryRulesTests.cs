@@ -1,5 +1,5 @@
 // FILE: launcher/Tests/Rules/RecoveryRulesTests.cs
-// WHAT: Tests the recovery rules: a left sentinel is pending, one whose lock another process holds is in progress, a write is refused with OPERATION_IN_PROGRESS before RECOVERY_PENDING, and the sentence names the operation and its local start time (or says the record cannot be read).
+// WHAT: Tests the recovery rules: a left sentinel is pending, one whose lock another process holds is in progress, a write is refused with OPERATION_IN_PROGRESS before RECOVERY_PENDING, the sentence names the operation and its local start time (or says the record cannot be read), and (Phase 4) a Play sentinel reports whether the game still runs.
 // ROLE: Tests
 // TALKS TO: launcher/Core/Rules/RecoveryRules.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Core/Shapes/SaveOperation.cs, launcher/Core/Shapes/SessionKind.cs, launcher/Core/Shapes/SessionSentinel.cs, launcher/Core/Rules/SaveRules.cs, launcher/Core/Shapes/SaveLocation.cs
 
@@ -83,4 +83,18 @@ public class RecoveryRulesTests
         Assert.Contains(@"HKCU\Software\EEHRestorationTest\b", RecoveryRules.LocationProblem(written with { SaveKey = @"HKCU\Software\EEHRestorationTest\b" }, here));
         Assert.NotNull(RecoveryRules.LocationProblem(written with { SaveFolder = @"C:\scratch\b" }, here));
         Assert.DoesNotContain("()", RecoveryRules.LocationProblem(written with { SaveKey = null, SaveFolder = @"C:\scratch\b" }, here));
-    }}
+    }
+
+    [Fact]
+    public void APlaySentinelReportsWhetherTheGameStillRuns()
+    {
+        SessionSentinel play = Sentinel(SaveOperation.SaveBackup, SessionKind.Play) with { Operation = null };
+        Assert.True(RecoveryRules.Report(true, play, false, null, null, gameRunning: true).GameRunning);
+        Assert.False(RecoveryRules.Report(true, play, false, null, null).GameRunning);
+        Assert.Null(RecoveryRules.Report(true, Sentinel(SaveOperation.SaveRestore), false, null, null, gameRunning: true).GameRunning);
+        Assert.Null(RecoveryRules.Report(false, null, false, null, null, gameRunning: true).GameRunning);
+        Assert.Equal("The game session started 2026-12-06 21:30 did not finish. The game is still running; close it before you restore the backup.", RecoveryRules.PendingSentence(play, Zone, gameRunning: true));
+        Assert.Equal("The game session started 2026-12-06 21:30 did not finish.", RecoveryRules.PendingSentence(play, Zone));
+        Assert.Equal("The save restore started 2026-12-06 21:30 did not finish.", RecoveryRules.PendingSentence(Sentinel(SaveOperation.SaveRestore), Zone, gameRunning: true));
+    }
+}

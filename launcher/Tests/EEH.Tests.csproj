@@ -2,7 +2,7 @@
 FILE: launcher/Tests/EEH.Tests.csproj
 WHAT: Builds the test program: xUnit rule tests and Avalonia headless screen tests.
 ROLE: build
-TALKS TO: launcher/Core/EEH.Core.csproj, launcher/Cli/EEH.Cli.csproj, launcher/App/EEH.Launcher.csproj
+TALKS TO: launcher/Core/EEH.Core.csproj, launcher/Cli/EEH.Cli.csproj, launcher/App/EEH.Launcher.csproj, launcher/Tests/FakeGame/EEH.FakeGame.csproj
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
@@ -31,5 +31,12 @@ TALKS TO: launcher/Core/EEH.Core.csproj, launcher/Cli/EEH.Cli.csproj, launcher/A
     <ProjectReference Include="..\Core\EEH.Core.csproj" />
     <ProjectReference Include="..\Cli\EEH.Cli.csproj" />
     <ProjectReference Include="..\App\EEH.Launcher.csproj" />
+  </ItemGroup>
+  <!-- Phase 4: the fake test game is its own program (launcher/Tests/FakeGame/EEH.FakeGame.csproj). Its sources are not compiled into the tests; the
+       reference only builds it first. Tests find it with FakeGameFixture (launcher/Tests/FakeGame/bin/<configuration>/net10.0/eeh-fake-game.exe). -->
+  <ItemGroup>
+    <Compile Remove="FakeGame\**" />
+    <None Remove="FakeGame\**" />
+    <ProjectReference Include="FakeGame\EEH.FakeGame.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

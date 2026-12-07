@@ -48,6 +48,11 @@ public class ErrorCodeTests
     [InlineData(ErrorCode.RegistryFailed, "REGISTRY_FAILED")]
     [InlineData(ErrorCode.RecoveryPending, "RECOVERY_PENDING")]
     [InlineData(ErrorCode.SaveLocationInvalid, "SAVE_LOCATION_INVALID")]
+    [InlineData(ErrorCode.PatchNotReady, "PATCH_NOT_READY")]
+    [InlineData(ErrorCode.GameStartFailed, "GAME_START_FAILED")]
+    [InlineData(ErrorCode.ReshadeNotInstalled, "RESHADE_NOT_INSTALLED")]
+    [InlineData(ErrorCode.ReshadeConflict, "RESHADE_CONFLICT")]
+    [InlineData(ErrorCode.DisplayInvalid, "DISPLAY_INVALID")]
     public void EachCodeWritesAndReadsItsWireName(ErrorCode code, string wireName)
     {
         string json = JsonSerializer.Serialize(code);

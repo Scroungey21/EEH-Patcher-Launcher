@@ -62,6 +62,15 @@ public static class PanelItem
         return badge;
     }
 
+    // A neutral badge led by an icon (the concept's "Locked on" with its lock); key is an icon resource found from host.
+    public static Border IconBadge(Control host, string key, string text)
+    {
+        var words = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        words.Children.AddRange([new IconGlyph { Data = host.FindResource(key) as Geometry }, new TextBlock { Text = text }]);
+        var badge = new Border { Child = words };
+        badge.Classes.Add("badge");
+        return badge;
+    }
     // key: an icon resource of launcher/App/Design/Icons.axaml, found from host; tone: null, "ok", "warn" or "bad".
     public static Border Icon(Control host, string key, string? tone)
     {

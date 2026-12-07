@@ -76,7 +76,7 @@ EDIT HERE: every colour comes from launcher/App/Design/Tokens.axaml through Dyna
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
     <!-- FocusAdorner is cleared here too: Fluent sets its rectangular adorner in a style, which outranks the theme's setter. -->
-    <Style Selector="Button.rail, Button.window-control, Button.segment, Button.panel-close, Button.play, Button.round, Button.btn, Button.btn-link, Button.chip">
+    <Style Selector="Button.rail, Button.window-control, Button.segment, Button.panel-close, Button.play, Button.round, Button.btn, Button.btn-link, Button.chip, Button.switch">
       <Setter Property="Theme" Value="{StaticResource BareButton}" />
       <Setter Property="FocusAdorner" Value="{x:Null}" />
     </Style>
@@ -147,6 +147,9 @@ EDIT HERE: every colour comes from launcher/App/Design/Tokens.axaml through Dyna
     </Style>
     <Style Selector="Button.segment.selected">
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.segment:disabled">
+      <Setter Property="Opacity" Value="0.45" />
     </Style>
     <Style Selector="Border.segment-thumb">
       <Setter Property="CornerRadius" Value="8" />

@@ -18,6 +18,7 @@ public static class SavesWording
     public const string PurgingLine = "Removing the kept backup";
     public const string PendingTitle = "The last session ended without closing normally.";
     public const string PendingText = "The save from before it started is kept as a backup. Keep the current save or go back to that one.";
+    public const string GameRunningText = "The game from that session is still running. Close it first; Restore backup comes back once it has closed. Keep current works now.";
     public const string InProgressTitle = "Another save operation is running.";
     public const string KeptLine = "The current save is kept. The backup from before the session stays in Backups.";
     public const string RecoveredLine = "The backup from before the session is the save now, checked. The save it replaced is kept as a backup.";

@@ -1,0 +1,88 @@
+<!--
+FILE: launcher/App/Screens/GameplayScreen.axaml
+WHAT: Layout of the Gameplay and graphics screen (BUILD_PROMPT 5.5, the concept's #screen-tuning): the Mode segment and its line, the ISS-005 note, the Gameplay changes and Comfort lists (rows built in code), and Graphics: the ReShade switch, the Display selects (resolution, window mode) with the launch arguments they give, and the texture pack row.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs, launcher/App/Design/IconGlyph.cs
+EDIT HERE: the order and texts are the concept's; the lists are filled by launcher/App/Screens/GameplayScreen.axaml.cs from launch-options.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.GameplayScreen">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel>
+    <!-- mode: Faithful restoration or Custom (the concept's .section-head.first) -->
+    <DockPanel Margin="4,8,4,16">
+      <design:SegmentedControl x:Name="ModeSwitch" AutomationProperties.Name="Mode" Margin="0,0,16,0" VerticalAlignment="Center" DockPanel.Dock="Left" />
+      <TextBlock x:Name="ModeLine" Classes="section-note" VerticalAlignment="Center" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" />
+    </DockPanel>
+    <Border x:Name="LockedNote" Classes="note warn">
+      <Grid ColumnDefinitions="Auto,*">
+        <design:IconGlyph Data="{DynamicResource IconLock}" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0" />
+        <!-- one paragraph as in the concept: the bold lead-in and the ISS-005 sentence are runs set by the code-behind -->
+        <TextBlock x:Name="LockedText" Grid.Column="1" TextWrapping="Wrap" />
+      </Grid>
+    </Border>
+
+    <DockPanel Classes="section-head">
+      <TextBlock Classes="section-title" Text="Gameplay changes" DockPanel.Dock="Left" Margin="0,0,16,0" />
+      <TextBlock Classes="section-note" Text="Off in faithful mode once they can be switched" />
+    </DockPanel>
+    <Border Classes="group">
+      <StackPanel x:Name="GameplayList" />
+    </Border>
+
+    <DockPanel Classes="section-head">
+      <TextBlock Classes="section-title" Text="Comfort" DockPanel.Dock="Left" Margin="0,0,16,0" />
+      <TextBlock Classes="section-note" Text="Quality of life, never changes balance" />
+    </DockPanel>
+    <Border Classes="group">
+      <StackPanel x:Name="ComfortList" />
+    </Border>
+
+    <DockPanel Classes="section-head">
+      <TextBlock Classes="section-title" Text="Graphics" DockPanel.Dock="Left" Margin="0,0,16,0" />
+      <TextBlock Classes="section-note" Text="Optional enhancements" />
+    </DockPanel>
+    <Border Classes="group">
+      <StackPanel>
+        <Border Classes="item">
+          <DockPanel>
+            <design:SwitchControl x:Name="ReshadeSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="ReShade post-processing" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="item-title" Text="ReShade post-processing" />
+              <TextBlock x:Name="ReshadeLine" Classes="item-sub" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Classes="item">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Center">
+              <ComboBox x:Name="ResolutionSelect" Classes="field" MinWidth="132" AutomationProperties.Name="Resolution" />
+              <ComboBox x:Name="WindowSelect" Classes="field" MinWidth="120" AutomationProperties.Name="Window mode" />
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="item-title" Text="Display" />
+              <TextBlock x:Name="ArgumentsLine" Classes="item-sub" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Classes="item">
+          <DockPanel>
+            <Button x:Name="ModsButton" Classes="btn" DockPanel.Dock="Right" Margin="12,0,0,0" Content="Open Mods" IsEnabled="False"
+                    AutomationProperties.Name="Open Mods" AutomationProperties.HelpText="Comes with Mods" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="item-title" Text="Texture pack" />
+              <TextBlock Classes="item-sub" Text="Installed and ordered in Mods. Comes with Mods." />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </StackPanel>
+    </Border>
+    <TextBlock x:Name="GraphicsStatus" Classes="status-line" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+  </StackPanel>
+</UserControl>

@@ -21,7 +21,6 @@ public static class DataFolderConnection
     private const string PreviousLogFileName = "launcher.previous.log";
     private const long LogLimitBytes = 5 * 1024 * 1024;
     private const string SettingsFileName = "settings.json";
-    private const string WritingSuffix = ".writing";
     private const string OverrideVariable = "EEH_DATA_FOLDER";
     private const string StagingMarker = ".staging-";
     private const string PreviousSuffix = ".previous";
@@ -113,9 +112,7 @@ public static class DataFolderConnection
         string path = Path.Combine(Root, SettingsFileName);
         try
         {
-            Directory.CreateDirectory(Root);
-            File.WriteAllText(path + WritingSuffix, JsonSerializer.Serialize(settings, SettingsFormat));
-            File.Move(path + WritingSuffix, path, overwrite: true);
+            FileSystemConnection.WriteTextAtomic(path, JsonSerializer.Serialize(settings, SettingsFormat));
             AppendLogLine($"DataFolderConnection.WriteSettings: wrote {path}");
             return true;
         }

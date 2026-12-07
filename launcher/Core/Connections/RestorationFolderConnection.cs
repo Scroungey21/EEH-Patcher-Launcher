@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/RestorationFolderConnection.cs
-// WHAT: The development copy's <install>\restoration folder, read only: the baseline manifests, the deploy backups (backups\live_*), the staged build and helper with their write times, and the verify runs (runs\*_verify_build), and the test ledger (data\results.jsonl, for Save integrity). Never writes there.
+// WHAT: The development copy's <install>\restoration folder, read only: the baseline manifests, the deploy backups (backups\live_*), the staged build and helper with their write times, and the verify runs (runs\*_verify_build), the test ledger (data\results.jsonl, for Save integrity) and the patch classes (data\patch_classes.json, for the Gameplay and graphics lists). Never writes there.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Shapes/BaselineEntry.cs, launcher/Core/Shapes/BackupFile.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/DataFolderConnection.cs
 // EDIT HERE: the folder and file names are the constants in SETUP; they follow restoration/tools/deploy.py and verify_build.py.
@@ -26,12 +26,21 @@ public static class RestorationFolderConnection
     private const string HelperFile = "EEHOffline.dll";
     private const string DataFolder = "data";
     private const string LedgerFile = "results.jsonl";
+    private const string PatchClassesFile = "patch_classes.json";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // Phase 3: the test ledger data\results.jsonl (BUILD_PROMPT 7.5) as text, read with shared reading; null when missing or unreadable.
     public static string? ReadLedgerText(string restoration)
     {
         return FileSystemConnection.ReadSharedText(Path.Combine(restoration, DataFolder, LedgerFile));
+    }
+
+    // Phase 4: data\patch_classes.json (the class of every patch: the Gameplay and graphics lists) as text, shared reading; null when missing or unreadable.
+    public static string? ReadPatchClassesText(string restoration)
+    {
+        string? text = FileSystemConnection.ReadSharedText(Path.Combine(restoration, DataFolder, PatchClassesFile));
+        DataFolderConnection.AppendLogLine($"RestorationFolderConnection.ReadPatchClassesText: {(text is null ? "no" : "read")} {Path.Combine(restoration, DataFolder, PatchClassesFile)}");
+        return text;
     }
 
     public static IReadOnlyList<string> BaselineFolderNames(string restoration)

@@ -17,7 +17,7 @@ EDIT HERE: a section of launcher/App/Screens/SavesScreen.axaml, hosted only by i
     <!-- save of this profile -->
     <DockPanel Classes="section-head">
       <TextBlock Classes="section-title" Text="Save of this profile" DockPanel.Dock="Left" Margin="0,0,16,0" />
-      <TextBlock Classes="section-note" Text="Backups are made before every reset, restore and profile switch" />
+      <TextBlock x:Name="BackupsNote" Classes="section-note" Text="Backups are made before every launch, reset, restore and profile switch" />
     </DockPanel>
     <Border Classes="group">
       <StackPanel>

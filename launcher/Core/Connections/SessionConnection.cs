@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/SessionConnection.cs
-// WHAT: The session files of the save operations (BUILD_PROMPT 6.5, 7.6): <data folder>\session.sentinel (written through .writing and a move, read, deleted), the exclusive <data folder>\session.lock held by every save or profile write, and the per-save lock %TEMP%\EEHRestoration-locks\save-<hash of key and folder>.lock that holds across data folders (the Phase 2 lock pattern).
+// WHAT: The session files of the save operations (BUILD_PROMPT 6.5, 7.6): <data folder>\session.sentinel (written through FileSystemConnection.WriteTextAtomic, read, deleted), the exclusive <data folder>\session.lock held by every save or profile write, and the per-save lock %TEMP%\EEHRestoration-locks\save-<hash of key and folder>.lock that holds across data folders (the Phase 2 lock pattern), and since the Phase 4 fix the machine-wide %TEMP%\EEHRestoration-locks\game-session.lock that Play holds for a whole session, so two Plays never start two games.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Shapes/SessionSentinel.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs
 // EDIT HERE: the file names are the constants in SETUP.
@@ -17,9 +17,9 @@ public static class SessionConnection
 {
     private const string SentinelFileName = "session.sentinel";
     private const string LockFileName = "session.lock";
-    private const string WritingSuffix = ".writing";
     private const string SaveLocksFolderName = "EEHRestoration-locks";
     private const string SaveLockPrefix = "save-";
+    private const string GameSessionLockFileName = "game-session.lock";
     private const int SaveLockNameLength = 32;
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
@@ -47,9 +47,7 @@ public static class SessionConnection
     {
         try
         {
-            Directory.CreateDirectory(DataFolderConnection.Root);
-            File.WriteAllText(SentinelPath + WritingSuffix, JsonSerializer.Serialize(sentinel, Indented));
-            File.Move(SentinelPath + WritingSuffix, SentinelPath, overwrite: true);
+            FileSystemConnection.WriteTextAtomic(SentinelPath, JsonSerializer.Serialize(sentinel, Indented));
             DataFolderConnection.AppendLogLine($"SessionConnection.WriteSentinel: {sentinel.Operation?.ToString() ?? sentinel.Kind.ToString()} of {sentinel.ProfileId}, step {sentinel.Step}, backup {sentinel.BackupId ?? "none"}");
             return true;
         }
@@ -109,6 +107,13 @@ public static class SessionConnection
         return Hold(Path.Combine(Path.GetTempPath(), SaveLocksFolderName, name));
     }
 
+    // The one machine-wide game-session lock %TEMP%\EEHRestoration-locks\game-session.lock, held by Play from before its GAME_RUNNING check to the end
+    // of the session, so two Plays (other installs, data folders or saves) cannot both pass the check and start two games; null when another holds it.
+    public static IDisposable? LockGameSession()
+    {
+        return Hold(Path.Combine(Path.GetTempPath(), SaveLocksFolderName, GameSessionLockFileName));
+    }
+
     private static IDisposable? Hold(string path)
     {
         try
@@ -126,5 +131,5 @@ public static class SessionConnection
     }
 
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: called by launcher/Core/Actions/SaveWriteActions.cs, launcher/Core/Actions/SavesActions.cs and launcher/Core/Actions/ProfileStoreActions.cs)
+    // (none: called by launcher/Core/Actions/SaveWriteActions.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfileStoreActions.cs and launcher/Core/Actions/PlayActions.cs)
 }

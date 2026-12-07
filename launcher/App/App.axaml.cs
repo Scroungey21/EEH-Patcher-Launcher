@@ -1,7 +1,7 @@
 // FILE: launcher/App/App.axaml.cs
-// WHAT: Starts the stage: reads the art and Lithos through the Appearance actions, registers the display font, opens the window, asks it to read the patch state and the saves (profiles, backups and the crash-recovery report: report only, nothing is restored) once it is open, runs extract-art in the background when the art folder is incomplete (then reloads the art), and applies the Windows motion, transparency and contrast settings (read at start and again on change).
+// WHAT: Starts the stage: reads the art and Lithos through the Appearance actions, registers the display font, opens the window, asks it to read the patch state, the saves (profiles, backups and the crash-recovery report: report only, nothing is restored), the settings and the recorded APK once it is open, brings it to the front after a game session when "Return to launcher when the game closes" is on and when a second start of the launcher asks, runs extract-art in the background when the art folder is incomplete (then reloads the art), and applies the Windows motion, transparency and contrast settings (read at start and again on change).
 // ROLE: Screens
-// TALKS TO: launcher/App/App.axaml, launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/AppearanceActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ArtExtraction.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/SystemAppearance.cs
+// TALKS TO: launcher/App/App.axaml, launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/AppearanceActions.cs, launcher/Core/Actions/InstanceActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ArtExtraction.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/SystemAppearance.cs
 // EDIT HERE: which tokens the accessibility settings replace is the two lists in SETUP (the concept's @media blocks).
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -79,6 +79,9 @@ public partial class App : Application
         stage.Opened += (_, _) => ExtractArtWhenMissing();
         stage.Opened += async (_, _) => await stage.RefreshInspectionAsync(null);
         stage.Opened += async (_, _) => await stage.SavesView.RefreshAsync();
+        stage.Opened += async (_, _) => await stage.SettingsView.RefreshAsync();
+        stage.Opened += async (_, _) => await stage.HomeView.AndroidSection.LoadAsync();
+        stage.HomeView.SessionEnded += (_, result) => ReturnAfterSession(result);
         ApplySystemAppearance();
         stage.Activated += (_, _) => ApplySystemAppearance();
         if (PlatformSettings is not null)
@@ -149,6 +152,35 @@ public partial class App : Application
         foreach (string problem in stage?.ReloadArt(art) ?? [])
         {
             AppearanceActions.RecordObservation(problem);
+        }
+    }
+
+    // BUILD_PROMPT 5.1 and 5.9: after a game session (not a refusal), the window comes back when "Return to launcher when the game closes" is on.
+    private void ReturnAfterSession(ActionResult result)
+    {
+        if (result.Ok && stage?.SettingsView.ReturnToLauncher == true)
+        {
+            BringStageForward();
+        }
+    }
+
+    // Shows, restores and activates the stage, then asks Windows for the foreground (its own window only; Windows may refuse and flash the
+    // taskbar button instead, which the connection logs). Also what a second start of the launcher asks for (launcher/App/Program.cs).
+    public void BringStageForward()
+    {
+        if (stage is null)
+        {
+            return;
+        }
+        stage.Show();
+        if (stage.WindowState == WindowState.Minimized)
+        {
+            stage.WindowState = WindowState.Normal;
+        }
+        stage.Activate();
+        if (stage.TryGetPlatformHandle() is { } handle)
+        {
+            InstanceActions.BringToFront(handle.Handle);
         }
     }
 

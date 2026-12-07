@@ -1,8 +1,8 @@
 // FILE: launcher/Tests/Screens/StageTests.cs
-// WHAT: Headless tests of the stage: the nav selection and its name tag, Tab order and the tag following keyboard focus, the panel opening and Escape closing it, its unclipped shadow and scroll-edge fade, the theme shortcut and the System theme, reduced motion dropping the pressed scale, the accessibility token swap, and Home's sentence and patch chip from a handed-in patch-state with the files and logs panels hosting their screens; the Saves panel hosting its screen, Home's profile chip opening it, and a pending crash recovery taking over Home's sentence; the confirmation sheet over the open panel (Escape answers it, the panel stays) and the re-read of the patch state after a patch operation.
+// WHAT: Headless tests of the stage: the nav selection and its name tag, Tab order and the tag following keyboard focus, the panel opening and Escape closing it, and Home's sentence and patch chip from a handed-in patch-state with the files and logs panels hosting their screens; the Saves panel hosting its screen, Home's profile chip opening it, and a pending crash recovery taking over Home's sentence; the confirmation sheet over the open panel (Escape answers it, the panel stays) and the re-read of the patch state after a patch operation; Phase 4: Play's help following the install, the Gameplay and Settings panels hosting their screens, Gameplay's mode reaching Home's chip, the Force quit question on the stage's rust sheet with Cancel focused, and the summary with no recovery follow-up after a confirmed Force quit. The stage's look (theme, motion, focus ring, shadow, tokens) is tested in launcher/Tests/Screens/StageThemeTests.cs.
 // ROLE: Tests
-// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Tests/Screens/SavesScreenTests.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/RecoveryReport.cs
-// EDIT HERE: OpenStage turns motion off (MainWindow.SetReducedMotion: every spring jumps), so the assertions see final values without driving frames.
+// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Tests/Screens/SavesScreenTests.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Tests/Screens/HomeSessionTests.cs, launcher/Tests/Screens/GameplayScreenTests.cs, launcher/Tests/Screens/SettingsScreenTests.cs, launcher/App/Screens/HomeSessionWording.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/App/Screens/GameplayWording.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs
+// EDIT HERE: OpenStage (also used by launcher/Tests/Screens/StageThemeTests.cs) turns motion off (MainWindow.SetReducedMotion: every spring jumps), so the assertions see final values without driving frames.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia;
@@ -16,6 +16,7 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using EEH.Core.Actions;
 using EEH.Core.Shapes;
 using EEH.Launcher;
 using EEH.Launcher.Design;
@@ -26,41 +27,39 @@ namespace EEH.Tests;
 
 public sealed class StageTests
 {
-    private const string HomeKey = "home";
+    internal const string HomeKey = "home";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
-    private static MainWindow OpenStage()
+    internal static MainWindow OpenStage()
     {
         var window = new MainWindow();
         GameFilesScreenTests.StubActions(window.GameFilesView.PatchSection);
         SavesScreenTests.StubActions(window.SavesView);
+        HomeSessionTests.StubActions(window.HomeView);
+        GameplayScreenTests.StubActions(window.GameplayView);
+        SettingsScreenTests.StubActions(window.SettingsView);
         window.SetReducedMotion(true);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return window;
     }
 
-    private static T Named<T>(MainWindow window, string name) where T : Control =>
+    internal static T Named<T>(MainWindow window, string name) where T : Control =>
         window.FindControl<T>(name) ?? throw new Xunit.Sdk.XunitException($"the stage has no {typeof(T).Name} named {name}");
 
-    private static void Press(MainWindow window, Control control)
+    internal static void Press(MainWindow window, Control control)
     {
         var centre = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
         window.MouseDown(centre, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static void Choose(MainWindow window, string key)
+    internal static void Choose(MainWindow window, string key)
     {
         window.NavigationRail.FindItem(key)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static Color BrushColour(string key, ThemeVariant variant)
-    {
-        Assert.True(Application.Current!.TryGetResource(key, variant, out object? found), $"{key} is missing for {variant}");
-        return Assert.IsType<SolidColorBrush>(found).Color;
-    }
 
     // ===== 3. RUN: what executes when this file is used =====
     [AvaloniaFact]
@@ -126,17 +125,6 @@ public sealed class StageTests
         Assert.Equal("Home", window.NavigationRail.NameTagText);
     }
 
-    [AvaloniaFact]
-    public void ThemeShortcutFlipsDarkAndLight()
-    {
-        var window = OpenStage();
-        Assert.Equal(ThemeVariant.Dark, window.ActualThemeVariant);
-        window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control | RawInputModifiers.Shift);
-        Assert.Equal(ThemeVariant.Light, window.ActualThemeVariant);
-        window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control | RawInputModifiers.Shift);
-        Assert.Equal(ThemeVariant.Dark, window.ActualThemeVariant);
-    }
-
     // The concept's DOM puts the top bar first: the first Tab lands on the Home rail item, the next one moves the name tag to the next item.
     [AvaloniaFact]
     public void FirstTabFocusesTheHomeRailItemAndTabMovesTheTag()
@@ -154,94 +142,6 @@ public sealed class StageTests
         Assert.Equal(HomeKey, rail.SelectedKey);
     }
 
-    // "System" follows the Windows app mode instead of inheriting the application's Dark.
-    [AvaloniaFact]
-    public void SystemThemeFollowsTheWindowsAppMode()
-    {
-        Assert.Equal(ThemeVariant.Light, MainWindow.ThemeFor(MainWindow.SystemKey, PlatformThemeVariant.Light));
-        Assert.Equal(ThemeVariant.Dark, MainWindow.ThemeFor(MainWindow.SystemKey, PlatformThemeVariant.Dark));
-        Assert.Equal(ThemeVariant.Light, MainWindow.ThemeFor(MainWindow.LightKey, PlatformThemeVariant.Dark));
-        Assert.Equal(ThemeVariant.Dark, MainWindow.ThemeFor(MainWindow.DarkKey, PlatformThemeVariant.Light));
-        var window = OpenStage();
-        window.SetTheme(MainWindow.SystemKey);
-        Assert.NotEqual(ThemeVariant.Default, window.RequestedThemeVariant);
-    }
-
-    // The concept's prefers-reduced-motion block drops the pressed scale.
-    [AvaloniaFact]
-    public void ReducedMotionDropsThePressedScale()
-    {
-        var window = OpenStage();
-        var home = window.NavigationRail.FindItem(HomeKey)!;
-        window.SetReducedMotion(false);
-        Press(window, home);
-        Assert.NotNull(home.RenderTransform);
-        window.MouseUp(default, MouseButton.Left);
-        window.SetReducedMotion(true);
-        Press(window, home);
-        Assert.Null(home.RenderTransform);
-    }
-
-    [AvaloniaFact]
-    public void HeadFadeShowsOnlyWhileThePanelBodyIsScrolled()
-    {
-        var window = OpenStage();
-        Choose(window, "mods");
-        Named<TextBlock>(window, "PanelLine").Text = string.Join(" ", Enumerable.Repeat("A long placeholder line.", 400));
-        Dispatcher.UIThread.RunJobs();
-        var fade = Named<Border>(window, "HeadFade");
-        Assert.Equal(0, fade.Opacity);
-        Named<ScrollViewer>(window, "PanelScroll").Offset = new Vector(0, 40);
-        Dispatcher.UIThread.RunJobs();
-        Assert.Equal(1, fade.Opacity);
-        Named<ScrollViewer>(window, "PanelScroll").Offset = default;
-        Dispatcher.UIThread.RunJobs();
-        Assert.Equal(0, fade.Opacity);
-    }
-
-    // The concept's focus ring sits 2 px outside the button: the button must not clip it, and Fluent's square adorner must not cover it.
-    [AvaloniaFact]
-    public void FocusRingIsDrawnOutsideTheButtonWithoutTheFluentAdorner()
-    {
-        var window = OpenStage();
-        foreach (var item in window.NavigationRail.ItemButtons)
-        {
-            Assert.False(item.ClipToBounds);
-            Assert.Null(item.FocusAdorner);
-        }
-    }
-
-    // CSS draws a box-shadow outside overflow: hidden; in Avalonia the element with the shadow must not clip, or the shadow is clipped away.
-    [AvaloniaFact]
-    public void PanelShadowIsNotClippedAway()
-    {
-        var window = OpenStage();
-        var panel = Assert.IsType<Border>(window.PanelHost);
-        Assert.False(panel.ClipToBounds);
-        Assert.True(panel.BoxShadow.Count > 0, "the panel lost its ShadowLg");
-        Assert.True(Assert.IsType<Border>(panel.Child).ClipToBounds);
-    }
-
-    [AvaloniaFact]
-    public void AccessibilitySettingsSwapTheGlassTokensPerTheme()
-    {
-        var app = Assert.IsType<App>(Application.Current);
-        try
-        {
-            app.ApplyAccessibilityTokens(reducedTransparency: false, highContrast: true);
-            Assert.Equal(BrushColour("GlassHighContrastBrush", ThemeVariant.Dark), BrushColour("GlassBrush", ThemeVariant.Dark));
-            Assert.Equal(BrushColour("GlassHighContrastBrush", ThemeVariant.Light), BrushColour("GlassBrush", ThemeVariant.Light));
-            app.ApplyAccessibilityTokens(reducedTransparency: true, highContrast: false);
-            Assert.Equal(BrushColour("GlassReducedTransparencyBrush", ThemeVariant.Dark), BrushColour("GlassBrush", ThemeVariant.Dark));
-            Assert.Equal(Color.Parse("#FF221D18"), BrushColour("GlassStrongBrush", ThemeVariant.Dark));
-        }
-        finally
-        {
-            app.ApplyAccessibilityTokens(reducedTransparency: false, highContrast: false);
-        }
-        Assert.Equal(Color.Parse("#8016120E"), BrushColour("GlassBrush", ThemeVariant.Dark));
-    }
-
     // Home's sentence and chip come from the patch-state the stage hands out; the chip opens Game files, which hosts the real screen (no placeholder line).
     [AvaloniaFact]
     public void HomeShowsThePatchStateAndItsChipOpensGameFiles()
@@ -251,7 +151,7 @@ public sealed class StageTests
         Assert.False(window.HomeView.PatchChipVisible);
         window.ShowInspection(GameFilesScreenTests.Inspection());
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal("The offline patch is applied and verified. Play is connected in a later phase.", window.HomeView.StatusLine);
+        Assert.Equal("The offline patch is applied and verified. Ready to play.", window.HomeView.StatusLine);
         Assert.True(window.HomeView.PatchChipVisible);
         Assert.Equal("Applied and verified", window.HomeView.PatchChipText);
         Assert.Equal("Offline patch: Applied and verified", window.HomeView.PatchChipName);
@@ -301,16 +201,22 @@ public sealed class StageTests
         GameFilesScreenTests.Wait(window.RefreshInspectionAsync(null));
         release.Set();
         GameFilesScreenTests.Wait(older);
-        Assert.Equal("The offline patch is applied and verified. Play is connected in a later phase.", window.HomeView.StatusLine);
+        Assert.Equal("The offline patch is applied and verified. Ready to play.", window.HomeView.StatusLine);
         Assert.Equal("Install found", window.GameFilesView.FindControl<TextBlock>("InstallTitle")!.Text);
     }
 
-    // Play has no flow before Phase 4: its help text says so to a screen reader instead of a silent enabled button.
+    // Play is off until the stage knows the install, and its help says why; then it is on with the concept's help.
     [AvaloniaFact]
-    public void PlaySaysItIsConnectedLater()
+    public void PlayHelpFollowsTheInstall()
     {
         var window = OpenStage();
-        Assert.Equal("Play is connected in a later phase.", AutomationProperties.GetHelpText(window.HomeView.FindControl<Button>("PlayButton")!));
+        var play = window.HomeView.FindControl<Button>("PlayButton")!;
+        Assert.False(play.IsEnabled);
+        Assert.Equal(HomeSessionWording.PlayNoInstallHelp, AutomationProperties.GetHelpText(play));
+        window.ShowInspection(GameFilesScreenTests.Inspection(folder: "C:\\eeh-no-such-install"));
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(play.IsEnabled);
+        Assert.Equal(HomeSessionWording.PlayHelp, AutomationProperties.GetHelpText(play));
     }
 
     [AvaloniaFact]
@@ -405,4 +311,79 @@ public sealed class StageTests
         Assert.True(window.SavesView.IsRecoveryPending);
         Assert.True(window.SavesView.FindControl<Border>("RecoveryNote")!.IsVisible);
     }
+
+    // Gameplay and graphics and Settings are real screens now (no placeholder line); the Appearance segments set the stage's theme.
+    [AvaloniaFact]
+    public void GameplayAndSettingsPanelsHostTheirScreens()
+    {
+        var window = OpenStage();
+        Choose(window, "tuning");
+        Assert.True(window.GameplayView.IsVisible);
+        Assert.False(window.SettingsView.IsVisible);
+        Assert.False(Named<TextBlock>(window, "PanelLine").IsVisible);
+        Choose(window, "settings");
+        Assert.True(window.SettingsView.IsVisible);
+        Assert.False(window.GameplayView.IsVisible);
+        GameFilesScreenTests.Wait(window.SettingsView.Loading);
+        window.SettingsView.Theme.Choose(SettingsScreen.LightKey);
+        Assert.Equal(ThemeVariant.Light, window.ActualThemeVariant);
+        window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control | RawInputModifiers.Shift);
+        Assert.Equal(SettingsScreen.DarkKey, window.SettingsView.Theme.SelectedKey);
+    }
+
+    // The install the stage found reaches Gameplay, whose mode becomes Home's mode chip; the chip opens Gameplay and graphics.
+    [AvaloniaFact]
+    public void GameplaysModeReachesHomesChip()
+    {
+        var window = OpenStage();
+        string? asked = null;
+        window.GameplayView.ReadAction = folder =>
+        {
+            asked = folder;
+            return ActionResult.Success(new Dictionary<string, object?> { [LaunchOptionsActions.OptionsKey] = GameplayScreenTests.Options() });
+        };
+        window.ShowInspection(GameFilesScreenTests.Inspection(folder: "C:\\eeh-no-such-install"));
+        GameFilesScreenTests.Wait(window.GameplayView.Loading);
+        Assert.Equal("C:\\eeh-no-such-install", asked);
+        Assert.True(window.HomeView.ModeChipVisible);
+        Assert.Equal(GameplayWording.FaithfulWords, window.HomeView.ModeChipText);
+        window.HomeView.FindControl<Button>("ModeChip")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("tuning", window.CurrentScreen);
+    }
+
+    // Force quit on the stage: the rust sheet with Cancel focused; Escape ends nothing; Force quit ends the session; the summary shows with no recovery follow-up (a confirmed Force quit removes the sentinel).
+    [AvaloniaFact]
+    public void ForceQuitAsksOnTheStageSheetWithCancelFocused()
+    {
+        var window = OpenStage();
+        window.ShowInspection(GameFilesScreenTests.Inspection(folder: "C:\\eeh-no-such-install"));
+        using var stepSeen = new ManualResetEventSlim(true);
+        using var release = new ManualResetEventSlim();
+        var home = window.HomeView;
+        home.PlayAction = HomeSessionTests.Session(stepSeen, release, []);
+        (home.ConfirmAction, home.DismissAction, home.ToastAction) = (window.ConfirmationSheet.AskAsync, window.ConfirmationSheet.Dismiss, window.ToastStack.Show);
+        SavesScreenTests.StubActions(window.SavesView, report: new RecoveryReport(false, false, null, null, null));
+        Task play = home.PlayAsync();
+        HomeSessionTests.Until(() => home.SessionCard.IsTicking);
+
+        home.SessionCard.ForceQuit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(window.ConfirmationSheet.IsOpen);
+        Assert.Equal(HomeSessionWording.ForceQuitTitle, window.ConfirmationSheet.Title);
+        Assert.Same(window.ConfirmationSheet.Cancel, window.FocusManager?.GetFocusedElement());
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        GameFilesScreenTests.Wait(home.LastForceQuit);
+        Assert.False(play.IsCompleted);
+
+        home.SessionCard.ForceQuit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        window.ConfirmationSheet.Confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        GameFilesScreenTests.Wait(play);
+        HomeSessionTests.Until(() => home.StatusLine == HomeSessionTests.ForcedSentence);
+        Assert.False(window.ConfirmationSheet.IsOpen);
+        Assert.False(window.SavesView.IsRecoveryPending);
+        Assert.Contains(HomeSessionWording.WelcomeToast, window.ToastStack.Texts);
+    }
+
 }

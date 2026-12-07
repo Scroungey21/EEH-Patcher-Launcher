@@ -160,4 +160,26 @@ public enum ErrorCode
     // the launcher never falls back to the real save when an override is wrong.
     [JsonStringEnumMemberName("SAVE_LOCATION_INVALID")]
     SaveLocationInvalid,
+
+    // Phase 4. Play is refused because the patch is not patched and verified now (missing, broken, interrupted, or its files changed since the last
+    // verify); the message carries the patch state's own sentence and the UI offers one Repair button (BUILD_PROMPT 5.1).
+    [JsonStringEnumMemberName("PATCH_NOT_READY")]
+    PatchNotReady,
+
+    // Phase 4. epic.exe could not be started (missing, blocked, or it ended before it could be held); the session sentinel is removed and the save was
+    // not touched (the before_play backup stays in Saves).
+    [JsonStringEnumMemberName("GAME_START_FAILED")]
+    GameStartFailed,
+
+    // Phase 4. The ReShade switch was changed but the game folder has neither d3d9.dll nor d3d9.dll.eeh-disabled.
+    [JsonStringEnumMemberName("RESHADE_NOT_INSTALLED")]
+    ReshadeNotInstalled,
+
+    // Phase 4. The game folder has both d3d9.dll and d3d9.dll.eeh-disabled, or a rename failed: the launcher overwrites neither; the message names both.
+    [JsonStringEnumMemberName("RESHADE_CONFLICT")]
+    ReshadeConflict,
+
+    // Phase 4. graphics-set got a width or height outside 640..7680 by 480..4320, or only one of the two.
+    [JsonStringEnumMemberName("DISPLAY_INVALID")]
+    DisplayInvalid,
 }

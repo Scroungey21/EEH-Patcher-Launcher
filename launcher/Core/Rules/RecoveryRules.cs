@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Rules/RecoveryRules.cs
-// WHAT: Pure decisions about the session sentinel (BUILD_PROMPT 6.5; launcher/ARCHITECTURE.md section 7, Phase 3 session sentinel): whether a left sentinel is a crash (pending) or a running operation (in progress), the refusal a save write gets because of it (and the one in-progress refusal of every save write), whether its backup belongs to the save location of this run, and the one sentence that describes it.
+// WHAT: Pure decisions about the session sentinel (BUILD_PROMPT 6.5; launcher/ARCHITECTURE.md section 7, Phase 3 session sentinel): whether a left sentinel is a crash (pending) or a running operation (in progress), the refusal a save write gets because of it (and the one in-progress refusal of every save write), whether its backup belongs to the save location of this run, the one sentence that describes it, and (Phase 4) whether the report says a game left by a Play sentinel still runs.
 // ROLE: Rules
 // TALKS TO: launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/RecoveryChoice.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Core/Shapes/SaveBackupEntry.cs, launcher/Core/Shapes/SaveLocation.cs, launcher/Core/Shapes/SaveOperation.cs, launcher/Core/Shapes/SessionKind.cs, launcher/Core/Shapes/SessionSentinel.cs, launcher/Core/Rules/SaveLocationRules.cs
 // EDIT HERE: the sentences are the constants in SETUP.
@@ -17,13 +17,16 @@ public static class RecoveryRules
     private const string PendingSentenceFormat = "The {0} started {1} did not finish.";
     private const string UnreadableSentence = "A save operation did not finish (its record cannot be read).";
     private const string ElsewhereMessage = "The unfinished operation wrote the save {0}, not the save this run uses ({1}), so its backup is not written here; keep the current save instead, or run with that save location. Nothing was changed.";
+    private const string GameRunningSentence = " The game is still running; close it before you restore the backup.";
     private const string TimeFormat = "yyyy-MM-dd HH:mm";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
-    // present: session.sentinel exists (sentinel is null when it cannot be read). heldByOther: another process holds session.lock.
-    public static RecoveryReport Report(bool present, SessionSentinel? sentinel, bool heldByOther, SaveBackupEntry? backup, RecoveryChoice? resolved)
+    // present: session.sentinel exists (sentinel is null when it cannot be read). heldByOther: another process holds session.lock. gameRunning (Phase 4):
+    // an epic.exe runs now; reported only for a Play sentinel (null otherwise, so an operation's report is unchanged).
+    public static RecoveryReport Report(bool present, SessionSentinel? sentinel, bool heldByOther, SaveBackupEntry? backup, RecoveryChoice? resolved, bool gameRunning = false)
     {
-        return new RecoveryReport(present && !heldByOther, present && heldByOther, sentinel, backup, resolved);
+        bool? running = sentinel?.Kind == SessionKind.Play ? gameRunning : null;
+        return new RecoveryReport(present && !heldByOther, present && heldByOther, sentinel, backup, resolved, running);
     }
 
     // The refusal of a save write: OPERATION_IN_PROGRESS while another process holds the lock, RECOVERY_PENDING for a left sentinel, else null.
@@ -49,15 +52,17 @@ public static class RecoveryRules
         return elsewhere ? string.Format(ElsewhereMessage, written, $"{location.Key} and {location.PersistentFolder}") : null;
     }
 
-    // "The profile switch started 2026-12-06 21:30 did not finish." (local time of the zone passed in).
-    public static string PendingSentence(SessionSentinel? sentinel, TimeZoneInfo zone)
+    // "The profile switch started 2026-12-06 21:30 did not finish." (local time of the zone passed in). For a Play sentinel whose game still runs
+    // (gameRunning), " The game is still running; close it before you restore the backup." follows; otherwise the Phase 3 sentence is unchanged.
+    public static string PendingSentence(SessionSentinel? sentinel, TimeZoneInfo zone, bool gameRunning = false)
     {
         if (sentinel is null)
         {
             return UnreadableSentence;
         }
         string when = TimeZoneInfo.ConvertTime(sentinel.StartedUtc, zone).ToString(TimeFormat, CultureInfo.InvariantCulture);
-        return string.Format(PendingSentenceFormat, WordsOf(sentinel), when);
+        string still = gameRunning && sentinel.Kind == SessionKind.Play ? GameRunningSentence : string.Empty;
+        return string.Format(PendingSentenceFormat, WordsOf(sentinel), when) + still;
     }
 
     private static string WordsOf(SessionSentinel sentinel)

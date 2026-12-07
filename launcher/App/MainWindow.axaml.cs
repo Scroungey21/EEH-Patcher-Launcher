@@ -1,7 +1,7 @@
 // FILE: launcher/App/MainWindow.axaml.cs
-// WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files, Saves and Logs screens in it, runs patch-state in the background and hands the result to Home, Game files, Saves and Logs (again after every patch operation), shows the Saves screen's active profile and recovery state on Home, hosts the one confirmation sheet and the toast stack and places them over the open panel, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and moves the frameless window.
+// WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files, Saves, Gameplay and graphics, Logs and Settings screens in it, runs patch-state in the background and hands the result to Home, Game files, Saves, Gameplay and graphics and Logs (again after every patch operation and after Home's Repair), shows the Saves screen's active profile and recovery state and the launch options' mode on Home, reads the saves again when a Play click ends (so a kept session record shows its note at once), hosts the one confirmation sheet and the toast stack and places them over the open panel, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and moves the frameless window.
 // ROLE: Screens
-// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs
+// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/GameplayWording.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs
 // EDIT HERE: the panel motion values (the concept's setPanel) and the placeholder lines of the screens not built yet are in SETUP; a new screen is hosted in FillPanel; Ctrl+Shift+L flips Dark and Light for the demo.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -21,9 +21,6 @@ namespace EEH.Launcher;
 
 public partial class MainWindow : Window
 {
-    public const string DarkKey = "dark";
-    public const string LightKey = "light";
-    public const string SystemKey = "system";
     private const string SettingsKey = "settings";
     private const string TuningKey = "tuning";
     private const string AndroidKey = "android";
@@ -40,10 +37,8 @@ public partial class MainWindow : Window
     private static readonly Dictionary<string, string> ScreenLines = new()
     {
         ["mods"] = "Mods will install, order and apply mods. Not built yet.",
-        [TuningKey] = "Gameplay and graphics will hold the mode, the gameplay changes and the display options. Not built yet.",
         ["tools"] = "Tools will extract game assets and report the SDKs. Not built yet.",
         ["health"] = "Health will show the restoration score and the open issues. Not built yet.",
-        [SettingsKey] = "Appearance changes the panels and the glass; Home always shows the art. The other settings are not built yet.",
     };
 
     private readonly Spring panel;
@@ -54,7 +49,7 @@ public partial class MainWindow : Window
     private readonly ScaleTransform panelScale;
     private readonly TranslateTransform panelShift;
     private string screen = NavRail.HomeKey;
-    private string themeChoice = DarkKey;
+    private string themeChoice = SettingsScreen.DarkKey;
     private int inspectionGeneration;
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
@@ -99,6 +94,10 @@ public partial class MainWindow : Window
 
     public SavesScreen SavesView => Saves;
 
+    public GameplayScreen GameplayView => Gameplay;
+
+    public SettingsScreen SettingsView => Settings;
+
     public Sheet ConfirmationSheet => ConfirmSheet;
 
     public Toast ToastStack => Toasts;
@@ -106,8 +105,8 @@ public partial class MainWindow : Window
     // The concept's applyTheme: "system" follows the Windows app mode (light or dark), anything else but "light" is dark.
     public static ThemeVariant ThemeFor(string key, PlatformThemeVariant system) => key switch
     {
-        LightKey => ThemeVariant.Light,
-        SystemKey => system == PlatformThemeVariant.Light ? ThemeVariant.Light : ThemeVariant.Dark,
+        SettingsScreen.LightKey => ThemeVariant.Light,
+        SettingsScreen.SystemKey => system == PlatformThemeVariant.Light ? ThemeVariant.Light : ThemeVariant.Dark,
         _ => ThemeVariant.Dark,
     };
 
@@ -149,10 +148,7 @@ public partial class MainWindow : Window
     {
         themeChoice = key;
         RequestedThemeVariant = ThemeFor(key, Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant ?? PlatformThemeVariant.Dark);
-        if (ThemeSwitch.SelectedKey != key)
-        {
-            ThemeSwitch.Choose(key);
-        }
+        Settings.ShowTheme(key);
     }
 
     // The Windows "Animation effects" setting: every spring under the window jumps, and the pressed scale is dropped (the reduced-motion style in launcher/App/App.axaml).
@@ -167,11 +163,12 @@ public partial class MainWindow : Window
         PanelTitle.Text = Rail.NameOf(key);
         PanelLine.Text = ScreenLines.GetValueOrDefault(key, string.Empty);
         PanelLine.IsVisible = ScreenLines.ContainsKey(key);
-        AppearanceRow.IsVisible = key == SettingsKey;
+        Gameplay.IsVisible = key == TuningKey;
+        Settings.IsVisible = key == SettingsKey;
         GameFiles.IsVisible = key == FilesKey;
         Logs.IsVisible = key == LogsKey;
         Saves.IsVisible = key == SavesKey;
-        _ = key switch { LogsKey => Logs.RefreshAsync(), SavesKey => Saves.RefreshAsync(), _ => Task.CompletedTask };
+        _ = key switch { LogsKey => Logs.RefreshAsync(), SavesKey => Saves.RefreshAsync(), TuningKey => Gameplay.RefreshAsync(), SettingsKey => Settings.RefreshAsync(), _ => Task.CompletedTask };
         PanelScroll.Offset = default;
         if (wasOpen)
         {
@@ -235,9 +232,6 @@ public partial class MainWindow : Window
     {
         PlatformSwitch.AddSegment("windows", "Windows", this.FindResource("IconDesktop") as Geometry);
         PlatformSwitch.AddSegment(AndroidKey, "Android", this.FindResource("IconPhone") as Geometry);
-        ThemeSwitch.AddSegment(DarkKey, "Dark", null);
-        ThemeSwitch.AddSegment(LightKey, "Light", null);
-        ThemeSwitch.AddSegment(SystemKey, "System", null);
     }
 
     private void WireEvents()
@@ -247,7 +241,11 @@ public partial class MainWindow : Window
         Home.LaunchOptionsChosen += (_, _) => ShowScreen(TuningKey);
         Home.PatchChipChosen += (_, _) => ShowScreen(FilesKey);
         Home.ProfileChipChosen += (_, _) => ShowScreen(SavesKey);
-        Saves.SavesChanged += (_, _) => Home.ShowSaves(Saves.ActiveProfile?.Name, Saves.ActivePortrait, Saves.IsRecoveryPending);
+        Home.SessionEnded += async (_, _) => await Saves.RefreshAsync();
+        Home.PatchRepaired += async (_, folder) => await RefreshInspectionAsync(folder, afterOperation: true);
+        (Home.ConfirmAction, Home.DismissAction, Home.ToastAction) = (ConfirmSheet.AskAsync, ConfirmSheet.Dismiss, Toasts.Show);
+        Gameplay.OptionsChanged += (_, options) => Home.ShowMode(options is null ? null : GameplayWording.ModeWords(options.Mode));
+        Saves.SavesChanged += (_, _) => Home.ShowSaves(Saves.ActiveProfile?.Name, Saves.ActivePortrait, Saves.IsRecoveryPending, Saves.IsGameStillRunning);
         (Saves.ConfirmAction, Saves.AskNameAction, Saves.ToastAction) = (ConfirmSheet.AskAsync, ConfirmSheet.AskNameAsync, Toasts.Show);
         GameFiles.InstallChanged += async (_, install) => await RefreshInspectionAsync(install.Folder);
         GameFiles.PatchChanged += async (_, folder) => await RefreshInspectionAsync(folder, afterOperation: true);
@@ -255,7 +253,7 @@ public partial class MainWindow : Window
         GameFiles.PatchSection.ToastAction = Toasts.Show;
         MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
         QuitButton.Click += (_, _) => Close();
-        ThemeSwitch.SelectionChanged += (_, key) => SetTheme(key);
+        Settings.ThemeChosen += (_, key) => SetTheme(key);
         PlatformSwitch.SelectionChanged += (_, key) => SetPlatform(key);
         PanelScroll.ScrollChanged += (_, _) => headFade.To(PanelScroll.Offset.Y > 0 ? 1 : 0);
         TopBar.PointerPressed += OnTopBarPressed;
@@ -269,9 +267,9 @@ public partial class MainWindow : Window
 
     private void FollowSystemTheme()
     {
-        if (themeChoice == SystemKey)
+        if (themeChoice == SettingsScreen.SystemKey)
         {
-            SetTheme(SystemKey);
+            SetTheme(SettingsScreen.SystemKey);
         }
     }
 
@@ -313,6 +311,7 @@ public partial class MainWindow : Window
         var install = inspection.Ok ? inspection.Data?.GetValueOrDefault(InstallActions.InstallKey) as Install : null;
         Logs.Show(install?.Folder);
         Saves.InstallFolder = install?.Folder;
+        Gameplay.InstallFolder = install?.Folder;
     }
 
     // Reads patch-state; a test replaces it with a stub. Runs on a worker thread.
@@ -387,7 +386,7 @@ public partial class MainWindow : Window
         }
         else if (themeShortcut)
         {
-            SetTheme(ActualThemeVariant == ThemeVariant.Light ? DarkKey : LightKey);
+            SetTheme(ActualThemeVariant == ThemeVariant.Light ? SettingsScreen.DarkKey : SettingsScreen.LightKey);
             arguments.Handled = true;
         }
         base.OnKeyDown(arguments);

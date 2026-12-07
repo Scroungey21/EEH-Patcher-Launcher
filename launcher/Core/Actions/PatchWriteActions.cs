@@ -15,7 +15,9 @@ internal static class PatchWriteActions
 {
     private const int FileCount = 2;
     private const string GameRunningMessage = "Close the game first: epic.exe is running from {0}. Nothing was changed.";
-    private const string InProgressMessage = "Another repair, remove patch or roll back is running; wait for it to finish. Nothing was changed.";
+    // The one OPERATION_IN_PROGRESS sentence of the game-folder locks (the data folder's operation lock, the install's lock, the game-session lock):
+    // repair, remove patch and roll back here, the ReShade switch (LaunchOptionsActions) and Play (PlayActions) share it.
+    internal const string InstallBusyMessage = "Another repair, remove patch, roll back, ReShade switch or game session is running; wait for it to finish. Nothing was changed.";
     private const string JournalMessage = "The operation journal could not be written in {0}; nothing was changed.";
     private const string BackupMessage = "The backup of the game files could not be written, or did not read back with the right hashes, in {0}. Nothing in the game was changed.";
     private const string UnreadableMessage = "{0} cannot be read, so it cannot be backed up. Nothing in the game was changed.";
@@ -56,7 +58,7 @@ internal static class PatchWriteActions
         using IDisposable? installHeld = held is null ? null : PatchFolderConnection.LockInstall(installFinal);
         if (held is null || installHeld is null)
         {
-            return ActionResult.Failure(ErrorCode.OperationInProgress, InProgressMessage);
+            return ActionResult.Failure(ErrorCode.OperationInProgress, InstallBusyMessage);
         }
         (PatchJournal? prior, bool priorIsThisInstall) = ClearLeftovers(install, installFinal);
         var journal = new PatchJournal(operation, install.Folder, null, firstStep, DateTimeOffset.UtcNow, ProcessJobConnection.CurrentProcessId, []);

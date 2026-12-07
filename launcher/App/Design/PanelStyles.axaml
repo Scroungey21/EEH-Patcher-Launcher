@@ -1,6 +1,6 @@
 <!--
 FILE: launcher/App/Design/PanelStyles.axaml
-WHAT: The styles of panel content, translated from the concept's primitives (.group, .item, .ico, .btn with .btn-primary and .btn-destructive, .badge, .progress, .status-line, .section-head, .note and .note.warn, .field, the sheet's title and body, the toast's icon and text) plus the Home chip; included by launcher/App/App.axaml.
+WHAT: The styles of panel content, translated from the concept's primitives (.group, .item, .ico, .btn with .btn-primary and .btn-destructive, .badge, .progress, .status-line, .section-head, .note and .note.warn, .field (a text field and a select), .switch, the sheet's title and body, the toast's icon and text) plus the Home chip; included by launcher/App/App.axaml.
 ROLE: Design
 TALKS TO: launcher/App/Design/IconGlyph.cs
 EDIT HERE: sizes are the concept's CSS numbers (launcher/concept/launcher-concept.html, lines 191-257); every colour is a DynamicResource from launcher/App/Design/Tokens.axaml.
@@ -127,6 +127,12 @@ EDIT HERE: sizes are the concept's CSS numbers (launcher/concept/launcher-concep
   <Style Selector="Border.badge TextBlock">
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+  </Style>
+  <Style Selector="Border.badge design|IconGlyph">
+    <Setter Property="Width" Value="12" />
+    <Setter Property="Height" Value="12" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
   </Style>
@@ -285,6 +291,26 @@ EDIT HERE: sizes are the concept's CSS numbers (launcher/concept/launcher-concep
   <Style Selector="TextBox.field-input /template/ Border#PART_BorderElement">
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <!-- the concept's select.field (the Display selects): the .field box on a Fluent ComboBox -->
+  <Style Selector="ComboBox.field">
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="12,0,8,0" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <!-- the concept's .switch (launcher/App/Design/SwitchControl.cs draws the fill and the knob): the strong-fill track, half opacity when disabled -->
+  <Style Selector="Button.switch">
+    <Setter Property="Background" Value="{DynamicResource FillStrongBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.switch:disabled">
+    <Setter Property="Opacity" Value="0.5" />
   </Style>
   <Style Selector="Border.focus-ring">
     <Setter Property="BorderThickness" Value="2" />

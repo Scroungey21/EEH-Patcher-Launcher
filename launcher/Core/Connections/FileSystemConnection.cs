@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/FileSystemConnection.cs
-// WHAT: Generic read-only file access: SHA-256 of a file, whether it exists, the name in its .NET assembly metadata, its size, its first bytes, its whole text or only its end with shared reading, child folder names, the files of a folder with their sizes, a byte-for-byte comparison, last write times, and a path with its junctions and links resolved. Never writes.
+// WHAT: Generic file access: SHA-256 of a file, whether it exists, the name in its .NET assembly metadata, its size, its first bytes, its whole text or only its end with shared reading, child folder names, the files of a folder with their sizes, a byte-for-byte comparison, last write times, and a path with its junctions and links resolved; plus the one atomic text write (through .writing and a move) the data-folder connections share and the quiet delete of a left .writing file. It writes nothing else.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Connections/DataFolderConnection.cs
 // EDIT HERE: every open uses SharedRead in SETUP, so a file another program holds open (the game's log while it runs) can still be read; every text read of the launcher goes through ReadSharedText or ReadEnd.
@@ -24,6 +24,7 @@ public static class FileSystemConnection
     private const int FinalPathCapacity = 32768;
     private const string LongPrefix = @"\\?\";
     private const string LongUncPrefix = @"\\?\UNC\";
+    private const string WritingSuffix = ".writing";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // Upper-case hex SHA-256 of the whole file; null when it is missing or cannot be read (Exists tells the two apart). The caller writes the log line (one per batch, not per file).
@@ -185,6 +186,39 @@ public static class FileSystemConnection
         }
         string? firstHash = Sha256OfFile(first);
         return firstHash is not null && firstHash == Sha256OfFile(second);
+    }
+
+    // The one atomic text write of the launcher's small files (settings.json, the journal, active.json, session.sentinel, apk.json): the folder made,
+    // <path>.writing written, then moved over path, so a crash never leaves half a file. Throws IOException or UnauthorizedAccessException (the caller
+    // logs with its own name and answers false); the .writing file a failure left is removed first.
+    public static void WriteTextAtomic(string path, string text)
+    {
+        string writing = path + WritingSuffix;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(writing, text);
+            File.Move(writing, path, overwrite: true);
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            DeleteQuietly(writing);
+            throw;
+        }
+    }
+
+    // Deletes a left-over file (a .writing file of a write that failed or was killed) when it is there; never throws and never logs.
+    public static bool DeleteQuietly(string path)
+    {
+        try
+        {
+            File.Delete(path);
+            return true;
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     // The full path with every junction, symbolic link and subst drive resolved, for the deepest part of it that exists (the rest is appended as written);

@@ -1,0 +1,38 @@
+<!--
+FILE: launcher/App/Screens/HomeAndroidSection.axaml
+WHAT: Layout of Home's Android cluster (BUILD_PROMPT 5.1, the concept's #homeAndroid): the waiting sentence, the teal "Choose APK file" button and its status line; hosted by Home only, in the place of the Windows cluster while Android is selected.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/HomeAndroidSection.axaml.cs, launcher/App/Design/IconGlyph.cs
+EDIT HERE: the button is the concept's .btn-primary.btn-large (44 high); the sentence has Home's line shadow.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.HomeAndroidSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel Spacing="16">
+    <TextBlock x:Name="WaitingLine" FontSize="16" MaxWidth="430" TextWrapping="Wrap" HorizontalAlignment="Left"
+               Foreground="{DynamicResource OnArt2Brush}">
+      <TextBlock.Effect>
+        <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="10" Color="{DynamicResource HomeLineShadow}" />
+      </TextBlock.Effect>
+    </TextBlock>
+    <Button x:Name="ApkButton" Classes="btn btn-primary" Height="44" Padding="20,0" CornerRadius="12" HorizontalAlignment="Left"
+            AutomationProperties.Name="Choose APK file">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <design:IconGlyph Data="{DynamicResource IconPhone}" Width="18" Height="18" VerticalAlignment="Center" />
+        <TextBlock Text="Choose APK file" FontSize="15" VerticalAlignment="Center" />
+      </StackPanel>
+    </Button>
+    <TextBlock x:Name="ApkStatus" FontSize="13" MaxWidth="430" TextWrapping="Wrap" HorizontalAlignment="Left" IsVisible="False"
+               Foreground="{DynamicResource OnArt2Brush}" AutomationProperties.LiveSetting="Polite">
+      <TextBlock.Effect>
+        <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="10" Color="{DynamicResource HomeLineShadow}" />
+      </TextBlock.Effect>
+    </TextBlock>
+  </StackPanel>
+</UserControl>

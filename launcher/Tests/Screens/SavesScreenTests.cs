@@ -1,8 +1,8 @@
 // FILE: launcher/Tests/Screens/SavesScreenTests.cs
-// WHAT: Headless tests of the Saves screen with stubbed save and profile actions (no save, profile store or registry key is ever touched): the profile rows with their portraits and Active badge, Delete off on the active and on the last profile with its reason, the Deleted profiles list, every sheet (Delete, Remove for good, Reset save, Restore, Rename, Duplicate) and nothing run on Cancel, the progress steps with every button off and late progress dropped, plain results and toasts, GAME_RUNNING shown as the core words it, an exception shown as stopped, one operation at a time, the crash-recovery note with Keep current and Restore backup (and without Restore backup when its backup is damaged), and the Save integrity rows.
+// WHAT: Headless tests of the Saves screen with stubbed save and profile actions (no save, profile store or registry key is ever touched): the profile rows with their portraits and Active badge, Delete off on the active and on the last profile with its reason, the Deleted profiles list, the profile sheets (Delete, Remove for good, Rename, Duplicate) and nothing run on Cancel, plain results and toasts, an exception shown as stopped, the crash-recovery note with Keep current and Restore backup (and without Restore backup when its backup is damaged, or while the game of that session still runs), and the Save integrity rows.
 // ROLE: Tests
-// TALKS TO: launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/SavesProfilesSection.axaml, launcher/App/Screens/SavesProfilesSection.axaml.cs, launcher/App/Screens/SavesProfilesWording.cs, launcher/App/Screens/SavesBackupsWording.cs, launcher/App/Design/Spring.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/ProfileEntry.cs, launcher/Core/Shapes/DeletedProfileEntry.cs, launcher/Core/Shapes/SaveBackupEntry.cs, launcher/Core/Shapes/SaveBackupReason.cs, launcher/Core/Shapes/SaveOperationResult.cs, launcher/Core/Shapes/SaveOperation.cs, launcher/Core/Shapes/SaveFingerprint.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Core/Shapes/RecoveryChoice.cs, launcher/Core/Shapes/LedgerEntry.cs, launcher/App/Screens/SavesWording.cs
-// EDIT HERE: StubActions makes every write action fail the test unless a test opts in; the lists default to Main (active) and Second, with one backup and no deleted profile.
+// TALKS TO: launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/SavesProfilesSection.axaml, launcher/App/Screens/SavesProfilesSection.axaml.cs, launcher/App/Screens/SavesProfilesWording.cs, launcher/App/Design/Spring.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ProfileEntry.cs, launcher/Core/Shapes/DeletedProfileEntry.cs, launcher/Core/Shapes/SaveBackupEntry.cs, launcher/Core/Shapes/SaveBackupReason.cs, launcher/Core/Shapes/SaveOperationResult.cs, launcher/Core/Shapes/SaveOperation.cs, launcher/Core/Shapes/SaveFingerprint.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Core/Shapes/RecoveryChoice.cs, launcher/Core/Shapes/LedgerEntry.cs, launcher/App/Screens/SavesWording.cs
+// EDIT HERE: the save section (Back up now, Reset, Restore, the Backups list and its note) is tested in launcher/Tests/Screens/SavesBackupsSectionTests.cs, which shares Open and Named; StubActions makes every write action fail the test unless a test opts in; the lists default to Main (active) and Second, with one backup and no deleted profile.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia.Automation;
@@ -21,16 +21,16 @@ namespace EEH.Tests;
 public sealed class SavesScreenTests
 {
     // Times show in the user's own format (SavesWording.TimeText), so the expected lines are built the same way.
-    private static readonly string At1830 = SavesWording.TimeText(new DateTime(2026, 12, 6, 18, 30, 5));
-    private static readonly string At1900 = SavesWording.TimeText(new DateTime(2026, 12, 6, 19, 0, 5));
+    internal static readonly string At1830 = SavesWording.TimeText(new DateTime(2026, 12, 6, 18, 30, 5));
+    internal static readonly string At1900 = SavesWording.TimeText(new DateTime(2026, 12, 6, 19, 0, 5));
     private static readonly string At1200 = SavesWording.TimeText(new DateTime(2026, 12, 5, 12, 0, 0));
 
     private static readonly DateTimeOffset Made = new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
-    private static readonly DateTime BackupTime = new(2026, 12, 6, 18, 30, 5);
+    internal static readonly DateTime BackupTime = new(2026, 12, 6, 18, 30, 5);
     private static readonly SaveFingerprint Print = new(true, 959, "A", "B", "C");
     private static readonly ProfileEntry Main = new("main", "Main", Made, true, false, 3);
     private static readonly ProfileEntry Second = new("p2", "Second", Made.AddDays(1), false, true, 0);
-    private static readonly SaveBackupEntry Manual = new("20261206_183005", "main", BackupTime, SaveBackupReason.Manual, "C:\\eeh-no-such-backups\\1", Print, true, null);
+    internal static readonly SaveBackupEntry Manual = new("20261206_183005", "main", BackupTime, SaveBackupReason.Manual, "C:\\eeh-no-such-backups\\1", Print, true, null);
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // Every write fails the test when called; the lists and the recovery report answer from the arguments; integrity has no rows.
@@ -64,12 +64,12 @@ public sealed class SavesScreenTests
 
     private static ActionResult Report(RecoveryReport report) => ActionResult.Success(new Dictionary<string, object?> { [SavesActions.RecoveryKey] = report });
 
-    private static ActionResult Operation(SaveOperation kind, SaveBackupEntry? backup, params string[] pruned) =>
+    internal static ActionResult Operation(SaveOperation kind, SaveBackupEntry? backup, params string[] pruned) =>
         ActionResult.Success(new Dictionary<string, object?> { [SavesActions.OperationKey] = new SaveOperationResult(kind, "main", backup, Print, Print, null, pruned) });
 
     private static ActionResult ProfileResult(ProfileEntry entry) => ActionResult.Success(new Dictionary<string, object?> { [ProfilesActions.ProfileKey] = entry });
 
-    private static SavesScreen Open(IReadOnlyList<ProfileEntry>? profiles = null, IReadOnlyList<SaveBackupEntry>? backups = null,
+    internal static SavesScreen Open(IReadOnlyList<ProfileEntry>? profiles = null, IReadOnlyList<SaveBackupEntry>? backups = null,
         IReadOnlyList<DeletedProfileEntry>? deleted = null, RecoveryReport? report = null)
     {
         var screen = new SavesScreen();
@@ -81,15 +81,15 @@ public sealed class SavesScreenTests
         return screen;
     }
 
-    private static Button ButtonNamed(Control root, string name) =>
+    internal static Button ButtonNamed(Control root, string name) =>
         root.GetLogicalDescendants().OfType<Button>().FirstOrDefault(button => AutomationProperties.GetName(button) == name)
             ?? throw new Xunit.Sdk.XunitException($"no button named {name}");
 
-    private static T Named<T>(SavesScreen screen, string name) where T : Control =>
+    internal static T Named<T>(SavesScreen screen, string name) where T : Control =>
         screen.FindControl<T>(name) ?? screen.ProfilesSection.FindControl<T>(name) ?? screen.BackupsSection.FindControl<T>(name)
             ?? throw new Xunit.Sdk.XunitException($"Saves has no {typeof(T).Name} named {name}");
 
-    private static List<string> Texts(Control root) => root.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text ?? string.Empty).ToList();
+    internal static List<string> Texts(Control root) => root.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text ?? string.Empty).ToList();
 
     private static DeletedProfileEntry Gone(bool intact = true) =>
         new("old/20261205_120000", "old", "Old", new DateTime(2026, 12, 5, 12, 0, 0), "C:\\eeh-no-such-backups\\old", intact ? Print : null, intact, intact ? null : "the record is missing");
@@ -245,67 +245,6 @@ public sealed class SavesScreenTests
         Assert.True(changes >= 1);
     }
 
-    // Back up now: the step shows, every Saves button is off and the trigger is Busy; then the result; a progress line arriving late never overwrites it.
-    [AvaloniaFact]
-    public void BackUpShowsItsStepWithEveryButtonOffThenTheResult()
-    {
-        SavesScreen screen = Open();
-        using var reported = new ManualResetEventSlim();
-        using var release = new ManualResetEventSlim();
-        IProgress<ProgressLine>? kept = null;
-        screen.BackUpAction = progress =>
-        {
-            kept = progress;
-            progress.Report(new ProgressLine(SavesActions.CheckingBackupStep, 1, 2));
-            reported.Set();
-            release.Wait(TimeSpan.FromSeconds(10));
-            return Operation(SaveOperation.SaveBackup, Manual, "20261101_000000");
-        };
-        var toasts = new List<string>();
-        screen.ToastAction = toasts.Add;
-        Button trigger = Named<Button>(screen, "BackUpButton");
-        Task running = screen.BackUpAsync(trigger);
-        Assert.True(reported.Wait(TimeSpan.FromSeconds(10)));
-        Dispatcher.UIThread.RunJobs();
-        Assert.Equal("Checking the backup against its record", Named<TextBlock>(screen, "SaveStatus").Text);
-        Assert.True(screen.IsRunning);
-        Assert.Equal("Busy", AutomationProperties.GetItemStatus(trigger));
-        Assert.All(screen.GetLogicalDescendants().OfType<Button>(), button => Assert.False(button.IsEnabled, $"{AutomationProperties.GetName(button)} is on while an operation runs"));
-        release.Set();
-        GameFilesScreenTests.Wait(running);
-        kept!.Report(new ProgressLine(SavesActions.WritingSaveStep, 2, 2));
-        Dispatcher.UIThread.RunJobs();
-        Assert.Equal("Save backed up and checked as the backup from " + At1830 + ". The oldest backup was removed (backups to keep).", Named<TextBlock>(screen, "SaveStatus").Text);
-        Assert.Equal(["Save backed up"], toasts);
-        Assert.True(trigger.IsEnabled);
-        Assert.False(screen.IsRunning);
-    }
-
-    // GAME_RUNNING is shown as the core words it, with no toast; a second operation started meanwhile does nothing.
-    [AvaloniaFact]
-    public void GameRunningIsShownPlainlyAndOnlyOneOperationRunsAtATime()
-    {
-        SavesScreen screen = Open();
-        using var release = new ManualResetEventSlim();
-        int calls = 0;
-        screen.BackUpAction = _ =>
-        {
-            Interlocked.Increment(ref calls);
-            release.Wait(TimeSpan.FromSeconds(10));
-            return ActionResult.Failure(ErrorCode.GameRunning, "Close the game first: epic.exe is running. The save was not touched.");
-        };
-        var toasts = new List<string>();
-        screen.ToastAction = toasts.Add;
-        Task first = screen.BackUpAsync(Named<Button>(screen, "BackUpButton"));
-        Task second = screen.BackUpAsync(Named<Button>(screen, "BackUpButton"));
-        Assert.True(second.IsCompleted);
-        release.Set();
-        GameFilesScreenTests.Wait(first);
-        Assert.Equal(1, calls);
-        Assert.Equal("Close the game first: epic.exe is running. The save was not touched.", Named<TextBlock>(screen, "SaveStatus").Text);
-        Assert.Empty(toasts);
-    }
-
     [AvaloniaFact]
     public void AnExceptionInsideAnActionIsShownAsStopped()
     {
@@ -314,48 +253,6 @@ public sealed class SavesScreenTests
         GameFilesScreenTests.Wait(screen.CreateAsync(screen.ProfilesSection.NewProfile));
         Assert.Equal("The operation stopped: boom", Named<TextBlock>(screen, "ProfileStatus").Text);
         Assert.False(screen.IsRunning);
-    }
-
-    // Reset asks the rust sheet; Restore asks the teal one and restores by backup id; both write their own status line.
-    [AvaloniaFact]
-    public void ResetAndRestoreAskFirst()
-    {
-        SavesScreen screen = Open();
-        var asked = new List<(string Title, string Label, bool Destructive)>();
-        screen.ConfirmAction = (title, _, label, destructive) =>
-        {
-            asked.Add((title, label, destructive));
-            return Task.FromResult(false);
-        };
-        GameFilesScreenTests.Wait(screen.ResetAsync(Named<Button>(screen, "ResetButton")));
-        GameFilesScreenTests.Wait(screen.RestoreAsync(ButtonNamed(screen, "Restore the backup from " + At1830 + ""), Manual));
-        Assert.Equal([("Reset this profile's save?", "Reset save", true), ("Restore this backup?", "Restore", false)], asked);
-        Assert.Equal("Your current save is backed up first, then replaced by the backup from " + At1830 + ".", SavesBackupsWording.RestoreBody(Manual));
-        string? source = null;
-        screen.ConfirmAction = (_, _, _, _) => Task.FromResult(true);
-        screen.RestoreAction = (id, _) =>
-        {
-            source = id;
-            return Operation(SaveOperation.SaveRestore, Manual with { Id = "20261206_190000", Created = BackupTime.AddMinutes(30) });
-        };
-        GameFilesScreenTests.Wait(screen.RestoreAsync(ButtonNamed(screen, "Restore the backup from " + At1830 + ""), Manual));
-        Assert.Equal("20261206_183005", source);
-        Assert.Equal("The backup from " + At1830 + " is the save now, checked. The save before it is the backup from " + At1900 + ".", Named<TextBlock>(screen, "SaveStatus").Text);
-        screen.ResetAction = _ => Operation(SaveOperation.SaveReset, Manual);
-        GameFilesScreenTests.Wait(screen.ResetAsync(Named<Button>(screen, "ResetButton")));
-        Assert.StartsWith("Save reset: the game will start like a first launch.", Named<TextBlock>(screen, "SaveStatus").Text);
-    }
-
-    // No backups yet: the concept's empty row; a damaged backup cannot be restored and says why.
-    [AvaloniaFact]
-    public void TheBackupsListShowsTheEmptyRowAndRefusesADamagedBackup()
-    {
-        SavesScreen empty = Open(backups: []);
-        Assert.Contains(SavesBackupsWording.NoBackupsTitle, Texts(Named<StackPanel>(empty, "BackupList")));
-        SavesScreen damaged = Open(backups: [Manual with { Intact = false, Problem = "the registry lines differ from its record" }]);
-        Button restore = ButtonNamed(damaged, "Restore the backup from " + At1830 + "");
-        Assert.False(restore.IsEnabled);
-        Assert.Equal(SavesBackupsWording.DamagedHelp, AutomationProperties.GetHelpText(restore));
     }
 
     // A leftover sentinel: the note with Keep current and Restore backup (never silent); Keep current sends the choice, the note goes away and the result stays in the save section's status line.
@@ -386,6 +283,17 @@ public sealed class SavesScreenTests
         Assert.Equal("The current save is kept. The backup from before the session stays in Backups.", Named<TextBlock>(screen, "SaveStatus").Text);
     }
 
+    // Phase 4: the game of the leftover Play session still runs: the note says to close it first, Restore backup is hidden, Keep current stays.
+    [AvaloniaFact]
+    public void TheNoteSaysToCloseTheGameWhileItStillRuns()
+    {
+        SavesScreen screen = Open(report: new RecoveryReport(true, false, null, Manual, null, GameRunning: true));
+        Assert.True(Named<Border>(screen, "RecoveryNote").IsVisible);
+        Assert.Equal(SavesWording.GameRunningText, Named<TextBlock>(screen, "RecoveryText").Text);
+        Assert.False(Named<Button>(screen, "RestoreBackupButton").IsVisible);
+        Assert.True(Named<Button>(screen, "KeepButton").IsVisible);
+        Assert.True(screen.IsGameStillRunning);
+    }
     // While the note waits, every write the core would refuse with RECOVERY_PENDING is off and says why; Back up now and Remove for good stay on; the
     // note reads text first, then its buttons, whose accessible names start with their visible words. After Keep current they are on again.
     [AvaloniaFact]

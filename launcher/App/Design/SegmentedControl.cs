@@ -90,6 +90,19 @@ public sealed class SegmentedControl : Border
         SelectionChanged?.Invoke(this, key);
     }
 
+    // Turns one segment off (it cannot be chosen; help says why to a screen reader) or on again.
+    public void SetSegmentEnabled(string key, bool enabled, string? help)
+    {
+        Segment? found = segments.Find(segment => segment.Tag as string == key);
+        if (found is not null)
+        {
+            found.IsEnabled = enabled;
+            AutomationProperties.SetHelpText(found, enabled ? null : help);
+        }
+    }
+
+    public bool IsSegmentEnabled(string key) => segments.Find(segment => segment.Tag as string == key)?.IsEnabled == true;
+
     private double SegmentWidth() => segments.Count == 0 ? 0 : row.Bounds.Width / segments.Count;
 
     private void PlaceThumb()

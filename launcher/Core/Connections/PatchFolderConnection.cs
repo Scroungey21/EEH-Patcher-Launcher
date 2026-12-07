@@ -22,7 +22,6 @@ public static class PatchFolderConnection
     private const string RecordsLockFileName = "verified.lock";
     private const string PatcherLogFileName = "patcher.log";
     private const string WorkPrefix = "work-";
-    private const string WritingSuffix = ".writing";
     private const string InstallLocksFolderName = "EEHRestoration-locks";
     private const int InstallLockNameLength = 32;
     private const int RecordsLockAttempts = 50;
@@ -231,9 +230,7 @@ public static class PatchFolderConnection
     {
         try
         {
-            Directory.CreateDirectory(Folder);
-            File.WriteAllText(path + WritingSuffix, text);
-            File.Move(path + WritingSuffix, path, overwrite: true);
+            FileSystemConnection.WriteTextAtomic(path, text);
             return true;
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)

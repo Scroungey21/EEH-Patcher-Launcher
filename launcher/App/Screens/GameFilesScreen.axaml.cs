@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/GameFilesScreen.axaml.cs
 // WHAT: The Game files screen's behaviour: shows the detected install and its engine line, hands the patch state to its patch section (launcher/App/Screens/GameFilesPatchSection.axaml.cs: the patch card, the operations and Roll back); runs Check files off the UI thread with live progress, a Cancel, and a plain result announced to screen readers; lets the user choose the game folder (stored by InstallActions.Remember); offers Steam's Verify integrity only for a Steam-library install.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesPatchSection.axaml, launcher/App/Screens/GameFilesPatchSection.axaml.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstallSource.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileDifferenceKind.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/ProgressLine.cs
+// TALKS TO: launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesPatchSection.axaml, launcher/App/Screens/GameFilesPatchSection.axaml.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstallSource.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileDifferenceKind.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/ProgressLine.cs
 // EDIT HERE: the sentences are the constants in SETUP and the small text functions below them; the patch card's sentences are in the patch section. Check files and the patch operations never run together (ShowBusy).
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -159,7 +159,7 @@ public partial class GameFilesScreen : UserControl
         var progress = new Progress<ProgressLine>(ShowProgress);
         string folder = install.Folder;
         Func<string, IProgress<ProgressLine>, CancellationToken, ActionResult> check = CheckFilesAction;
-        ActionResult result = await Task.Run(() => Guarded(() => check(folder, progress, cancel.Token)));
+        ActionResult result = await Task.Run(() => ActionResult.Guarded(() => check(folder, progress, cancel.Token), problem => $"Check files stopped: {problem}"));
         stopping = null;
         SetChecking(false);
         if (install?.Folder == folder)
@@ -267,18 +267,6 @@ public partial class GameFilesScreen : UserControl
         }
     }
 
-    private static ActionResult Guarded(Func<ActionResult> run)
-    {
-        try
-        {
-            return run();
-        }
-        catch (Exception problem)
-        {
-            return ActionResult.Failure(ErrorCode.Internal, $"Check files stopped: {problem.Message}");
-        }
-    }
-
     // The folder picker, then InstallActions.Remember on a worker thread (it checks the folder, then stores it in the data folder's settings.json).
     private async void OnChangeClick(object? sender, RoutedEventArgs arguments)
     {
@@ -294,7 +282,7 @@ public partial class GameFilesScreen : UserControl
             return;
         }
         ChangeButton.IsEnabled = false;
-        ActionResult remembered = await Task.Run(() => Guarded(() => InstallActions.Remember(path)));
+        ActionResult remembered = await Task.Run(() => ActionResult.Guarded(() => InstallActions.Remember(path), problem => $"Check files stopped: {problem}"));
         ShowBusy();
         if (!remembered.Ok || remembered.Data?.GetValueOrDefault(InstallActions.InstallKey) is not Install chosen)
         {

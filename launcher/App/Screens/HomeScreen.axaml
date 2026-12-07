@@ -1,14 +1,16 @@
 <!--
 FILE: launcher/App/Screens/HomeScreen.axaml
-WHAT: Layout of Home's bottom-left cluster (BUILD_PROMPT 5.1): the title lockup, the one status sentence, Play with the round launch-options button, the offline patch chip and the profile chip (portrait, "Profile", the active profile's name).
+WHAT: Layout of Home's bottom-left cluster (BUILD_PROMPT 5.1): the title lockup; on Windows the one status sentence, the one Repair button after a PATCH_NOT_READY refusal, Play with the round launch-options button and the three chips (offline patch, profile with its portrait, mode), with the session card in their place while a game runs; on Android the waiting sentence, Choose APK file and its status line.
 ROLE: Screens
-TALKS TO: launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs
+TALKS TO: launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/HomeSessionSection.axaml, launcher/App/Screens/HomeSessionSection.axaml.cs, launcher/App/Screens/HomeAndroidSection.axaml, launcher/App/Screens/HomeAndroidSection.axaml.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs
 EDIT HERE: the title has the concept's two text shadows: the far, soft one on the lockup, the near, crisp one on each line. Spacing 16 is the concept's .home-main gap.
+While a session runs the idle cluster keeps its space (the concept's visibility: hidden), so the title stays put while the session card sits at the bottom.
 -->
 <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:design="using:EEH.Launcher.Design"
+             xmlns:screens="using:EEH.Launcher.Screens"
              x:Class="EEH.Launcher.Screens.HomeScreen">
   <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
   <!-- (none: functions live in the code-behind) -->
@@ -32,62 +34,80 @@ EDIT HERE: the title has the concept's two text shadows: the far, soft one on th
         </TextBlock.Effect>
       </TextBlock>
     </StackPanel>
-    <TextBlock x:Name="HomeLine" FontSize="16" MaxWidth="430" TextWrapping="Wrap" HorizontalAlignment="Left"
-               Foreground="{DynamicResource OnArt2Brush}">
-      <TextBlock.Effect>
-        <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="10" Color="{DynamicResource HomeLineShadow}" />
-      </TextBlock.Effect>
-    </TextBlock>
-    <StackPanel x:Name="PlayRow" Orientation="Horizontal" Spacing="12">
-      <Button x:Name="PlayButton" Classes="play" AutomationProperties.Name="Play" AutomationProperties.HelpText="Play is connected in a later phase.">
-        <Panel>
-          <Border x:Name="PlayFallback" CornerRadius="22" Background="{DynamicResource PlayFallbackBrush}"
-                  BoxShadow="{DynamicResource PlayFallbackShadows}" />
-          <Image x:Name="PlaySprite" Stretch="Fill" IsVisible="False">
-            <Image.Effect>
-              <DropShadowEffect OffsetX="0" OffsetY="12" BlurRadius="22" Color="{DynamicResource PlaySpriteShadow}" />
-            </Image.Effect>
-          </Image>
-          <Border Classes="play-hover" Margin="10,8" CornerRadius="16" Background="{DynamicResource PlayHoverBrush}" />
-          <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <StackPanel.Effect>
-              <DropShadowEffect OffsetX="0" OffsetY="2" BlurRadius="0" Color="{DynamicResource PlayLabelShadow}" />
-            </StackPanel.Effect>
-            <design:IconGlyph Data="{DynamicResource IconPlay}" IsFilled="True" Width="24" Height="24" VerticalAlignment="Center" />
-            <TextBlock Text="Play" FontFamily="{DynamicResource FontDisplay}" FontWeight="Bold" FontSize="30" VerticalAlignment="Center" />
-          </StackPanel>
-        </Panel>
-      </Button>
-      <Button x:Name="LaunchOptionsButton" Classes="round" AutomationProperties.Name="Launch options">
-        <design:GlassSurface IsStrong="True" Width="58" Height="58">
-          <design:IconGlyph Data="{DynamicResource IconSliders}" Width="20" Height="20"
-                            HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </design:GlassSurface>
-      </Button>
-    </StackPanel>
-    <!-- The concept's three chips: the offline patch chip (Phase 1) and the profile chip (Phase 3) have real data; mode is Phase 5. Each shows only once its
-         data is known; the gap is the concept's .chips gap (8). -->
-    <WrapPanel x:Name="Chips" Orientation="Horizontal" IsVisible="False">
-      <Button x:Name="PatchChip" Classes="chip" Margin="0,0,8,0" IsVisible="False">
-        <design:GlassSurface>
-          <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0,12,0" VerticalAlignment="Center">
-            <design:IconGlyph x:Name="PatchChipIcon" Data="{DynamicResource IconShield}" Width="15" Height="15" VerticalAlignment="Center" />
-            <TextBlock Text="Offline patch" Foreground="{DynamicResource GlassText2Brush}" VerticalAlignment="Center" />
-            <TextBlock x:Name="PatchChipState" VerticalAlignment="Center" />
-          </StackPanel>
-        </design:GlassSurface>
-      </Button>
-      <Button x:Name="ProfileChip" Classes="chip" Margin="0,0,8,0" IsVisible="False">
-        <design:GlassSurface>
-          <StackPanel Orientation="Horizontal" Spacing="8" Margin="5,0,12,0" VerticalAlignment="Center">
-            <Border x:Name="ProfileChipPortrait" Classes="portrait" Width="24" Height="24" CornerRadius="12" VerticalAlignment="Center">
-              <Image x:Name="ProfileChipPicture" Width="19.68" Height="19.68" Stretch="Uniform" />
-            </Border>
-            <TextBlock Text="Profile" Foreground="{DynamicResource GlassText2Brush}" VerticalAlignment="Center" />
-            <TextBlock x:Name="ProfileChipName" VerticalAlignment="Center" />
-          </StackPanel>
-        </design:GlassSurface>
-      </Button>
-    </WrapPanel>
+    <Panel x:Name="WindowsCluster">
+      <StackPanel x:Name="IdleCluster" Spacing="16">
+        <TextBlock x:Name="HomeLine" FontSize="16" MaxWidth="430" TextWrapping="Wrap" HorizontalAlignment="Left"
+                   Foreground="{DynamicResource OnArt2Brush}" AutomationProperties.LiveSetting="Polite">
+          <TextBlock.Effect>
+            <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="10" Color="{DynamicResource HomeLineShadow}" />
+          </TextBlock.Effect>
+        </TextBlock>
+        <Button x:Name="RepairButton" Classes="btn" Content="Repair" HorizontalAlignment="Left" IsVisible="False"
+                AutomationProperties.Name="Repair the offline patch" />
+        <StackPanel x:Name="PlayRow" Orientation="Horizontal" Spacing="12">
+          <Button x:Name="PlayButton" Classes="play" AutomationProperties.Name="Play">
+            <Panel>
+              <Border x:Name="PlayFallback" CornerRadius="22" Background="{DynamicResource PlayFallbackBrush}"
+                      BoxShadow="{DynamicResource PlayFallbackShadows}" />
+              <Image x:Name="PlaySprite" Stretch="Fill" IsVisible="False">
+                <Image.Effect>
+                  <DropShadowEffect OffsetX="0" OffsetY="12" BlurRadius="22" Color="{DynamicResource PlaySpriteShadow}" />
+                </Image.Effect>
+              </Image>
+              <Border Classes="play-hover" Margin="10,8" CornerRadius="16" Background="{DynamicResource PlayHoverBrush}" />
+              <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel.Effect>
+                  <DropShadowEffect OffsetX="0" OffsetY="2" BlurRadius="0" Color="{DynamicResource PlayLabelShadow}" />
+                </StackPanel.Effect>
+                <design:IconGlyph Data="{DynamicResource IconPlay}" IsFilled="True" Width="24" Height="24" VerticalAlignment="Center" />
+                <TextBlock Text="Play" FontFamily="{DynamicResource FontDisplay}" FontWeight="Bold" FontSize="30" VerticalAlignment="Center" />
+              </StackPanel>
+            </Panel>
+          </Button>
+          <Button x:Name="LaunchOptionsButton" Classes="round" AutomationProperties.Name="Launch options">
+            <design:GlassSurface IsStrong="True" Width="58" Height="58">
+              <design:IconGlyph Data="{DynamicResource IconSliders}" Width="20" Height="20"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </design:GlassSurface>
+          </Button>
+        </StackPanel>
+        <!-- The concept's three chips (offline patch, profile, mode); each shows once its data is known; the gap is the concept's .chips gap (8). -->
+        <WrapPanel x:Name="Chips" Orientation="Horizontal" IsVisible="False">
+          <Button x:Name="PatchChip" Classes="chip" Margin="0,0,8,0" IsVisible="False">
+            <design:GlassSurface>
+              <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0,12,0" VerticalAlignment="Center">
+                <design:IconGlyph x:Name="PatchChipIcon" Data="{DynamicResource IconShield}" Width="15" Height="15" VerticalAlignment="Center" />
+                <TextBlock Text="Offline patch" Foreground="{DynamicResource GlassText2Brush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="PatchChipState" VerticalAlignment="Center" />
+              </StackPanel>
+            </design:GlassSurface>
+          </Button>
+          <Button x:Name="ProfileChip" Classes="chip" Margin="0,0,8,0" IsVisible="False">
+            <design:GlassSurface>
+              <StackPanel Orientation="Horizontal" Spacing="8" Margin="5,0,12,0" VerticalAlignment="Center">
+                <Border x:Name="ProfileChipPortrait" Classes="portrait" Width="24" Height="24" CornerRadius="12" VerticalAlignment="Center">
+                  <Image x:Name="ProfileChipPicture" Width="19.68" Height="19.68" Stretch="Uniform" />
+                </Border>
+                <TextBlock Text="Profile" Foreground="{DynamicResource GlassText2Brush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="ProfileChipName" VerticalAlignment="Center" />
+              </StackPanel>
+            </design:GlassSurface>
+          </Button>
+          <Button x:Name="ModeChip" Classes="chip" Margin="0,0,8,0" IsVisible="False">
+            <design:GlassSurface>
+              <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0,12,0" VerticalAlignment="Center">
+                <design:IconGlyph Data="{DynamicResource IconSliders}" Width="15" Height="15" VerticalAlignment="Center" />
+                <TextBlock Text="Mode" Foreground="{DynamicResource GlassText2Brush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="ModeChipState" VerticalAlignment="Center" />
+              </StackPanel>
+            </design:GlassSurface>
+          </Button>
+        </WrapPanel>
+      </StackPanel>
+      <!-- The session card (launcher/App/Screens/HomeSessionSection.axaml) sits at the bottom of the cluster while a game session runs -->
+      <screens:HomeSessionSection x:Name="Session" VerticalAlignment="Bottom" HorizontalAlignment="Left" IsVisible="False" />
+    </Panel>
+    <!-- The Android cluster (launcher/App/Screens/HomeAndroidSection.axaml) replaces the Windows cluster while Android is selected -->
+    <screens:HomeAndroidSection x:Name="Android" IsVisible="False" />
   </StackPanel>
 </UserControl>

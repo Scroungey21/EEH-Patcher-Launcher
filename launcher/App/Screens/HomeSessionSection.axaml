@@ -1,0 +1,61 @@
+<!--
+FILE: launcher/App/Screens/HomeSessionSection.axaml
+WHAT: Layout of Home's session card (BUILD_PROMPT 5.1, the concept's .session): a strong glass card with the green pulse, the live timer over the session line, and the rust Force quit button; hosted by Home only, in the place of Play while a game session runs.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/HomeSessionSection.axaml.cs, launcher/App/Design/GlassSurface.cs
+EDIT HERE: padding 12 16 12 20 and the 16 gaps are the concept's .session; the timer has tabular figures (+tnum, the concept's font-variant-numeric) and no live setting (only the session line is a polite live region, so a screen reader is not told every tick); the card takes focus when Play starts (not a tab stop); the pulse ring is the concept's @keyframes ring (scale 1 to 2.8, opacity 0.6 to 0, 2 s), switched off by the window's reduced-motion class.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.HomeSessionSection"
+             Focusable="True" KeyboardNavigation.IsTabStop="False" AutomationProperties.Name="Game session">
+  <UserControl.Styles>
+    <Style Selector="Border.pulse-ring">
+      <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+      <Style.Animations>
+        <Animation Duration="0:0:2" IterationCount="Infinite" Easing="CubicEaseOut">
+          <KeyFrame Cue="0%">
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="ScaleTransform.ScaleX" Value="1" />
+            <Setter Property="ScaleTransform.ScaleY" Value="1" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="ScaleTransform.ScaleX" Value="2.8" />
+            <Setter Property="ScaleTransform.ScaleY" Value="2.8" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+    <Style Selector=":is(Window).reduced-motion Border.pulse-ring">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <design:GlassSurface IsStrong="True" Radius="24" HorizontalAlignment="Left">
+    <Grid ColumnDefinitions="Auto,*,Auto" Margin="20,12,16,12">
+      <Panel Width="10" Height="10" VerticalAlignment="Center" IsHitTestVisible="False">
+        <Border x:Name="PulseRing" Classes="pulse-ring" CornerRadius="5" Background="{DynamicResource OkBrush}">
+          <Border.RenderTransform>
+            <ScaleTransform />
+          </Border.RenderTransform>
+        </Border>
+        <Border CornerRadius="5" Background="{DynamicResource OkBrush}" />
+      </Panel>
+      <StackPanel Grid.Column="1" Margin="16,0" MinWidth="200" VerticalAlignment="Center">
+        <TextBlock x:Name="SessionTimer" Text="0:00" FontSize="24" FontWeight="SemiBold" LineHeight="24" FontFeatures="+tnum"
+                   Foreground="{DynamicResource GlassTextBrush}" AutomationProperties.HelpText="Session time" />
+        <TextBlock x:Name="SessionLine" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                   Foreground="{DynamicResource GlassText2Brush}" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+      <Button x:Name="ForceQuitButton" Grid.Column="2" Classes="btn btn-destructive" Content="Force quit"
+              AutomationProperties.Name="Force quit the game" />
+    </Grid>
+  </design:GlassSurface>
+</UserControl>

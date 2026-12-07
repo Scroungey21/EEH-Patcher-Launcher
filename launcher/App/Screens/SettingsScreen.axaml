@@ -1,0 +1,38 @@
+<!--
+FILE: launcher/App/Screens/SettingsScreen.axaml
+WHAT: Layout of the Settings screen (BUILD_PROMPT 5.9), as far as it is built: Appearance (Dark, Light, System; panels only) and "Return to launcher when the game closes", with a line naming the settings not built yet.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/SettingsScreen.axaml.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs
+EDIT HERE: the order is BUILD_PROMPT 5.9's; the other settings (backups to keep, repository check, game folder, data folder) come with their phases.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.SettingsScreen">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel Spacing="24">
+    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Text2Brush}"
+               Text="Appearance changes the panels and the glass; Home always shows the art. Backups to keep, the repository check and the folders come later." />
+    <StackPanel Spacing="8">
+      <TextBlock Text="Appearance" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+      <design:SegmentedControl x:Name="ThemeSwitch" AutomationProperties.Name="Appearance" HorizontalAlignment="Left" />
+    </StackPanel>
+    <Border Classes="group">
+      <Border Classes="item">
+        <DockPanel>
+          <design:SwitchControl x:Name="ReturnSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" IsChecked="True"
+                         AutomationProperties.Name="Return to launcher when the game closes" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Classes="item-title" Text="Return to launcher when the game closes" />
+            <TextBlock Classes="item-sub" Text="Brings this window to the front with the session's summary" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Border>
+    <TextBlock x:Name="SettingsStatus" Classes="status-line" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+  </StackPanel>
+</UserControl>

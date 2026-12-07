@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/GameFilesPatchSection.axaml.cs
 // WHAT: The Game files patch section's behaviour: shows the patch state handed in by the screen, runs Verify, Repair, Remove patch and Roll back off the UI thread with their progress steps and a plain result, asks the stage's sheet before Remove patch and every Roll back, shows a toast after them, lists the backups (newest first, the restoration's live_* deploy backups included), shows the seconds an operation has run, shows a row for a backup whose record cannot be read, offers the way out of an operation that did not finish, and tells the stage to re-read the patch state after every operation.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/GameFilesPatchSection.axaml, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Design/IconGlyph.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/BackupEntry.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/App/Design/Toast.cs, launcher/App/Screens/GameFilesPatchWording.cs
+// TALKS TO: launcher/App/Screens/GameFilesPatchSection.axaml, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Design/IconGlyph.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/BackupEntry.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/App/Design/Toast.cs, launcher/App/Screens/GameFilesPatchWording.cs
 // EDIT HERE: the sentences are in launcher/App/Screens/GameFilesPatchWording.cs; which button is offered in which state is UpdateButtons. Every action is a settable Func so the headless tests never touch a game folder.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -221,7 +221,7 @@ public partial class GameFilesPatchSection : UserControl
         SetRunning(true, trigger, kind);
         Announce(GameFilesPatchWording.StepSentence(kind, kind == PatchOperation.Rollback ? PatchActions.CheckingBackupStep : PatchActions.PatchingStep));
         var progress = new Progress<ProgressLine>(line => ShowStep(kind, line));
-        ActionResult result = await Task.Run(() => Guarded(() => work(folder, progress)));
+        ActionResult result = await Task.Run(() => ActionResult.Guarded(() => work(folder, progress), GameFilesPatchWording.StoppedSentence));
         SetRunning(false, trigger, null);
         statusFolder = folder;
         (string line, string? toast) = result.Ok ? outcome(result) : (result.Error?.Message ?? GameFilesPatchWording.NoResult, null);
@@ -278,7 +278,7 @@ public partial class GameFilesPatchSection : UserControl
     {
         int mine = ++listGeneration;
         Func<string, ActionResult> list = ListBackupsAction;
-        ActionResult result = await Task.Run(() => Guarded(() => list(folder)));
+        ActionResult result = await Task.Run(() => ActionResult.Guarded(() => list(folder), GameFilesPatchWording.StoppedSentence));
         if (mine != listGeneration)
         {
             return;
@@ -372,18 +372,6 @@ public partial class GameFilesPatchSection : UserControl
         }
         Button target = lastTrigger is { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } ? lastTrigger : VerifyButton;
         target.Focus(NavigationMethod.Tab);
-    }
-
-    private static ActionResult Guarded(Func<ActionResult> run)
-    {
-        try
-        {
-            return run();
-        }
-        catch (Exception problem)
-        {
-            return ActionResult.Failure(ErrorCode.Internal, GameFilesPatchWording.StoppedSentence(problem.Message));
-        }
     }
 
     // ===== 3. RUN: what executes when this file is used =====

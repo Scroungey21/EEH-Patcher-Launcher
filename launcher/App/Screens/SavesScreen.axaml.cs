@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/SavesScreen.axaml.cs
 // WHAT: The Saves screen's behaviour (BUILD_PROMPT 5.3): reads the profiles, the active profile's backups, the recovery report and the save tests' latest ledger rows off the UI thread; runs every save and profile operation (Back up now, Reset save, Restore, New profile, Switch, Rename, Duplicate, Delete, Restore deleted, Remove for good, Keep current, Restore backup) one at a time off the UI thread, asking the stage's sheet first where it must, with the progress steps and a plain result in the status line of the part that started it and a toast on success; shows the crash-recovery note only while a leftover session sentinel waits for the user's choice; and tells the stage when anything changed so Home follows.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesProfilesSection.axaml, launcher/App/Screens/SavesProfilesSection.axaml.cs, launcher/App/Screens/SavesBackupsSection.axaml, launcher/App/Screens/SavesBackupsSection.axaml.cs, launcher/App/Screens/SavesProfilesWording.cs, launcher/App/Screens/SavesBackupsWording.cs, launcher/App/Design/PanelItem.cs, launcher/App/Design/Toast.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/ProfileEntry.cs, launcher/Core/Shapes/DeletedProfileEntry.cs, launcher/Core/Shapes/SaveBackupEntry.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Core/Shapes/RecoveryChoice.cs, launcher/Core/Shapes/LedgerEntry.cs, launcher/Core/Shapes/SaveListArguments.cs, launcher/Core/Shapes/SaveBackupArguments.cs, launcher/Core/Shapes/SaveRestoreArguments.cs, launcher/Core/Shapes/SaveResetArguments.cs, launcher/Core/Shapes/RecoverArguments.cs, launcher/Core/Shapes/ProfileNameArguments.cs, launcher/Core/Shapes/ProfileArguments.cs, launcher/Core/Shapes/DeletedProfileArguments.cs, launcher/App/Screens/SavesWording.cs
+// TALKS TO: launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesProfilesSection.axaml, launcher/App/Screens/SavesProfilesSection.axaml.cs, launcher/App/Screens/SavesBackupsSection.axaml, launcher/App/Screens/SavesBackupsSection.axaml.cs, launcher/App/Screens/SavesProfilesWording.cs, launcher/App/Screens/SavesBackupsWording.cs, launcher/App/Design/PanelItem.cs, launcher/App/Design/Toast.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/ProfileEntry.cs, launcher/Core/Shapes/DeletedProfileEntry.cs, launcher/Core/Shapes/SaveBackupEntry.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Core/Shapes/RecoveryChoice.cs, launcher/Core/Shapes/LedgerEntry.cs, launcher/Core/Shapes/SaveListArguments.cs, launcher/Core/Shapes/SaveBackupArguments.cs, launcher/Core/Shapes/SaveRestoreArguments.cs, launcher/Core/Shapes/SaveResetArguments.cs, launcher/Core/Shapes/RecoverArguments.cs, launcher/Core/Shapes/ProfileNameArguments.cs, launcher/Core/Shapes/ProfileArguments.cs, launcher/Core/Shapes/DeletedProfileArguments.cs, launcher/App/Screens/SavesWording.cs
 // EDIT HERE: every action is a settable Func so the headless tests never touch a save; the recovery and integrity sentences are in SETUP, the sections' sentences in their Wording files; the rows are built with launcher/App/Design/PanelItem.cs.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -107,6 +107,9 @@ public partial class SavesScreen : UserControl
     // A leftover session sentinel waits for Keep current or Restore backup (Home says so too).
     public bool IsRecoveryPending => recovery?.Pending == true;
 
+    // The leftover record is a Play session's and its game still runs (Restore backup waits until it closes).
+    public bool IsGameStillRunning => IsRecoveryPending && recovery!.GameRunning == true;
+
     // The install the stage found; the Save integrity rows are its restoration ledger's. A new folder reads them again.
     public string? InstallFolder
     {
@@ -143,7 +146,7 @@ public partial class SavesScreen : UserControl
         Func<ActionResult> listProfiles = ListProfilesAction;
         Func<ActionResult> listBackups = ListBackupsAction;
         Func<RecoveryChoice?, IProgress<ProgressLine>?, ActionResult> recover = RecoverAction;
-        (ActionResult listed, ActionResult backed, ActionResult report) = await Task.Run(() => (Guarded(listProfiles), Guarded(listBackups), Guarded(() => recover(null, null))));
+        (ActionResult listed, ActionResult backed, ActionResult report) = await Task.Run(() => (ActionResult.Guarded(listProfiles, SavesWording.StoppedSentence), ActionResult.Guarded(listBackups, SavesWording.StoppedSentence), ActionResult.Guarded(() => recover(null, null), SavesWording.StoppedSentence)));
         if (mine != loadGeneration)
         {
             return;
@@ -163,10 +166,11 @@ public partial class SavesScreen : UserControl
     {
         recovery = report;
         bool pending = report?.Pending == true;
-        bool restorable = pending && report!.Backup?.Intact == true;
+        bool stillRunning = pending && report!.GameRunning == true;
+        bool restorable = pending && !stillRunning && report!.Backup?.Intact == true;
         RecoveryNote.IsVisible = pending || report?.InProgress == true;
         RecoveryTitle.Text = pending ? SavesWording.PendingTitle : SavesWording.InProgressTitle;
-        RecoveryText.Text = restorable ? SavesWording.PendingText : pending ? SavesWording.NoBackupLine(report!.Backup?.Problem) : string.Empty;
+        RecoveryText.Text = stillRunning ? SavesWording.GameRunningText : restorable ? SavesWording.PendingText : pending ? SavesWording.NoBackupLine(report!.Backup?.Problem) : string.Empty;
         RecoveryText.IsVisible = pending;
         RecoveryButtons.IsVisible = pending;
         Profiles.IsRecoveryPending = pending;
@@ -180,7 +184,7 @@ public partial class SavesScreen : UserControl
         int mine = ++integrityGeneration;
         string? folder = installFolder;
         Func<string?, ActionResult> read = ReadIntegrityAction;
-        ActionResult? rows = folder is null ? null : await Task.Run(() => Guarded(() => read(folder)));
+        ActionResult? rows = folder is null ? null : await Task.Run(() => ActionResult.Guarded(() => read(folder), SavesWording.StoppedSentence));
         if (mine == integrityGeneration)
         {
             ShowIntegrity(rows);
@@ -306,7 +310,7 @@ public partial class SavesScreen : UserControl
         SetRunning(true, trigger, status);
         Announce(status, firstLine);
         var progress = new Progress<ProgressLine>(line => ShowStep(status, line));
-        ActionResult result = await Task.Run(() => Guarded(() => work(progress)));
+        ActionResult result = await Task.Run(() => ActionResult.Guarded(() => work(progress), SavesWording.StoppedSentence));
         SetRunning(false, trigger, null);
         (string line, string? toast) = result.Ok ? outcome(result) : (result.Error?.Message ?? SavesWording.NoResult, null);
         Announce(status, line);
@@ -361,18 +365,6 @@ public partial class SavesScreen : UserControl
         }
         Button? same = this.GetLogicalDescendants().OfType<Button>().FirstOrDefault(button => button.IsEffectivelyEnabled && button.IsEffectivelyVisible && AutomationProperties.GetName(button) == name);
         (same ?? fallback).Focus(NavigationMethod.Tab);
-    }
-
-    private static ActionResult Guarded(Func<ActionResult> run)
-    {
-        try
-        {
-            return run();
-        }
-        catch (Exception problem)
-        {
-            return ActionResult.Failure(ErrorCode.Internal, SavesWording.StoppedSentence(problem.Message));
-        }
     }
 
     // ===== 3. RUN: what executes when this file is used =====

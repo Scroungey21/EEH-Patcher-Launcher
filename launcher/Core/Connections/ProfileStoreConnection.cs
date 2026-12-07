@@ -71,9 +71,7 @@ public static class ProfileStoreConnection
         string path = Path.Combine(Root, ActiveFileName);
         try
         {
-            Directory.CreateDirectory(Root);
-            File.WriteAllText(path + WritingSuffix, JsonSerializer.Serialize(record, Indented));
-            File.Move(path + WritingSuffix, path, overwrite: true);
+            FileSystemConnection.WriteTextAtomic(path, JsonSerializer.Serialize(record, Indented));
             DataFolderConnection.AppendLogLine($"ProfileStoreConnection.WriteActive: {record.ProfileId}");
             return true;
         }

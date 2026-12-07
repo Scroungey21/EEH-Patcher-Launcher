@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/SavesActions.cs
-// WHAT: The Saves action group (BUILD_PROMPT 5.3, 6.2 to 6.5, 7.1): save-state (where the save is, its fingerprint, the active profile, the recovery state), save-list (a profile's backups, newest first), save-backup (Back up now, or the harness's export into a folder), save-restore (a backup of the active profile, or any SaveGuard folder), save-reset (a first launch, backed up first), recover (the crash sentinel: report, keep or restore) and save-integrity (the five save tests of the ledger).
+// WHAT: The Saves action group (BUILD_PROMPT 5.3, 6.2 to 6.5, 7.1): save-state (where the save is, its fingerprint, the active profile, the recovery state), save-list (a profile's backups, newest first), save-backup (Back up now, or the harness's export into a folder), save-restore (a backup of the active profile, or any SaveGuard folder), save-reset (a first launch, backed up first), recover (the crash sentinel: report, keep or restore; for a Play sentinel whether the game still runs) and save-integrity (the five save tests of the ledger).
 // ROLE: Actions
-// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/LedgerEntry.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/RecoverArguments.cs, launcher/Core/Shapes/RecoveryChoice.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Core/Shapes/SaveBackupArguments.cs, launcher/Core/Shapes/SaveBackupEntry.cs, launcher/Core/Shapes/SaveBackupReason.cs, launcher/Core/Shapes/SaveFingerprint.cs, launcher/Core/Shapes/SaveListArguments.cs, launcher/Core/Shapes/SaveLocation.cs, launcher/Core/Shapes/SaveOperation.cs, launcher/Core/Shapes/SaveOperationResult.cs, launcher/Core/Shapes/SaveResetArguments.cs, launcher/Core/Shapes/SaveRestoreArguments.cs, launcher/Core/Shapes/SessionSentinel.cs, launcher/Core/Rules/BackupRules.cs, launcher/Core/Rules/LedgerRules.cs, launcher/Core/Rules/ProfileRules.cs, launcher/Core/Rules/RecoveryRules.cs, launcher/Core/Rules/SaveRules.cs, launcher/Core/Connections/ProfileStoreConnection.cs, launcher/Core/Connections/RestorationFolderConnection.cs, launcher/Core/Connections/SaveBackupConnection.cs, launcher/Core/Connections/SaveFolderConnection.cs, launcher/Core/Connections/SessionConnection.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/ProfileStoreActions.cs, launcher/Core/Actions/SaveExportActions.cs, launcher/Core/Actions/SaveWriteActions.cs, launcher/Core/Shapes/ActiveProfileRecord.cs
+// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/LedgerEntry.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/RecoverArguments.cs, launcher/Core/Shapes/RecoveryChoice.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Core/Shapes/SaveBackupArguments.cs, launcher/Core/Shapes/SaveBackupEntry.cs, launcher/Core/Shapes/SaveBackupReason.cs, launcher/Core/Shapes/SaveFingerprint.cs, launcher/Core/Shapes/SaveListArguments.cs, launcher/Core/Shapes/SaveLocation.cs, launcher/Core/Shapes/SaveOperation.cs, launcher/Core/Shapes/SaveOperationResult.cs, launcher/Core/Shapes/SaveResetArguments.cs, launcher/Core/Shapes/SaveRestoreArguments.cs, launcher/Core/Shapes/SessionKind.cs, launcher/Core/Shapes/SessionSentinel.cs, launcher/Core/Rules/BackupRules.cs, launcher/Core/Rules/LedgerRules.cs, launcher/Core/Rules/ProfileRules.cs, launcher/Core/Rules/RecoveryRules.cs, launcher/Core/Rules/SaveRules.cs, launcher/Core/Connections/ProfileStoreConnection.cs, launcher/Core/Connections/RestorationFolderConnection.cs, launcher/Core/Connections/SaveBackupConnection.cs, launcher/Core/Connections/SaveFolderConnection.cs, launcher/Core/Connections/SessionConnection.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/ProfileStoreActions.cs, launcher/Core/Actions/SaveExportActions.cs, launcher/Core/Actions/SaveWriteActions.cs, launcher/Core/Shapes/ActiveProfileRecord.cs
 // EDIT HERE: the result keys, the progress step names (copies of SaveRules, for the screens) and the sentences are the constants in SETUP; the shared write sequence is launcher/Core/Actions/SaveWriteActions.cs.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -68,7 +68,7 @@ public static class SavesActions
                 [LocationKey] = context.Location,
                 [LiveKey] = live,
                 [ActiveProfileKey] = profile is null ? null : ProfileStoreActions.EntryOf(profile, active),
-                [RecoveryKey] = CurrentReport(null),
+                [RecoveryKey] = CurrentReport(null, context.GameRunning),
             });
         });
     }
@@ -217,12 +217,19 @@ public static class SavesActions
         return ActionResult.Success(new Dictionary<string, object?> { [OperationKey] = operation });
     }
 
-    // The recovery report as on disk now: a sentinel and whether another process holds session.lock (the caller's own lock is not "another").
-    private static RecoveryReport CurrentReport(RecoveryChoice? resolved)
+    // The recovery report as on disk now: a sentinel and whether another process holds session.lock (the caller's own lock is not "another"); for a
+    // Play sentinel also whether an epic.exe still runs (Phase 4).
+    private static RecoveryReport CurrentReport(RecoveryChoice? resolved, Func<bool>? gameRunning)
     {
         bool present = SessionConnection.SentinelExists();
         SessionSentinel? sentinel = SessionConnection.ReadSentinel();
-        return RecoveryRules.Report(present, sentinel, present && SessionConnection.IsSessionLocked(), SentinelBackup(sentinel), resolved);
+        return RecoveryRules.Report(present, sentinel, present && SessionConnection.IsSessionLocked(), SentinelBackup(sentinel), resolved, GameStillRunning(sentinel, gameRunning));
+    }
+
+    // Phase 4: asked only for a Play sentinel (an operation's report stays as in Phase 3); gameRunning is the seam, else any epic.exe.
+    private static bool GameStillRunning(SessionSentinel? sentinel, Func<bool>? gameRunning)
+    {
+        return sentinel?.Kind == SessionKind.Play && (gameRunning ?? SaveWriteActions.AnyGameRunning)();
     }
 
     private static SaveBackupEntry? SentinelBackup(SessionSentinel? sentinel, SaveLocation? location = null)
@@ -240,17 +247,17 @@ public static class SavesActions
     {
         if (arguments.Choice is null || !SessionConnection.SentinelExists())
         {
-            return RecoveryResult(CurrentReport(null), null);
+            return RecoveryResult(CurrentReport(null, gameRunning), null);
         }
         if (arguments.Choice == RecoveryChoice.Keep)
         {
-            return KeepCurrent();
+            return KeepCurrent(gameRunning);
         }
         (SaveWriteActions.SaveContext? context, ActionResult? failure) = SaveWriteActions.ContextOf(location, gameRunning, progress, hooks);
         return context is null ? failure! : SaveWriteActions.Guarded(context, true, false, "recover restore", RestoreSentinelBackup);
     }
 
-    private static ActionResult KeepCurrent()
+    private static ActionResult KeepCurrent(Func<bool>? gameRunning)
     {
         using IDisposable? held = SessionConnection.LockSession();
         if (held is null)
@@ -263,7 +270,7 @@ public static class SavesActions
         {
             return ActionResult.Failure(ErrorCode.Internal, $"The session record {SessionConnection.SentinelPath} could not be removed.");
         }
-        return RecoveryResult(RecoveryRules.Report(false, sentinel, false, SentinelBackup(sentinel), present ? RecoveryChoice.Keep : null), null);
+        return RecoveryResult(RecoveryRules.Report(false, sentinel, false, SentinelBackup(sentinel), present ? RecoveryChoice.Keep : null, GameStillRunning(sentinel, gameRunning)), null);
     }
 
     private static ActionResult RestoreSentinelBackup(SaveWriteActions.SaveContext context)
@@ -271,7 +278,7 @@ public static class SavesActions
         SessionSentinel? sentinel = SessionConnection.ReadSentinel();
         if (!SessionConnection.SentinelExists())
         {
-            return RecoveryResult(CurrentReport(null), null);
+            return RecoveryResult(CurrentReport(null, context.GameRunning), null);
         }
         (SaveBackupEntry? backup, ActionResult? refused) = SentinelSource(sentinel, context.Location);
         if (backup is null)
@@ -290,7 +297,7 @@ public static class SavesActions
         {
             return writeFailure!;
         }
-        return FinishRecovery(sentinel!, before, after, owner);
+        return FinishRecovery(sentinel!, before, after, owner, GameStillRunning(sentinel, context.GameRunning));
     }
 
     // The sentinel's backup when it may be written into location: SAVE_LOCATION_INVALID when the sentinel names another save location (Keep current
@@ -311,7 +318,7 @@ public static class SavesActions
         return (null, ActionResult.Failure(ErrorCode.BackupDamaged, why));
     }
 
-    private static ActionResult FinishRecovery(SessionSentinel sentinel, SaveBackupEntry before, SaveFingerprint after, string owner)
+    private static ActionResult FinishRecovery(SessionSentinel sentinel, SaveBackupEntry before, SaveFingerprint after, string owner, bool gameRunning)
     {
         ProfileStoreConnection.WriteActive(new ActiveProfileRecord(sentinel.ProfileId, DateTimeOffset.UtcNow));
         if (sentinel.Operation == SaveOperation.ProfileSwitch)
@@ -321,7 +328,7 @@ public static class SavesActions
         SessionConnection.DeleteSentinel();
         IReadOnlyList<string> pruned = SaveWriteActions.Prune(owner, [before.Id, sentinel.BackupId!]);
         var operation = new SaveOperationResult(SaveOperation.RecoverRestore, sentinel.ProfileId, before, before.Fingerprint!, after, null, pruned);
-        return RecoveryResult(RecoveryRules.Report(false, sentinel, false, SentinelBackup(sentinel), RecoveryChoice.Restore), operation);
+        return RecoveryResult(RecoveryRules.Report(false, sentinel, false, SentinelBackup(sentinel), RecoveryChoice.Restore, gameRunning), operation);
     }
 
     private static ActionResult RecoveryResult(RecoveryReport report, SaveOperationResult? operation)

@@ -135,6 +135,18 @@ How it behaves:
 - **Bottom right**, hidden below 1100 px: a glass "Since last time" card with the latest ledger results that concern this install (§7.5) and a link to Health. Home shows only real data: no news feed, no currency and no invented numbers.
 - **Play flow:** check patch state (§7.4); refuse to launch if the patch is broken or files changed since the last verify, with one button to repair. Back up the active profile's save (§7.6). Write the recovery sentinel. Apply the profile's mods (§5.4) and write its flag set (§7.7). Start `epic.exe` with the display arguments; dismiss the Unity configuration dialog the way `restoration/tools/eeh/game.py` does. On Home the Play cluster becomes a glass session card (live timer, "The launcher comes back when the game closes", Force quit). When the process exits: remove the sentinel, bring the launcher to the front, show a one-line summary. Force quit asks first (sheet) and leaves the pre-session backup in Saves.
 - **Android selected:** the Home cluster shows "Waiting for the Android build" with "Choose APK file". Until §11 phase 9 exists, choosing a file only records its path and SHA-256 and says the pipeline is not built yet.
+- **Android import (§11 phase 9a; user, 2026-12-07).** "Choose APK file" becomes **Add the Android build**, a sheet with five sources. Every source ends in the same imported build (§5.1.1); the launcher never changes the source files.
+  1. **APK file** (`.apk`). The OBB is then looked for next to it (source 4); if none is found the sheet asks for it.
+  2. **XAPK file** (`.xapk`, a ZIP holding the APK, optional split APKs `config.*.apk`, `manifest.json` and `Android/obb/<package>/*.obb`). Read `manifest.json` for package, version and the `expansions` list; extract only the listed files.
+  3. **Separate files:** one APK plus one or two OBB files (`main.` and optionally `patch.`), picked together.
+  4. **Folder:** scan one folder (not recursively beyond `Android/obb/<package>/`) for APKs and OBBs and pair them by package name and version code.
+  5. **Phone over USB (adb):** list devices with `adb devices`; for `com.gamevil.elements` run `adb shell pm path` and `adb pull` every APK it lists (base and splits), then pull `/sdcard/Android/obb/com.gamevil.elements/`. Needs `adb.exe` (Android platform-tools): found on `PATH` first (this PC has one from scrcpy), else the user points to it, else Tools reports it missing (§5.6); the launcher never downloads it. Only reads from the phone. [DEFAULT] whether the OBB folder is readable over adb on the user's Android version is checked on the real phone; if it is not, the sheet says so and asks for the OBB another way. The phone's save data (`/data/data/…`) is out of scope (needs root).
+
+#### 5.1.1 The imported build
+- Stored under `%LOCALAPPDATA%\EEHRestoration\android\<versionCode>\` (base APK, splits, OBBs) with `build.json`: package, version name, version code, source kind, and SHA-256 and size of every file. Never inside the repository, never committed (publisher content).
+- Checks, each shown in plain words: package is `com.gamevil.elements`; the OBB name is `main.<versionCode>.<package>.obb` and matches the APK's version code (a mismatch warns, does not block); a missing main OBB warns that the game cannot load its data; split APKs are kept together with the base. The version code of a bare APK is read from its binary `AndroidManifest.xml` in Rules [DEFAULT].
+- Adding the same version again (same hashes) changes nothing; a different file for the same version code asks before replacing.
+- Reference build (user, 2026-12-07): `Elements_+Epic+Heroes_1.6.7_APKPure.xapk`, version 1.6.7, version code 914, SHA-256 `FD0B199D…6954F62`, holds `com.gamevil.elements.apk` and `main.914.com.gamevil.elements.obb` (a ZIP). The APK is a **Mono** build (`assets/bin/Data/Managed/Assembly-CSharp.dll`, `libmono.so`, armeabi-v7a and x86), so the Windows IL patch approach can carry over.
 
 ### 5.2 Game files
 - Detect the install: the folder containing `epic.exe` and `epic_Data/`. Search order [DEFAULT]: last used path, the Steam library folders from `libraryfolders.vdf`, then ask with a folder picker. Show engine version read from the data files.
@@ -174,7 +186,7 @@ How it behaves:
 
 ### 5.6 Tools
 - **Extract game assets:** textures, audio, models, text into a chosen folder, read-only on the game files. [DEFAULT] engine: UnityPy (already used by the project for BuildSettings), run by the UnityPy connection behind the `extract` action; it needs a local Python with UnityPy, which Tools reports like the other SDKs.
-- **Unity and SDKs:** status of the Unity 4.6.3f1 editor, Java + Android SDK, apktool. "Set up" opens the vendor's page or a guide; the launcher never downloads or installs these silently.
+- **Unity and SDKs:** status of the Unity 4.6.3f1 editor, Java + Android SDK, Android platform-tools (`adb`, for §5.1 source 5), apktool. "Set up" opens the vendor's page or a guide; the launcher never downloads or installs these silently.
 
 ### 5.7 Health
 Score and per-category bars from `restoration/data/benchmark_latest.json`, the sentence "Only features whose latest automated test passed count", and open issues from `restoration/data/issues.json`. Read-only.
@@ -365,7 +377,9 @@ Do not build everything at once. Finish a phase, run the checker and its tests, 
 6. **Mods.** Manifest validation, install, order, conflicts, dependencies, deploy and reconcile with `deployed.json` and backups, Apply now, repositories. *Demo:* two texture mods with a shared file show the override and the later one wins in game.
 7. **Tools.** Extraction and SDK status. *Demo:* textures extracted to a folder and viewable.
 8. **Health and polish.** Health screen, review passes of §4.2, accessibility sweep (keyboard only, screen reader names, reduced motion, high contrast). *Demo:* the whole app driven by keyboard alone.
-9. **Android (blocked until the APK exists, ISS-012).** Inspect the APK, compare its assemblies with Windows, plan the same patch for the Android build. [ASK] before starting.
+9. **Android (ISS-012: the XAPK was provided 2026-12-07).**
+   - **9a. Import.** Built right after phase 4, before phase 5 (user, 2026-12-07). The five sources of §5.1 and the imported build of §5.1.1, with `eeh-core android-import` / `android-list` / `android-devices` and tests on small fixture APK, XAPK and OBB files built by the tests (never the real ones). *Demo:* the reference XAPK, the same build as separate files, and the folder holding them all import to one identical `build.json`; adb is shown with a phone if one is connected, otherwise the missing-adb and no-device states.
+   - **9b. Patch.** Inspect the imported APK, compare its assemblies with Windows, plan the same patch for the Android build, re-sign. [ASK] before starting.
 
 ## 12. Testing and evidence
 

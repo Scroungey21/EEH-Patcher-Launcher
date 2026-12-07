@@ -46,13 +46,17 @@ internal static class SaveWriteActions
         {
             return (null, ActionResult.Failure(ErrorCode.SaveLocationInvalid, $"{problem} Nothing was changed."));
         }
-        var context = new SaveContext(chosen, gameRunning ?? (() => GameProcessConnection.IsAnyRunning()), progress, hooks, string.Empty);
+        var context = new SaveContext(chosen, gameRunning ?? AnyGameRunning, progress, hooks, string.Empty);
         return (context, null);
     }
 
     // A folder as written and with every link and junction followed (FileSystemConnection.FinalPath; the written form when it cannot be resolved).
     private static (string Given, string Final) Resolved(string folder) => (folder, FileSystemConnection.FinalPath(folder));
 
+    // The one default game-running test of the save guards (any epic.exe), used by ContextOf and SavesActions' recovery report.
+    internal static bool AnyGameRunning() => GameProcessConnection.IsAnyRunning();
+
+    // The one GAME_RUNNING refusal of every save write and of Play (SaveRules' sentence).
     internal static ActionResult GameRunningFailure() => ActionResult.Failure(SaveRules.GameRunningRefusal.Code, SaveRules.GameRunningRefusal.Message);
 
     // Runs work under the guards, in order: GAME_RUNNING (when refuseGameRunning), session.lock and the save's own lock (OPERATION_IN_PROGRESS),

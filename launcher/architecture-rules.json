@@ -22,14 +22,14 @@
       "folders": [{ "path": "Core/Connections", "recursive": true }],
       "namespaces": ["EEH.Core.Connections"],
       "may_import": ["Shapes"],
-      "meaning": "One file per outside thing: file system, registry, process (and the job object that ties child processes to the launcher), zip, IlPatcher, http (repository only), UnityPy bridge, Windows display settings; plus the data folder (art, launcher.log, settings.json), the game folder's layout, the restoration folder (baseline, deploy backups, staging, verify runs), the launcher's game-file backups (the data folder's backups\\game), the data folder's patch\\ folder (the operation lock, the journal, the verify records, the work folders, the last patcher log) and the per-install operation lock in the temporary folder, the game-process check (is epic.exe running from an install), Steam (registry value and its text files), Explorer and the shell (show a file, steam:// links) and the Windows appearance settings (motion, transparency); Phase 3: the save's registry key through reg.exe (SaveRegistryConnection, the only file that touches the save key), the LocalLow save folder (eeh_local.db), SaveGuard save folders, the data folder's save backups (backups\\saves, backups\\deleted-profiles, work), the profile store (profiles\\) and the session sentinel with session.lock and the per-save lock in the temporary folder."
+      "meaning": "One file per outside thing: file system, registry, process (and the job object that ties child processes to the launcher), zip, IlPatcher, http (repository only), UnityPy bridge, Windows display settings; plus the data folder (art, launcher.log, settings.json), the game folder's layout, the restoration folder (baseline, deploy backups, staging, verify runs), the launcher's game-file backups (the data folder's backups\\game), the data folder's patch\\ folder (the operation lock, the journal, the verify records, the work folders, the last patcher log) and the per-install operation lock in the temporary folder, the game-process check (is epic.exe running from an install), Steam (registry value and its text files), Explorer and the shell (show a file, steam:// links) and the Windows appearance settings (motion, transparency); Phase 3: the save's registry key through reg.exe (SaveRegistryConnection, the only file that touches the save key), the LocalLow save folder (eeh_local.db), SaveGuard save folders, the data folder's save backups (backups\\saves, backups\\deleted-profiles, work), the profile store (profiles\\) and the session sentinel with session.lock and the per-save lock in the temporary folder; Phase 4: the game session (GameSessionConnection: starts epic.exe, holds its process handle, waits for it and ends only that process, never by name, never in the job object), the game's windows (GameWindowConnection: finds the Unity 'Configuration' dialog of the held process and presses its Play! button, the C# copy of restoration/tools/eeh/game.py's dismissal), the ReShade files of a game folder (ReshadeConnection: d3d9.dll <-> d3d9.dll.eeh-disabled, no overwrite), the display modes of the monitor (DisplayModeConnection), the launcher's single-instance mutex and show signal and its own window's bring-to-front (LauncherInstanceConnection), and the data folder's android\\apk.json (AndroidFolderConnection)."
     },
     "Actions": {
       "project": "Core",
       "folders": [{ "path": "Core/Actions", "recursive": true }],
       "namespaces": ["EEH.Core.Actions"],
       "may_import": ["Rules", "Connections", "Shapes"],
-      "meaning": "One file per action group (Install, Patch, Backup, Saves, Profiles, Mods, Play, Tools, Health, plus the internal PatchWriteActions (the game-write sequence that Patch and Backup share; no CLI command) and the internal PatchEvidenceActions (the evidence patch-state, list-backups and the writes decide from; no CLI command), plus the internal Phase 3 files SaveWriteActions (the save-write sequence Saves and Profiles share), SaveExportActions (save copies, checked backups, fingerprints, list rows) and ProfileStoreActions (the profile store and the adoption of Main), none with a CLI command, plus two app-only groups without CLI commands: Appearance (art bytes, Windows appearance, log observations) and Logs (the three logs of BUILD_PROMPT 5.8)); the only place rules and connections meet."
+      "meaning": "One file per action group (Install, Patch, Backup, Saves, Profiles, Mods, Play, Tools, Health, plus the internal PatchWriteActions (the game-write sequence that Patch and Backup share; no CLI command) and the internal PatchEvidenceActions (the evidence patch-state, list-backups and the writes decide from; no CLI command), plus the internal Phase 3 files SaveWriteActions (the save-write sequence Saves and Profiles share), SaveExportActions (save copies, checked backups, fingerprints, list rows) and ProfileStoreActions (the profile store and the adoption of Main), none with a CLI command, plus two app-only groups without CLI commands: Appearance (art bytes, Windows appearance, log observations) and Logs (the three logs of BUILD_PROMPT 5.8); Phase 4: Play (play, with the return-to-launcher setting), LaunchOptions (launch-options, graphics-set), Android (apk-record) and the app-only Instance group (single instance, bring the launcher to the front; no CLI command)); the only place rules and connections meet."
     },
     "Cli": {
       "project": "Cli",
@@ -53,7 +53,7 @@
       "folders": [{ "path": "App/Design", "recursive": false }],
       "namespaces": ["EEH.Launcher.Design"],
       "may_import": ["Shapes"],
-      "meaning": "Tokens.axaml, Icons.axaml, PanelStyles.axaml (the panel components' styles), Spring.cs, GlassSurface.cs, DataFolderFonts.cs, the art layer (ArtLayer, CoverImage), IconGlyph, FocusRingRadius and the shared controls NavRail, NameTag, Sheet, Toast, SegmentedControl, Switch, LogTextBlock, and PanelItem (the list-row builders for rows that come from data)."
+      "meaning": "Tokens.axaml, Icons.axaml, PanelStyles.axaml (the panel components' styles), Spring.cs, GlassSurface.cs, DataFolderFonts.cs, the art layer (ArtLayer, CoverImage), IconGlyph, FocusRingRadius and the shared controls NavRail, NameTag, Sheet, Toast, SegmentedControl, SwitchControl (the on/off switch), LogTextBlock, and PanelItem (the list-row builders for rows that come from data)."
     },
     "Tests": {
       "project": "Tests",
@@ -61,7 +61,7 @@
       "namespaces": ["EEH.Tests"],
       "may_import": ["Shapes", "Rules", "Connections", "Actions", "Cli", "Screens", "Design"],
       "relaxed": true,
-      "meaning": "Rule tests with fixtures, Avalonia headless screen tests, per-phase smoke scripts. Relaxed: header and names checked; banners, function size and forbidden patterns skipped."
+      "meaning": "Rule tests with fixtures, Avalonia headless screen tests, per-phase smoke scripts, and the fake test game (Tests/FakeGame, its own WinExe project eeh-fake-game, namespace EEH.Tests.FakeGame, copied as epic.exe into scratch fake installs only; it stands in for the real game in every builder, reviewer and fix-stage test of Phase 4). Relaxed: header and names checked; banners, function size and forbidden patterns skipped."
     }
   },
   "same_role_imports_allowed": true,
@@ -99,7 +99,12 @@
       "\\bAppContext\\b",
       "\\bCultureInfo\\.Current",
       "\\bTimeZoneInfo\\.Local\\b",
-      "\\bAssembly\\b"
+      "\\bAssembly\\b",
+      "\\bDllImport\\b",
+      "\\bLibraryImport\\b",
+      "\\bGetForegroundWindow\\b",
+      "\\bSetForegroundWindow\\b",
+      "\\b(SendMessage|PostMessage)\\w*\\b"
     ],
     "Actions": [
       "\\bSystem\\.IO\\b",
@@ -114,7 +119,12 @@
       "\\bSystem\\.Diagnostics\\.Process\\b",
       "\\bProcess\\b",
       "\\bHttpClient\\b",
-      "\\bSystem\\.Net\\b"
+      "\\bSystem\\.Net\\b",
+      "\\bDllImport\\b",
+      "\\bLibraryImport\\b",
+      "\\bGetForegroundWindow\\b",
+      "\\bSetForegroundWindow\\b",
+      "\\b(SendMessage|PostMessage)\\w*\\b"
     ],
     "Cli": [
       "\\bSystem\\.IO\\b",
@@ -129,7 +139,12 @@
       "\\bSystem\\.Diagnostics\\.Process\\b",
       "\\bProcess\\b",
       "\\bHttpClient\\b",
-      "\\bSystem\\.Net\\b"
+      "\\bSystem\\.Net\\b",
+      "\\bDllImport\\b",
+      "\\bLibraryImport\\b",
+      "\\bGetForegroundWindow\\b",
+      "\\bSetForegroundWindow\\b",
+      "\\b(SendMessage|PostMessage)\\w*\\b"
     ],
     "Shapes": [
       "\\bSystem\\.IO\\b",
@@ -144,7 +159,12 @@
       "\\bSystem\\.Diagnostics\\.Process\\b",
       "\\bProcess\\b",
       "\\bHttpClient\\b",
-      "\\bSystem\\.Net\\b"
+      "\\bSystem\\.Net\\b",
+      "\\bDllImport\\b",
+      "\\bLibraryImport\\b",
+      "\\bGetForegroundWindow\\b",
+      "\\bSetForegroundWindow\\b",
+      "\\b(SendMessage|PostMessage)\\w*\\b"
     ],
     "Screens": [
       "\\bSystem\\.IO\\b",
@@ -160,7 +180,12 @@
       "\\bOpenReadAsync\\b",
       "\\bOpenWriteAsync\\b",
       "\\bLaunchUriAsync\\b",
-      "\\bLaunchFileAsync\\b"
+      "\\bLaunchFileAsync\\b",
+      "\\bDllImport\\b",
+      "\\bLibraryImport\\b",
+      "\\bGetForegroundWindow\\b",
+      "\\bSetForegroundWindow\\b",
+      "\\b(SendMessage|PostMessage)\\w*\\b"
     ],
     "Design": [
       "\\bFile\\.",
@@ -175,15 +200,20 @@
       "\\bProcess\\b",
       "\\bSystem\\.Net\\b",
       "\\bHttpClient\\b",
-      "\\bEnvironment\\b"
+      "\\bEnvironment\\b",
+      "\\bDllImport\\b",
+      "\\bLibraryImport\\b",
+      "\\bGetForegroundWindow\\b",
+      "\\bSetForegroundWindow\\b",
+      "\\b(SendMessage|PostMessage)\\w*\\b"
     ]
   },
   "forbidden_by_role_notes": {
     "Rules": "Pure: no clock, randomness, file system, registry, process, network, environment, console, threads or delays, ambient culture, local time zone or assembly reads; time, ids, hashes and file times are passed in. A mutable static field is an ERROR in Rules (mutable_static_error_roles), a WARN elsewhere.",
-    "Actions": "Actions combine rules and connections and own no outside work themselves: every file, registry, process and network call goes through a Connection. System.Diagnostics stays allowed for Stopwatch (timing for the log line).",
+    "Actions": "Actions combine rules and connections and own no outside work themselves: every file, registry, process, window-message, P/Invoke and network call goes through a Connection. System.Diagnostics stays allowed for Stopwatch (timing for the log line).",
     "Cli": "Argument parsing and JSON-line output only, no logic and no outside work of its own: TextWriter and Console (its output) stay allowed, files, registry, processes and network do not.",
     "Shapes": "Records and enums only: they hold data and never read or write anything.",
-    "Screens": "A screen never opens a file or starts a program itself. It may show the system folder picker and take the chosen path (TryGetLocalPath), then hands that path to an action; storage streams (OpenReadAsync, OpenWriteAsync) and the shell launcher (LaunchUriAsync, LaunchFileAsync) are forbidden.",
+    "Screens": "A screen never opens a file or starts a program itself, and never declares a P/Invoke or sends a window message (DllImport, LibraryImport, Get/SetForegroundWindow, SendMessage/PostMessage are Connection work in every role but Connections and Tests). It may show the system folder picker and take the chosen path (TryGetLocalPath), then hands that path to an action; storage streams (OpenReadAsync, OpenWriteAsync) and the shell launcher (LaunchUriAsync, LaunchFileAsync) are forbidden.",
     "Design": "Design decodes bytes it is handed (MemoryStream, so System.IO itself stays allowed) and reads no file, registry, process, network or environment; the file and data-folder reads go through Connections and the Appearance actions."
   },
   "mutable_static_error_roles": ["Rules"],
@@ -212,7 +242,7 @@
   },
   "non_role_files": {
     "build": {
-      "files": ["Launcher.slnx", "Directory.Packages.props", "Core/EEH.Core.csproj", "Cli/EEH.Cli.csproj", "App/EEH.Launcher.csproj", "Tests/EEH.Tests.csproj"],
+      "files": ["Launcher.slnx", "Directory.Packages.props", "Core/EEH.Core.csproj", "Cli/EEH.Cli.csproj", "App/EEH.Launcher.csproj", "Tests/EEH.Tests.csproj", "Tests/FakeGame/EEH.FakeGame.csproj"],
       "checks": ["header", "talks", "names", "banners"],
       "meaning": "Solution, central package versions and project files: header, TALKS TO against their ProjectReference / Project Path entries and the .csproj paths they build through an MSBuild task ($(MSBuildThisFileDirectory)...csproj), banned words in the name, banners; no role or import check."
     },
@@ -227,7 +257,7 @@
       "meaning": "Python scripts that a Core connection runs as an outside process (the UnityPy bridge of BUILD_PROMPT 8): shipped next to the binaries, never imported by C#. Checked like tooling: header, TALKS TO entries must exist, banners, snake_case names, function length and placement, file size."
     },
     "smoke": {
-      "files": ["Tests/Smoke/inspection_smoke.py", "Tests/Smoke/patch_parity_smoke.py", "Tests/Smoke/patch_lifecycle_smoke.py", "Tests/Smoke/save_parity_smoke.py", "Tests/Smoke/saves_smoke.py"],
+      "files": ["Tests/Smoke/inspection_smoke.py", "Tests/Smoke/patch_parity_smoke.py", "Tests/Smoke/patch_lifecycle_smoke.py", "Tests/Smoke/save_parity_smoke.py", "Tests/Smoke/saves_smoke.py", "Tests/Smoke/play_smoke.py", "Tests/Smoke/play_smoke_session.py"],
       "checks": ["header", "talks", "names", "banners", "functions", "size"],
       "meaning": "Per-phase smoke scripts that run against the real install, outside xUnit (BUILD_PROMPT 12 Integrate stage): dependency-free Python that runs eeh-core, checks its JSON lines and that the game folder did not change, and records one row in the test ledger. Checked like tooling: header, TALKS TO entries must exist, banners, snake_case names, function length and placement, file size."
     },

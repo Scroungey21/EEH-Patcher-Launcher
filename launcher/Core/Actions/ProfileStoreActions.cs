@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/ProfileStoreActions.cs
-// WHAT: The profile store as the save and profile actions read it (BUILD_PROMPT 7.3), internal with no CLI command of its own: the live profiles, the active one, a profile's list row, and adoption: the first save or profile command on a data folder without profiles makes "Main" for the live save (writing nothing in the save), and a missing or wrong active.json is written again from the profiles.
+// WHAT: The profile store as the save and profile actions read it (BUILD_PROMPT 7.3), internal with no CLI command of its own: the live profiles, the active one, a profile's list row, and adoption: the first save or profile command on a data folder without profiles makes "Main" for the live save (writing nothing in the save), and a missing or wrong active.json is written again from the profiles. A profile whose profile.json cannot be read is never replaced: no "Main" is adopted over it and an active.json naming it is not rewritten; the caller answers PROFILE_NOT_FOUND naming it.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Shapes/ActiveProfileRecord.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProfileEntry.cs, launcher/Core/Rules/ProfileRules.cs, launcher/Core/Rules/SaveBackupRules.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/ProfileStoreConnection.cs, launcher/Core/Connections/SaveBackupConnection.cs, launcher/Core/Connections/SaveFolderConnection.cs, launcher/Core/Connections/SessionConnection.cs
+// TALKS TO: launcher/Core/Shapes/ActiveProfileRecord.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProfileEntry.cs, launcher/Core/Rules/ProfileRules.cs, launcher/Core/Rules/SaveBackupRules.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/ProfileStoreConnection.cs, launcher/Core/Connections/SaveBackupConnection.cs, launcher/Core/Connections/SaveFolderConnection.cs, launcher/Core/Connections/SessionConnection.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs
 // EDIT HERE: adoption is EnsureAdopted (called under session.lock by every write, and by TryAdopt for reads).
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -13,6 +13,9 @@ namespace EEH.Core.Actions;
 
 internal static class ProfileStoreActions
 {
+    private const string NoActiveMessage = "There is no active profile. Nothing was changed.";
+    private const string UnreadableMessage = "The profile {0} in {1} could not be read (its profile.json is missing or does not read), so the launcher does not choose another profile for the live save. Put its profile.json right. Nothing was changed.";
+
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // The live profiles: folders with a valid id whose profile.json reads and names that id, oldest first.
     internal static IReadOnlyList<Profile> Profiles()
@@ -24,10 +27,31 @@ internal static class ProfileStoreActions
             .Select(pair => pair.Profile!));
     }
 
+    // The active profile's id; null when active.json names a profile folder whose profile.json does not read (never another profile in its place, so a
+    // Play or a write never files the live save under the wrong profile).
     internal static string? ActiveId(IReadOnlyList<Profile> profiles)
     {
+        ActiveProfileRecord? record = ProfileStoreConnection.ReadActive();
+        if (record is not null && UnreadableIds(profiles).Contains(record.ProfileId, StringComparer.OrdinalIgnoreCase))
+        {
+            return null;
+        }
         var slotIds = profiles.Select(profile => profile.Id).Where(ProfileStoreConnection.HasSlot).ToHashSet(StringComparer.Ordinal);
-        return ProfileRules.ActiveOf(ProfileStoreConnection.ReadActive(), profiles, slotIds);
+        return ProfileRules.ActiveOf(record, profiles, slotIds);
+    }
+
+    // The profile folders with a valid id that are not live profiles (their profile.json is missing, does not read or names another id).
+    internal static IReadOnlyList<string> UnreadableIds(IReadOnlyList<Profile> profiles)
+    {
+        return ProfileStoreConnection.ProfileIds().Where(ProfileRules.IsId).Where(id => profiles.All(profile => profile.Id != id)).ToList();
+    }
+
+    // PROFILE_NOT_FOUND for Play and the launch options when there is no active profile, naming the profile folders that do not read when there are any.
+    internal static ActionResult NoActiveProfileFailure()
+    {
+        IReadOnlyList<string> unreadable = UnreadableIds(Profiles());
+        string message = unreadable.Count == 0 ? NoActiveMessage : string.Format(UnreadableMessage, string.Join(", ", unreadable), ProfileStoreConnection.Root);
+        return ActionResult.Failure(ErrorCode.ProfileNotFound, message);
     }
 
     internal static Profile? Find(IReadOnlyList<Profile> profiles, string? id) => profiles.FirstOrDefault(profile => profile.Id == id);
@@ -42,12 +66,14 @@ internal static class ProfileStoreActions
 
     // Under session.lock: with no profile, "Main" is written for the live save (profiles\<id>.writing, profile.json, rename) and named in active.json;
     // with profiles but active.json missing or naming none of them, active.json is written for ProfileRules.ActiveOf's choice. The save is never written.
+    // A profile folder that exists but does not read blocks both: no "Main" is adopted over it and active.json is not moved away from it (logged).
     internal static void EnsureAdopted(DateTime now)
     {
         IReadOnlyList<Profile> profiles = Profiles();
-        if (profiles.Count > 0)
+        IReadOnlyList<string> unreadable = UnreadableIds(profiles);
+        if (profiles.Count > 0 || unreadable.Count > 0)
         {
-            RepairActive(profiles);
+            RepairActive(profiles, unreadable);
             return;
         }
         string id = ProfileRules.NewId(ProfileStoreConnection.TakenIds(), now);
@@ -62,11 +88,16 @@ internal static class ProfileStoreActions
         DataFolderConnection.AppendLogLine($"ProfileStoreActions.EnsureAdopted: \"{ProfileRules.AdoptedName}\" could not be written ({id})");
     }
 
-    private static void RepairActive(IReadOnlyList<Profile> profiles)
+    private static void RepairActive(IReadOnlyList<Profile> profiles, IReadOnlyList<string> unreadable)
     {
         ActiveProfileRecord? record = ProfileStoreConnection.ReadActive();
         if (record is not null && profiles.Any(profile => profile.Id == record.ProfileId))
         {
+            return;
+        }
+        if (profiles.Count == 0 || (record is not null && unreadable.Contains(record.ProfileId, StringComparer.OrdinalIgnoreCase)))
+        {
+            DataFolderConnection.AppendLogLine($"ProfileStoreActions.EnsureAdopted: the profile folder(s) {string.Join(", ", unreadable)} do not read; nothing adopted and active.json left as it is");
             return;
         }
         string? active = ActiveId(profiles);

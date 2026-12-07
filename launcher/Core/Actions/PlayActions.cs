@@ -1,0 +1,192 @@
+// FILE: launcher/Core/Actions/PlayActions.cs
+// WHAT: The Play action group (BUILD_PROMPT 5.1, 6, 7.1; CLI play): detect, the install's lock and the machine-wide game-session lock for the whole session, the patch gate, then under the save guards (GAME_RUNNING, session.lock, RECOVERY_PENDING) the profile's display checked, a checked before_play backup, session.sentinel, the mods and flags seams (Phase 6 and 5: nothing written), the profile's ReShade wish, epic.exe started with the display arguments (not when a Force quit came first), the Unity dialog's Play! pressed, the wait (Force quit through the held process only), and the ending: the sentinel removed after a normal quit or a confirmed Force quit, kept after an exit with an error, one summary. Also the return-to-launcher setting (BUILD_PROMPT 5.9).
+// ROLE: Actions
+// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DialogOutcome.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/SaveBackupEntry.cs, launcher/Core/Shapes/SaveBackupReason.cs, launcher/Core/Shapes/SaveLocation.cs, launcher/Core/Shapes/SessionEnding.cs, launcher/Core/Shapes/SessionLine.cs, launcher/Core/Shapes/SessionSentinel.cs, launcher/Core/Shapes/SessionState.cs, launcher/Core/Shapes/SessionSummary.cs, launcher/Core/Rules/PlayRules.cs, launcher/Core/Rules/SaveRules.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/GameSessionConnection.cs, launcher/Core/Connections/GameWindowConnection.cs, launcher/Core/Connections/PatchFolderConnection.cs, launcher/Core/Connections/ProcessJobConnection.cs, launcher/Core/Connections/SessionConnection.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/ProfileStoreActions.cs, launcher/Core/Actions/SaveExportActions.cs, launcher/Core/Actions/SaveWriteActions.cs, launcher/Core/Actions/PatchWriteActions.cs, launcher/Core/Rules/DisplayRules.cs
+// EDIT HERE: the order is Play (checks) then Session (backup, sentinel) then Run (start, dialog, wait) then End; the sentences are the constants in SETUP.
+
+// ===== 1. SETUP: imports, settings, connections, tools =====
+using System.Diagnostics;
+using EEH.Core.Connections;
+using EEH.Core.Rules;
+using EEH.Core.Shapes;
+
+namespace EEH.Core.Actions;
+
+public static class PlayActions
+{
+    public const string SessionKey = "session";
+    public const string ReturnToLauncherKey = "returnToLauncher";
+    // The progress steps a screen may show (Screens may not import Rules).
+    public const string CheckingPatchStep = PlayRules.CheckingPatch;
+    public const string BackingUpStep = PlayRules.BackingUp;
+    public const string CheckingBackupStep = SaveRules.CheckingBackup;
+    public const string StartingGameStep = PlayRules.StartingGame;
+    private const string DisplayMessage = "The display size stored in the profile {0} cannot be used: {1} Choose a size in Gameplay and graphics.";
+    private const string CancelledMessage = "Force quit was asked for before the game started, so it was not started. Your save was not changed; the backup from before is in Saves.";
+    private const string SentinelMessage = "The session record {0} could not be written, so the game was not started. The backup from before is in Saves.";
+    private const string StartFailedMessage = "The game could not be started: {0}. Your save was not changed; the backup from before is in Saves.";
+    private const string SettingsMessage = "The setting could not be saved in the launcher's settings.json.";
+
+    // What one Play carries from step to step: the install, the arguments, the two progress sinks and the Force quit token, then (filled as it goes)
+    // the profile, the backup, the launch arguments, the ReShade state and the sentinel. Nested like SaveWriteActions.SaveContext: it carries sinks.
+    private sealed record PlayContext(Install Install, PlayArguments Arguments, IProgress<ProgressLine>? Progress, IProgress<SessionLine>? Session,
+        CancellationToken ForceQuit, string ProfileId = "", string BackupId = "", IReadOnlyList<string>? LaunchArguments = null,
+        ReshadeState Reshade = ReshadeState.NotInstalled, SessionSentinel? Sentinel = null);
+
+    // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
+    // play: the whole session, start to exit. Refusals (nothing written, no game started): INSTALL_NOT_FOUND, OPERATION_IN_PROGRESS (the install's lock or
+    // the machine-wide game-session lock), PATCH_NOT_READY, then the save guards' GAME_RUNNING, OPERATION_IN_PROGRESS and RECOVERY_PENDING, then
+    // PROFILE_NOT_FOUND, DISPLAY_INVALID, SAVE_BACKUP_FAILED, CANCELLED (a Force quit before the start), GAME_START_FAILED. Every ending of a started game is
+    // ok with {"session": SessionSummary}. Test seams only: location, gameRunning (any epic.exe) and patchStatus (the gate's patch state); no switch
+    // bypasses the gate.
+    public static ActionResult Play(PlayArguments arguments, IProgress<ProgressLine>? progress, IProgress<SessionLine>? session,
+        CancellationToken forceQuit = default, SaveLocation? location = null, Func<bool>? gameRunning = null, Func<Install, PatchStatus>? patchStatus = null)
+    {
+        ActionResult detected = InstallActions.Detect(arguments.Path);
+        if (!detected.Ok)
+        {
+            return detected;
+        }
+        var install = (Install)detected.Data![InstallActions.InstallKey]!;
+        using IDisposable? held = PatchFolderConnection.LockInstall(FileSystemConnection.FinalPath(install.Folder));
+        using IDisposable? oneGame = held is null ? null : SessionConnection.LockGameSession();
+        ActionResult? refused = held is null || oneGame is null ? ActionResult.Failure(ErrorCode.OperationInProgress, PatchWriteActions.InstallBusyMessage)
+            : Gate(install, progress, patchStatus ?? PatchActions.StatusOf);
+        (SaveWriteActions.SaveContext? context, ActionResult? failure) = refused is null ? SaveWriteActions.ContextOf(location, gameRunning, progress, null) : (null, refused);
+        if (context is null)
+        {
+            DataFolderConnection.AppendLogLine($"PlayActions.Play: {install.Folder}: refused {failure!.Error!.Code}: {failure.Error.Message}");
+            return failure;
+        }
+        var play = new PlayContext(install, arguments, progress, session, forceQuit);
+        return SaveWriteActions.Guarded(context, true, true, "play", work => Session(work, play));
+    }
+    // The patch gate, computed now (never cached): PATCH_NOT_READY unless patched_verified with no interrupted operation.
+    private static ActionResult? Gate(Install install, IProgress<ProgressLine>? progress, Func<Install, PatchStatus> patchStatus)
+    {
+        progress?.Report(new ProgressLine(PlayRules.CheckingPatch, 0, 1));
+        PatchStatus status = patchStatus(install);
+        var refusal = PlayRules.GateRefusal(status);
+        DataFolderConnection.AppendLogLine($"PlayActions.Gate: {install.Folder}: {status.State}{(status.Interrupted is null ? "" : ", interrupted")}: {(refusal is null ? "ready" : "refused")}");
+        if (refusal is not null)
+        {
+            return ActionResult.Failure(refusal.Value.Code, refusal.Value.Message);
+        }
+        progress?.Report(new ProgressLine(PlayRules.CheckingPatch, 1, 1));
+        return null;
+    }
+
+    // Under the save guards: the active profile (PROFILE_NOT_FOUND) and its display (DISPLAY_INVALID for a hand-edited size graphics-set would refuse),
+    // its checked before_play backup (older ones pruned), then the starting-game step (the sentinel, the seams, the ReShade wish), so every progress line
+    // comes before the first session line (ARCHITECTURE.md section 8); then Run.
+    private static ActionResult Session(SaveWriteActions.SaveContext context, PlayContext play)
+    {
+        (Profile? profile, ActionResult? refused) = PlayableProfile();
+        (SaveBackupEntry? backup, ActionResult? failure) = profile is null ? (null, refused) : SaveExportActions.TakeBackup(context, profile.Id, SaveBackupReason.BeforePlay);
+        if (profile is null || backup is null)
+        {
+            return failure!;
+        }
+        SaveWriteActions.Prune(profile.Id, [backup.Id]);
+        play.Progress?.Report(new ProgressLine(PlayRules.StartingGame, 0, 1));
+        SessionSentinel sentinel = PlayRules.Starting(profile.Id, backup, DateTimeOffset.UtcNow, ProcessJobConnection.CurrentProcessId, context.Location, play.Install.Folder);
+        if (!SessionConnection.WriteSentinel(sentinel))
+        {
+            return ActionResult.Failure(ErrorCode.Internal, string.Format(SentinelMessage, SessionConnection.SentinelPath));
+        }
+        DataFolderConnection.AppendLogLine($"PlayActions.Session: profile {profile.Id}, backup {backup.Id}; mods: none applied (Phase 6 seam); flags: eeh_flags.json not written (Phase 5 seam)");
+        ReshadeState reshade = LaunchOptionsActions.ApplyReshadeWish(play.Install.Folder, profile.Reshade);
+        play.Progress?.Report(new ProgressLine(PlayRules.StartingGame, 1, 1));
+        return Run(play with
+        {
+            ProfileId = profile.Id, BackupId = backup.Id, LaunchArguments = PlayRules.LaunchArguments(profile.Display), Reshade = reshade, Sentinel = sentinel,
+        });
+    }
+
+    // The active profile, or the refusal: PROFILE_NOT_FOUND, or DISPLAY_INVALID for a stored size graphics-set would refuse (a hand-edited profile.json).
+    private static (Profile? Profile, ActionResult? Failure) PlayableProfile()
+    {
+        IReadOnlyList<Profile> profiles = ProfileStoreActions.Profiles();
+        Profile? profile = ProfileStoreActions.Find(profiles, ProfileStoreActions.ActiveId(profiles));
+        if (profile is null)
+        {
+            return (null, ProfileStoreActions.NoActiveProfileFailure());
+        }
+        var invalid = DisplayRules.Refusal(profile.Display.Width, profile.Display.Height);
+        return invalid is null ? (profile, null) : (null, ActionResult.Failure(invalid.Value.Code, string.Format(DisplayMessage, profile.Id, invalid.Value.Message)));
+    }
+
+    // A Force quit asked for before the start ends it here (CANCELLED, no game); otherwise starts epic.exe (GAME_START_FAILED removes the sentinel), and
+    // only once it runs reports the starting and running lines and records it running; presses the dialog's Play!, waits for the end; then End.
+    private static ActionResult Run(PlayContext play)
+    {
+        if (play.ForceQuit.IsCancellationRequested)
+        {
+            SessionConnection.DeleteSentinel();
+            DataFolderConnection.AppendLogLine("PlayActions.Run: Force quit was asked for before the start; the game was not started");
+            return ActionResult.Failure(ErrorCode.Cancelled, CancelledMessage);
+        }
+        using GameSessionConnection? game = GameSessionConnection.Start(play.Install.Folder, PlayRules.ArgumentText(play.LaunchArguments!), DateTimeOffset.UtcNow, out string? problem);
+        if (game is null)
+        {
+            SessionConnection.DeleteSentinel();
+            return ActionResult.Failure(ErrorCode.GameStartFailed, string.Format(StartFailedMessage, problem));
+        }
+        play.Session?.Report(new SessionLine(SessionState.Starting));
+        SessionSentinel running = PlayRules.Running(play.Sentinel!, game.ProcessId, game.StartedUtc);
+        SessionConnection.WriteSentinel(running);
+        play.Session?.Report(new SessionLine(SessionState.Running, game.ProcessId));
+        DialogOutcome dialog = play.Arguments.DismissDialog ? DismissDialog(game, play.ForceQuit) : DialogOutcome.LeftToCaller;
+        int? exitCode = game.WaitForExit(play.ForceQuit);
+        return End(play with { Sentinel = running }, game, dialog, exitCode ?? -1);
+    }
+    // game.py's dismissal timing: every 0.5 s during the first 30 s, until Play! is pressed, the game ends or a Force quit is asked for.
+    private static DialogOutcome DismissDialog(GameSessionConnection game, CancellationToken forceQuit)
+    {
+        var watch = Stopwatch.StartNew();
+        while (watch.Elapsed < PlayRules.DialogWindow && !forceQuit.IsCancellationRequested)
+        {
+            if (GameWindowConnection.PressConfigurationPlay(game.ProcessId))
+            {
+                return DialogOutcome.Dismissed;
+            }
+            if (game.WaitFor(PlayRules.DialogPoll, forceQuit))
+            {
+                break;
+            }
+        }
+        DataFolderConnection.AppendLogLine($"PlayActions.DismissDialog: process {game.ProcessId}: no configuration dialog was pressed (not seen)");
+        return DialogOutcome.NotSeen;
+    }
+
+    // The ending: a normal quit and a confirmed Force quit remove the sentinel (BUILD_PROMPT 5.1: the pre-session backup stays in Saves), an exit with an
+    // error (a crash or an outside kill) keeps it (step exited, exit code, ending) for the recovery note; the exited line and the summary.
+    private static ActionResult End(PlayContext play, GameSessionConnection game, DialogOutcome dialog, int exitCode)
+    {
+        SessionEnding ending = PlayRules.EndingOf(game.ForceQuitDone, exitCode);
+        bool kept = PlayRules.KeepsSentinel(ending)
+            ? SessionConnection.WriteSentinel(PlayRules.Exited(play.Sentinel!, exitCode, ending)) || SessionConnection.SentinelExists()
+            : !SessionConnection.DeleteSentinel();
+        DateTimeOffset ended = DateTimeOffset.UtcNow;
+        play.Session?.Report(new SessionLine(SessionState.Exited, null, exitCode, dialog, ending));
+        var summary = new SessionSummary(play.ProfileId, play.BackupId, game.ProcessId, play.LaunchArguments!, play.Reshade, game.StartedUtc, ended,
+            PlayRules.SecondsBetween(game.StartedUtc, ended), exitCode, ending, dialog, kept, PlayRules.SummarySentence(ending, exitCode));
+        DataFolderConnection.AppendLogLine($"PlayActions.End: process {game.ProcessId} exit {exitCode}, {ending}, dialog {dialog}, {summary.Seconds} s, sentinel {(kept ? "kept" : "removed")}");
+        return ActionResult.Success(new Dictionary<string, object?> { [SessionKey] = summary });
+    }
+
+    // BUILD_PROMPT 5.9 "return to launcher when the game closes": settings.json returnToLauncher, null meaning on.
+    public static bool ReturnToLauncher() => DataFolderConnection.ReadSettings().ReturnToLauncher ?? true;
+
+    // App only (no CLI command): stores the setting, keeping the others.
+    public static ActionResult SetReturnToLauncher(bool on)
+    {
+        bool written = DataFolderConnection.WriteSettings(DataFolderConnection.ReadSettings() with { ReturnToLauncher = on });
+        return written
+            ? ActionResult.Success(new Dictionary<string, object?> { [ReturnToLauncherKey] = on })
+            : ActionResult.Failure(ErrorCode.Internal, SettingsMessage);
+    }
+
+    // ===== 3. RUN: what executes when this file is used =====
+    // (none: called by launcher/Cli/Program.cs and the Home screen)
+}
