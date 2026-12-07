@@ -37,6 +37,17 @@ public class ErrorCodeTests
     [InlineData(ErrorCode.GameWriteFailed, "GAME_WRITE_FAILED")]
     [InlineData(ErrorCode.VerifyMismatch, "VERIFY_MISMATCH")]
     [InlineData(ErrorCode.OperationInProgress, "OPERATION_IN_PROGRESS")]
+    [InlineData(ErrorCode.ProfileNotFound, "PROFILE_NOT_FOUND")]
+    [InlineData(ErrorCode.ProfileActive, "PROFILE_ACTIVE")]
+    [InlineData(ErrorCode.ProfileLast, "PROFILE_LAST")]
+    [InlineData(ErrorCode.ProfileNameInvalid, "PROFILE_NAME_INVALID")]
+    [InlineData(ErrorCode.ProfileNameTaken, "PROFILE_NAME_TAKEN")]
+    [InlineData(ErrorCode.SaveNotFound, "SAVE_NOT_FOUND")]
+    [InlineData(ErrorCode.SaveBackupFailed, "SAVE_BACKUP_FAILED")]
+    [InlineData(ErrorCode.SaveWriteFailed, "SAVE_WRITE_FAILED")]
+    [InlineData(ErrorCode.RegistryFailed, "REGISTRY_FAILED")]
+    [InlineData(ErrorCode.RecoveryPending, "RECOVERY_PENDING")]
+    [InlineData(ErrorCode.SaveLocationInvalid, "SAVE_LOCATION_INVALID")]
     public void EachCodeWritesAndReadsItsWireName(ErrorCode code, string wireName)
     {
         string json = JsonSerializer.Serialize(code);

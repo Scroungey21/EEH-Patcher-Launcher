@@ -1,6 +1,6 @@
 <!--
 FILE: launcher/App/Screens/HomeScreen.axaml
-WHAT: Layout of Home's bottom-left cluster (BUILD_PROMPT 5.1): the title lockup, the one status sentence, Play with the round launch-options button, and the offline patch chip.
+WHAT: Layout of Home's bottom-left cluster (BUILD_PROMPT 5.1): the title lockup, the one status sentence, Play with the round launch-options button, the offline patch chip and the profile chip (portrait, "Profile", the active profile's name).
 ROLE: Screens
 TALKS TO: launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs
 EDIT HERE: the title has the concept's two text shadows: the far, soft one on the lockup, the near, crisp one on each line. Spacing 16 is the concept's .home-main gap.
@@ -65,14 +65,26 @@ EDIT HERE: the title has the concept's two text shadows: the far, soft one on th
         </design:GlassSurface>
       </Button>
     </StackPanel>
-    <!-- The concept's three chips: only the offline patch chip has real data in Phase 1 (profile is Phase 3, mode is Phase 5). -->
+    <!-- The concept's three chips: the offline patch chip (Phase 1) and the profile chip (Phase 3) have real data; mode is Phase 5. Each shows only once its
+         data is known; the gap is the concept's .chips gap (8). -->
     <WrapPanel x:Name="Chips" Orientation="Horizontal" IsVisible="False">
-      <Button x:Name="PatchChip" Classes="chip">
+      <Button x:Name="PatchChip" Classes="chip" Margin="0,0,8,0" IsVisible="False">
         <design:GlassSurface>
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0,12,0" VerticalAlignment="Center">
             <design:IconGlyph x:Name="PatchChipIcon" Data="{DynamicResource IconShield}" Width="15" Height="15" VerticalAlignment="Center" />
             <TextBlock Text="Offline patch" Foreground="{DynamicResource GlassText2Brush}" VerticalAlignment="Center" />
             <TextBlock x:Name="PatchChipState" VerticalAlignment="Center" />
+          </StackPanel>
+        </design:GlassSurface>
+      </Button>
+      <Button x:Name="ProfileChip" Classes="chip" Margin="0,0,8,0" IsVisible="False">
+        <design:GlassSurface>
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="5,0,12,0" VerticalAlignment="Center">
+            <Border x:Name="ProfileChipPortrait" Classes="portrait" Width="24" Height="24" CornerRadius="12" VerticalAlignment="Center">
+              <Image x:Name="ProfileChipPicture" Width="19.68" Height="19.68" Stretch="Uniform" />
+            </Border>
+            <TextBlock Text="Profile" Foreground="{DynamicResource GlassText2Brush}" VerticalAlignment="Center" />
+            <TextBlock x:Name="ProfileChipName" VerticalAlignment="Center" />
           </StackPanel>
         </design:GlassSurface>
       </Button>

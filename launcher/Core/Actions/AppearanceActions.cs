@@ -28,6 +28,8 @@ public static class AppearanceActions
             DataFolderConnection.ReadArtFile(ArtRules.PlayButtonFile),
             DataFolderConnection.ReadArtFile(ArtRules.CloseButtonFile),
             DataFolderConnection.ReadArtFile(ArtRules.HeroWarriorFile),
+            DataFolderConnection.ReadArtFile(ArtRules.HeroKnightFile),
+            DataFolderConnection.ReadArtFile(ArtRules.HeroRangerFile),
             DataFolderConnection.ReadArtFile(ArtRules.LithosFile));
         return ActionResult.Success(new Dictionary<string, object?> { [ArtKey] = art });
     }

@@ -95,6 +95,8 @@ public enum ErrorCode
 
     // The backup exists but cannot be put back safely: a launcher backup whose files no longer match its record or whose record cannot be read, or a deploy
     // (live_*) backup whose DLL is missing, unreadable or not the .NET assembly it is named for (truncated, for example). Nothing in the game was changed.
+    // Phase 3: also a save backup (or a deleted profile's backup) whose files no longer match its backup.json, or a save_registry.reg that is not one
+    // registry file naming one key and its subkeys; and BACKUP_NOT_FOUND an id that is not a save backup of the active profile or a deleted profile's backup.
     [JsonStringEnumMemberName("BACKUP_DAMAGED")]
     BackupDamaged,
 
@@ -103,10 +105,59 @@ public enum ErrorCode
     GameWriteFailed,
 
     // After writing, a game file's hash is not the one it should have; the files were put back from the backup the message names.
+    // Phase 3: also when the live save, exported again after a restore, reset, switch or recovery, is not the save that was written (registry values
+    // compared key-independently, eeh_local.db by SHA-256, key presence); the message says whether the save taken before was put back.
     [JsonStringEnumMemberName("VERIFY_MISMATCH")]
     VerifyMismatch,
 
     // Another repair, remove-patch or rollback is running for this data folder (its lock file is held).
+    // Phase 3, also another save or profile write on this data folder or on the same save (key and folder), or a session sentinel whose writer still holds the lock.
     [JsonStringEnumMemberName("OPERATION_IN_PROGRESS")]
     OperationInProgress,
+
+    // Phase 3, saves and profiles (BUILD_PROMPT 5.3, 7.3): no profile with that id in the data folder's profiles\ (a missing or empty id is INVALID_ARGUMENT).
+    [JsonStringEnumMemberName("PROFILE_NOT_FOUND")]
+    ProfileNotFound,
+
+    // The profile is the active one, whose save is the live save: it cannot be deleted ("Switch to another profile first"), nor switched to again.
+    [JsonStringEnumMemberName("PROFILE_ACTIVE")]
+    ProfileActive,
+
+    // The profile is the last one left; there is always at least one profile.
+    [JsonStringEnumMemberName("PROFILE_LAST")]
+    ProfileLast,
+
+    // A profile name that is empty after trimming, longer than the limit, or holds a control character.
+    [JsonStringEnumMemberName("PROFILE_NAME_INVALID")]
+    ProfileNameInvalid,
+
+    // Another live profile already has that name (case ignored); deleted profiles do not count.
+    [JsonStringEnumMemberName("PROFILE_NAME_TAKEN")]
+    ProfileNameTaken,
+
+    // The folder given to save-restore does not exist or holds no save in the SaveGuard layout (save_registry.reg, persistent\, had_key.txt).
+    [JsonStringEnumMemberName("SAVE_NOT_FOUND")]
+    SaveNotFound,
+
+    // The backup of the save could not be written, or did not read back with the hashes it was written with; the save was not changed.
+    [JsonStringEnumMemberName("SAVE_BACKUP_FAILED")]
+    SaveBackupFailed,
+
+    // Writing the live save (registry import or eeh_local.db) failed part way; the message says whether the backup taken first was put back.
+    [JsonStringEnumMemberName("SAVE_WRITE_FAILED")]
+    SaveWriteFailed,
+
+    // reg.exe could not run, or refused an export, delete or import of the save key; its exit code and error text are in the message.
+    [JsonStringEnumMemberName("REGISTRY_FAILED")]
+    RegistryFailed,
+
+    // A session.sentinel is left from a session or save operation that did not end (BUILD_PROMPT 6.5): save writes wait until recover is answered with
+    // Keep current or Restore backup. Back up now and every read stay allowed.
+    [JsonStringEnumMemberName("RECOVERY_PENDING")]
+    RecoveryPending,
+
+    // EEH_SAVE_KEY or EEH_SAVE_FOLDER is set but not usable (a key outside HKCU\Software, an empty or relative folder, a folder inside the data folder);
+    // the launcher never falls back to the real save when an override is wrong.
+    [JsonStringEnumMemberName("SAVE_LOCATION_INVALID")]
+    SaveLocationInvalid,
 }

@@ -142,6 +142,29 @@ EDIT HERE: sizes are the concept's CSS numbers (launcher/concept/launcher-concep
   <Style Selector="Border.badge.bad TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
   </Style>
+  <Style Selector="Border.badge.accent">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+  <Style Selector="Border.badge.accent TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource LinkBrush}" />
+  </Style>
+  <Style Selector="Border.badge.ok">
+    <Setter Property="Background" Value="{DynamicResource OkSoftBrush}" />
+  </Style>
+  <Style Selector="Border.badge.ok TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource OkBrush}" />
+  </Style>
+  <!-- the concept's .portrait: a hero disc on the strong fill with a stone ring (Saves rows at 36, the Home chip at 24; size set by the code) -->
+  <Style Selector="Border.portrait">
+    <Setter Property="Background" Value="{DynamicResource FillStrongBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StoneBrush}" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Border.portrait Image">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
   <Style Selector="Border.progress">
     <Setter Property="Height" Value="6" />
     <Setter Property="CornerRadius" Value="3" />

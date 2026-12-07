@@ -40,6 +40,9 @@ public partial class ArtLayer : UserControl
 
     public Bitmap? HeroWarrior { get; private set; }
 
+    // The three profile portraits in the concept's HEROES order (warrior, knight, ranger); a missing one is null (the screens draw the plain disc).
+    public IReadOnlyList<Bitmap?> HeroPortraits { get; private set; } = [null, null, null];
+
     public bool HasArt => Sharp.Picture is not null;
 
     // The blurred copy; the stage springs its Opacity when a panel opens.
@@ -55,6 +58,7 @@ public partial class ArtLayer : UserControl
         PlayButton = Decode(art.PlayButton, "play button", problems);
         CloseButton = Decode(art.CloseButton, "close button", problems);
         HeroWarrior = Decode(art.HeroWarrior, "warrior portrait", problems);
+        HeroPortraits = [HeroWarrior, Decode(art.HeroKnight, "knight portrait", problems), Decode(art.HeroRanger, "ranger portrait", problems)];
         Fallback.IsVisible = !HasArt;
         PictureChanged?.Invoke(this, EventArgs.Empty);
         return problems;

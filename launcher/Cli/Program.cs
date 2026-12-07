@@ -1,7 +1,7 @@
 // FILE: launcher/Cli/Program.cs
 // WHAT: The eeh-core console entrance: parses "<command> [--json-args <json object>]", calls the action, streams its progress lines and prints one JSON result line last (BUILD_PROMPT 7.1).
 // ROLE: Cli
-// TALKS TO: launcher/Cli/JsonLineProgress.cs, launcher/Core/Actions/HealthActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/InstallArguments.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/EmptyArguments.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs
+// TALKS TO: launcher/Cli/JsonLineProgress.cs, launcher/Core/Actions/HealthActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/InstallArguments.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/EmptyArguments.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/SaveListArguments.cs, launcher/Core/Shapes/SaveBackupArguments.cs, launcher/Core/Shapes/SaveRestoreArguments.cs, launcher/Core/Shapes/SaveResetArguments.cs, launcher/Core/Shapes/RecoverArguments.cs, launcher/Core/Shapes/ProfileNameArguments.cs, launcher/Core/Shapes/ProfileArguments.cs, launcher/Core/Shapes/DeletedProfileArguments.cs
 // EDIT HERE: the Commands table in SETUP; each new action is one more line, wrapped in WithArguments<T> (T is its Shapes arguments record, EmptyArguments for none; an unknown property is refused by the record). Exit code is 0 for ok and 1 otherwise.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -33,6 +33,21 @@ public static class Program
         ["remove-patch"] = WithArguments<InstallArguments>((arguments, progress) => PatchActions.RemovePatch(arguments.Path, progress)),
         ["rollback"] = WithArguments<RollbackArguments>((arguments, progress) => BackupActions.Rollback(arguments, progress)),
         ["list-backups"] = WithArguments<InstallArguments>((arguments, progress) => BackupActions.ListBackups(arguments.Path)),
+        ["save-state"] = WithArguments<EmptyArguments>((arguments, progress) => SavesActions.GetState()),
+        ["save-list"] = WithArguments<SaveListArguments>((arguments, progress) => SavesActions.ListBackups(arguments)),
+        ["save-backup"] = WithArguments<SaveBackupArguments>((arguments, progress) => SavesActions.BackUp(arguments, progress)),
+        ["save-restore"] = WithArguments<SaveRestoreArguments>((arguments, progress) => SavesActions.Restore(arguments, progress)),
+        ["save-reset"] = WithArguments<SaveResetArguments>((arguments, progress) => SavesActions.Reset(arguments, progress)),
+        ["save-integrity"] = WithArguments<InstallArguments>((arguments, progress) => SavesActions.ReadIntegrity(arguments.Path)),
+        ["recover"] = WithArguments<RecoverArguments>((arguments, progress) => SavesActions.Recover(arguments, progress)),
+        ["profile-list"] = WithArguments<EmptyArguments>((arguments, progress) => ProfilesActions.List()),
+        ["profile-create"] = WithArguments<ProfileNameArguments>((arguments, progress) => ProfilesActions.Create(arguments, progress)),
+        ["profile-rename"] = WithArguments<ProfileNameArguments>((arguments, progress) => ProfilesActions.Rename(arguments, progress)),
+        ["profile-duplicate"] = WithArguments<ProfileNameArguments>((arguments, progress) => ProfilesActions.Duplicate(arguments, progress)),
+        ["profile-switch"] = WithArguments<ProfileArguments>((arguments, progress) => ProfilesActions.Switch(arguments, progress)),
+        ["profile-delete"] = WithArguments<ProfileArguments>((arguments, progress) => ProfilesActions.Delete(arguments, progress)),
+        ["profile-restore"] = WithArguments<DeletedProfileArguments>((arguments, progress) => ProfilesActions.RestoreDeleted(arguments, progress)),
+        ["profile-purge"] = WithArguments<DeletedProfileArguments>((arguments, progress) => ProfilesActions.Purge(arguments, progress)),
     };
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====

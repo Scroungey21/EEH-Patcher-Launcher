@@ -1,0 +1,41 @@
+<!--
+FILE: launcher/App/Screens/SavesProfilesSection.axaml
+WHAT: Layout of the Saves screen's profiles section (the concept's #screen-saves from "Profiles" to "Deleted profiles"): the section head, the profile rows, New profile, the status line of the last profile operation, and the Deleted profiles list (shown only when it holds an entry).
+ROLE: Screens
+TALKS TO: launcher/App/Screens/SavesProfilesSection.axaml.cs
+EDIT HERE: a section of launcher/App/Screens/SavesScreen.axaml, hosted only by it; the fixed wording is here, the rows are built by the code-behind. ProfileStatus is a polite live region, hidden while empty. The head's top margin is set by the screen (8, or 24 under the recovery note, the concept's .section-head.first rule).
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="EEH.Launcher.Screens.SavesProfilesSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel>
+    <!-- profiles -->
+    <DockPanel x:Name="ProfilesHead" Classes="section-head" Margin="4,8,4,8">
+      <TextBlock Classes="section-title" Text="Profiles" DockPanel.Dock="Left" Margin="0,0,16,0" VerticalAlignment="Center" />
+      <TextBlock Classes="section-note" Text="A profile is a save, a mod set and gameplay settings" VerticalAlignment="Center" />
+    </DockPanel>
+    <Border Classes="group">
+      <StackPanel x:Name="ProfileList" />
+    </Border>
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+      <Button x:Name="NewProfileButton" Classes="btn" Content="New profile" AutomationProperties.Name="New profile" />
+    </StackPanel>
+    <TextBlock x:Name="ProfileStatus" Classes="status-line" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+
+    <!-- deleted profiles: each keeps its final backup until it is restored or removed for good -->
+    <StackPanel x:Name="DeletedSection" IsVisible="False">
+      <DockPanel Classes="section-head">
+        <TextBlock Classes="section-title" Text="Deleted profiles" DockPanel.Dock="Left" Margin="0,0,16,0" />
+        <TextBlock Classes="section-note" Text="Each keeps a final backup of its save, mods and settings" />
+      </DockPanel>
+      <Border Classes="group">
+        <StackPanel x:Name="DeletedList" />
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

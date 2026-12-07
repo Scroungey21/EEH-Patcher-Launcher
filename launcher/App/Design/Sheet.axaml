@@ -1,6 +1,6 @@
 <!--
 FILE: launcher/App/Design/Sheet.axaml
-WHAT: Layout of the confirmation sheet (the concept's .scrim and .sheet): a scrim over the whole stage and, centred on the area the stage hands in (the open panel), a raised card with the gold top hairline, a title, a body and the Cancel and confirm buttons.
+WHAT: Layout of the confirmation sheet (the concept's .scrim and .sheet): a scrim over the whole stage and, centred on the area the stage hands in (the open panel), a raised card with the gold top hairline, a title, a body, an optional one-line name field (the concept's .field) and the Cancel and confirm buttons.
 ROLE: Design
 TALKS TO: launcher/App/Design/Sheet.axaml.cs
 EDIT HERE: sizes are the concept's CSS numbers (padding 24, radius 20, title 17 px semibold, body 24 px above the buttons, 8 px between the buttons); the width min(440, 92%) is set in the code-behind.
@@ -30,6 +30,13 @@ EDIT HERE: sizes are the concept's CSS numbers (padding 24, radius 20, title 17 
           <StackPanel>
             <TextBlock x:Name="TitleText" Classes="sheet-title" Margin="0,0,0,8" />
             <TextBlock x:Name="BodyText" Classes="sheet-body" Margin="0,0,0,24" />
+            <!-- the one-line name field of AskNameAsync (Rename, Duplicate); hidden for a plain question -->
+            <Panel x:Name="NameRow" Classes="field-wrap" Margin="0,-8,0,24" IsVisible="False">
+              <Border Classes="field-ring" />
+              <Border Classes="field">
+                <TextBox x:Name="NameBox" Classes="field-input" />
+              </Border>
+            </Panel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
               <Button x:Name="CancelButton" Classes="btn" Content="Cancel" />
               <Button x:Name="ConfirmButton" Classes="btn btn-primary" />

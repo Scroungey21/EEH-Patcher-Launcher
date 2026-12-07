@@ -22,14 +22,14 @@
       "folders": [{ "path": "Core/Connections", "recursive": true }],
       "namespaces": ["EEH.Core.Connections"],
       "may_import": ["Shapes"],
-      "meaning": "One file per outside thing: file system, registry, process (and the job object that ties child processes to the launcher), zip, IlPatcher, http (repository only), UnityPy bridge, Windows display settings; plus the data folder (art, launcher.log, settings.json), the game folder's layout, the restoration folder (baseline, deploy backups, staging, verify runs), the launcher's game-file backups (the data folder's backups\\game), the data folder's patch\\ folder (the operation lock, the journal, the verify records, the work folders, the last patcher log) and the per-install operation lock in the temporary folder, the game-process check (is epic.exe running from an install), Steam (registry value and its text files), Explorer and the shell (show a file, steam:// links) and the Windows appearance settings (motion, transparency)."
+      "meaning": "One file per outside thing: file system, registry, process (and the job object that ties child processes to the launcher), zip, IlPatcher, http (repository only), UnityPy bridge, Windows display settings; plus the data folder (art, launcher.log, settings.json), the game folder's layout, the restoration folder (baseline, deploy backups, staging, verify runs), the launcher's game-file backups (the data folder's backups\\game), the data folder's patch\\ folder (the operation lock, the journal, the verify records, the work folders, the last patcher log) and the per-install operation lock in the temporary folder, the game-process check (is epic.exe running from an install), Steam (registry value and its text files), Explorer and the shell (show a file, steam:// links) and the Windows appearance settings (motion, transparency); Phase 3: the save's registry key through reg.exe (SaveRegistryConnection, the only file that touches the save key), the LocalLow save folder (eeh_local.db), SaveGuard save folders, the data folder's save backups (backups\\saves, backups\\deleted-profiles, work), the profile store (profiles\\) and the session sentinel with session.lock and the per-save lock in the temporary folder."
     },
     "Actions": {
       "project": "Core",
       "folders": [{ "path": "Core/Actions", "recursive": true }],
       "namespaces": ["EEH.Core.Actions"],
       "may_import": ["Rules", "Connections", "Shapes"],
-      "meaning": "One file per action group (Install, Patch, Backup, Saves, Profiles, Mods, Play, Tools, Health, plus the internal PatchWriteActions (the game-write sequence that Patch and Backup share; no CLI command) and the internal PatchEvidenceActions (the evidence patch-state, list-backups and the writes decide from; no CLI command), plus two app-only groups without CLI commands: Appearance (art bytes, Windows appearance, log observations) and Logs (the three logs of BUILD_PROMPT 5.8)); the only place rules and connections meet."
+      "meaning": "One file per action group (Install, Patch, Backup, Saves, Profiles, Mods, Play, Tools, Health, plus the internal PatchWriteActions (the game-write sequence that Patch and Backup share; no CLI command) and the internal PatchEvidenceActions (the evidence patch-state, list-backups and the writes decide from; no CLI command), plus the internal Phase 3 files SaveWriteActions (the save-write sequence Saves and Profiles share), SaveExportActions (save copies, checked backups, fingerprints, list rows) and ProfileStoreActions (the profile store and the adoption of Main), none with a CLI command, plus two app-only groups without CLI commands: Appearance (art bytes, Windows appearance, log observations) and Logs (the three logs of BUILD_PROMPT 5.8)); the only place rules and connections meet."
     },
     "Cli": {
       "project": "Cli",
@@ -53,7 +53,7 @@
       "folders": [{ "path": "App/Design", "recursive": false }],
       "namespaces": ["EEH.Launcher.Design"],
       "may_import": ["Shapes"],
-      "meaning": "Tokens.axaml, Icons.axaml, PanelStyles.axaml (the panel components' styles), Spring.cs, GlassSurface.cs, DataFolderFonts.cs, the art layer (ArtLayer, CoverImage), IconGlyph, FocusRingRadius and the shared controls NavRail, NameTag, Sheet, Toast, SegmentedControl, Switch, LogTextBlock."
+      "meaning": "Tokens.axaml, Icons.axaml, PanelStyles.axaml (the panel components' styles), Spring.cs, GlassSurface.cs, DataFolderFonts.cs, the art layer (ArtLayer, CoverImage), IconGlyph, FocusRingRadius and the shared controls NavRail, NameTag, Sheet, Toast, SegmentedControl, Switch, LogTextBlock, and PanelItem (the list-row builders for rows that come from data)."
     },
     "Tests": {
       "project": "Tests",
@@ -227,7 +227,7 @@
       "meaning": "Python scripts that a Core connection runs as an outside process (the UnityPy bridge of BUILD_PROMPT 8): shipped next to the binaries, never imported by C#. Checked like tooling: header, TALKS TO entries must exist, banners, snake_case names, function length and placement, file size."
     },
     "smoke": {
-      "files": ["Tests/Smoke/inspection_smoke.py", "Tests/Smoke/patch_parity_smoke.py", "Tests/Smoke/patch_lifecycle_smoke.py"],
+      "files": ["Tests/Smoke/inspection_smoke.py", "Tests/Smoke/patch_parity_smoke.py", "Tests/Smoke/patch_lifecycle_smoke.py", "Tests/Smoke/save_parity_smoke.py", "Tests/Smoke/saves_smoke.py"],
       "checks": ["header", "talks", "names", "banners", "functions", "size"],
       "meaning": "Per-phase smoke scripts that run against the real install, outside xUnit (BUILD_PROMPT 12 Integrate stage): dependency-free Python that runs eeh-core, checks its JSON lines and that the game folder did not change, and records one row in the test ledger. Checked like tooling: header, TALKS TO entries must exist, banners, snake_case names, function length and placement, file size."
     },

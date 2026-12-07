@@ -1,0 +1,57 @@
+<!--
+FILE: launcher/App/Screens/SavesBackupsSection.axaml
+WHAT: Layout of the Saves screen's save section (the concept's #screen-saves from "Save of this profile" to the Backups list): Back up now and Start over (Reset save) of the active profile, the status line of the last save operation, and the Backups list with its kept count.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/SavesBackupsSection.axaml.cs
+EDIT HERE: a section of launcher/App/Screens/SavesScreen.axaml, hosted only by it; the fixed wording is here (the section note names what makes backups today: Play comes in Phase 4), the list rows are built by the code-behind. SaveStatus is a polite live region, hidden while empty.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="EEH.Launcher.Screens.SavesBackupsSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel>
+    <!-- save of this profile -->
+    <DockPanel Classes="section-head">
+      <TextBlock Classes="section-title" Text="Save of this profile" DockPanel.Dock="Left" Margin="0,0,16,0" />
+      <TextBlock Classes="section-note" Text="Backups are made before every reset, restore and profile switch" />
+    </DockPanel>
+    <Border Classes="group">
+      <StackPanel>
+        <Border Classes="item">
+          <DockPanel>
+            <Button x:Name="BackUpButton" Classes="btn" DockPanel.Dock="Right" Margin="12,0,0,0" Content="Back up"
+                    AutomationProperties.Name="Back up now" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="item-title" Text="Back up now" />
+              <TextBlock Classes="item-sub" Text="Copies the registry save and the local database" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Classes="item">
+          <DockPanel>
+            <Button x:Name="ResetButton" Classes="btn btn-danger" DockPanel.Dock="Right" Margin="12,0,0,0" Content="Reset save"
+                    AutomationProperties.Name="Reset save" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="item-title" Text="Start over" />
+              <TextBlock Classes="item-sub" Text="The game starts like a first launch. A backup is made first." />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </StackPanel>
+    </Border>
+    <TextBlock x:Name="SaveStatus" Classes="status-line" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+
+    <!-- backups of the active profile, newest first -->
+    <DockPanel Classes="section-head">
+      <TextBlock Classes="section-title" Text="Backups" DockPanel.Dock="Left" Margin="0,0,16,0" />
+      <TextBlock x:Name="BackupCount" Classes="section-note" />
+    </DockPanel>
+    <Border Classes="group">
+      <StackPanel x:Name="BackupList" />
+    </Border>
+  </StackPanel>
+</UserControl>

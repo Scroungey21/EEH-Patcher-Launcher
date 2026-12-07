@@ -1,0 +1,682 @@
+{
+  "test": "scenario.save_progress_kill",
+  "scenario": "save_progress_kill.txt",
+  "run": "20261207_003820_scn_save_progress_kill",
+  "run_dir": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\restoration\\runs\\20261207_003820_scn_save_progress_kill",
+  "profile": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\restoration\\fixtures\\returning_l14",
+  "passed": true,
+  "checks": {
+    "driver_started": true,
+    "completed": true,
+    "all_steps_ok": true,
+    "no_exceptions_during_scenario": true,
+    "hard_killed": true,
+    "expectations": true
+  },
+  "expectations": [
+    {
+      "expr": "S[\"after_buy\"][\"gold\"] < S[\"before\"][\"gold\"]",
+      "ok": true
+    },
+    {
+      "expr": "S[\"after_buy\"][\"common_items\"] == S[\"before\"][\"common_items\"] + 1",
+      "ok": true
+    },
+    {
+      "expr": "S[\"final\"][\"finished_level\"] == S[\"before\"][\"finished_level\"] + 1",
+      "ok": true
+    }
+  ],
+  "states": {
+    "before": {
+      "scene": "HomeScene",
+      "gold": 1644,
+      "crystal": 6,
+      "teeth": 0,
+      "finished_level": 10,
+      "common_items": 4,
+      "common_ids": [
+        150,
+        153,
+        153,
+        232
+      ],
+      "heroes": [
+        {
+          "id": 0,
+          "type": "AxeMan",
+          "exp": 66245,
+          "level": 12,
+          "items": 6,
+          "equipped_ids": [
+            45,
+            59
+          ]
+        },
+        {
+          "id": 1,
+          "type": "SwordsMan",
+          "exp": 113024,
+          "level": 14,
+          "items": 8,
+          "equipped_ids": [
+            34,
+            73,
+            87,
+            134
+          ]
+        },
+        {
+          "id": 2,
+          "type": "Archer",
+          "exp": 62797,
+          "level": 12,
+          "items": 6,
+          "equipped_ids": [
+            101,
+            117
+          ]
+        },
+        {
+          "id": 3,
+          "type": "Mage",
+          "exp": 62797,
+          "level": 12,
+          "items": 6,
+          "equipped_ids": [
+            440,
+            444
+          ]
+        },
+        {
+          "id": 4,
+          "type": "Pandaren",
+          "exp": 0,
+          "level": 1,
+          "items": 4,
+          "equipped_ids": []
+        },
+        {
+          "id": 5,
+          "type": "Duelist",
+          "exp": 0,
+          "level": 1,
+          "items": 4,
+          "equipped_ids": []
+        },
+        {
+          "id": 6,
+          "type": "Engineer",
+          "exp": 0,
+          "level": 1,
+          "items": 4,
+          "equipped_ids": []
+        }
+      ]
+    },
+    "after_buy": {
+      "scene": "HomeScene",
+      "gold": 1594,
+      "crystal": 6,
+      "teeth": 0,
+      "finished_level": 10,
+      "common_items": 5,
+      "common_ids": [
+        1,
+        150,
+        153,
+        153,
+        232
+      ],
+      "heroes": [
+        {
+          "id": 0,
+          "type": "AxeMan",
+          "exp": 66245,
+          "level": 12,
+          "items": 7,
+          "equipped_ids": [
+            45,
+            59
+          ]
+        },
+        {
+          "id": 1,
+          "type": "SwordsMan",
+          "exp": 113024,
+          "level": 14,
+          "items": 9,
+          "equipped_ids": [
+            34,
+            73,
+            87,
+            134
+          ]
+        },
+        {
+          "id": 2,
+          "type": "Archer",
+          "exp": 62797,
+          "level": 12,
+          "items": 7,
+          "equipped_ids": [
+            101,
+            117
+          ]
+        },
+        {
+          "id": 3,
+          "type": "Mage",
+          "exp": 62797,
+          "level": 12,
+          "items": 7,
+          "equipped_ids": [
+            440,
+            444
+          ]
+        },
+        {
+          "id": 4,
+          "type": "Pandaren",
+          "exp": 0,
+          "level": 1,
+          "items": 5,
+          "equipped_ids": []
+        },
+        {
+          "id": 5,
+          "type": "Duelist",
+          "exp": 0,
+          "level": 1,
+          "items": 5,
+          "equipped_ids": []
+        },
+        {
+          "id": 6,
+          "type": "Engineer",
+          "exp": 0,
+          "level": 1,
+          "items": 5,
+          "equipped_ids": []
+        }
+      ]
+    },
+    "final": {
+      "scene": "HomeScene",
+      "gold": 1594,
+      "crystal": 6,
+      "teeth": 0,
+      "finished_level": 11,
+      "common_items": 5,
+      "common_ids": [
+        1,
+        150,
+        153,
+        153,
+        232
+      ],
+      "heroes": [
+        {
+          "id": 0,
+          "type": "AxeMan",
+          "exp": 66245,
+          "level": 12,
+          "items": 7,
+          "equipped_ids": [
+            45,
+            59
+          ]
+        },
+        {
+          "id": 1,
+          "type": "SwordsMan",
+          "exp": 113024,
+          "level": 14,
+          "items": 9,
+          "equipped_ids": [
+            34,
+            73,
+            87,
+            134
+          ]
+        },
+        {
+          "id": 2,
+          "type": "Archer",
+          "exp": 62797,
+          "level": 12,
+          "items": 7,
+          "equipped_ids": [
+            101,
+            117
+          ]
+        },
+        {
+          "id": 3,
+          "type": "Mage",
+          "exp": 62797,
+          "level": 12,
+          "items": 7,
+          "equipped_ids": [
+            440,
+            444
+          ]
+        },
+        {
+          "id": 4,
+          "type": "Pandaren",
+          "exp": 0,
+          "level": 1,
+          "items": 5,
+          "equipped_ids": []
+        },
+        {
+          "id": 5,
+          "type": "Duelist",
+          "exp": 0,
+          "level": 1,
+          "items": 5,
+          "equipped_ids": []
+        },
+        {
+          "id": 6,
+          "type": "Engineer",
+          "exp": 0,
+          "level": 1,
+          "items": 5,
+          "equipped_ids": []
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "n": 1,
+      "cmd": "wait_scene HomeScene 120",
+      "ok": true,
+      "detail": "scene HomeScene",
+      "seconds": 1.09
+    },
+    {
+      "n": 2,
+      "cmd": "state before",
+      "ok": true,
+      "detail": "",
+      "seconds": 0.0,
+      "label": "before",
+      "state": {
+        "scene": "HomeScene",
+        "gold": 1644,
+        "crystal": 6,
+        "teeth": 0,
+        "finished_level": 10,
+        "common_items": 4,
+        "common_ids": [
+          150,
+          153,
+          153,
+          232
+        ],
+        "heroes": [
+          {
+            "id": 0,
+            "type": "AxeMan",
+            "exp": 66245,
+            "level": 12,
+            "items": 6,
+            "equipped_ids": [
+              45,
+              59
+            ]
+          },
+          {
+            "id": 1,
+            "type": "SwordsMan",
+            "exp": 113024,
+            "level": 14,
+            "items": 8,
+            "equipped_ids": [
+              34,
+              73,
+              87,
+              134
+            ]
+          },
+          {
+            "id": 2,
+            "type": "Archer",
+            "exp": 62797,
+            "level": 12,
+            "items": 6,
+            "equipped_ids": [
+              101,
+              117
+            ]
+          },
+          {
+            "id": 3,
+            "type": "Mage",
+            "exp": 62797,
+            "level": 12,
+            "items": 6,
+            "equipped_ids": [
+              440,
+              444
+            ]
+          },
+          {
+            "id": 4,
+            "type": "Pandaren",
+            "exp": 0,
+            "level": 1,
+            "items": 4,
+            "equipped_ids": []
+          },
+          {
+            "id": 5,
+            "type": "Duelist",
+            "exp": 0,
+            "level": 1,
+            "items": 4,
+            "equipped_ids": []
+          },
+          {
+            "id": 6,
+            "type": "Engineer",
+            "exp": 0,
+            "level": 1,
+            "items": 4,
+            "equipped_ids": []
+          }
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "cmd": "buy auto",
+      "ok": true,
+      "detail": "item 1 price 50g/0c/0t",
+      "seconds": 0.02
+    },
+    {
+      "n": 4,
+      "cmd": "wait 2",
+      "ok": true,
+      "detail": "",
+      "seconds": 1.97
+    },
+    {
+      "n": 5,
+      "cmd": "state after_buy",
+      "ok": true,
+      "detail": "",
+      "seconds": 0.0,
+      "label": "after_buy",
+      "state": {
+        "scene": "HomeScene",
+        "gold": 1594,
+        "crystal": 6,
+        "teeth": 0,
+        "finished_level": 10,
+        "common_items": 5,
+        "common_ids": [
+          1,
+          150,
+          153,
+          153,
+          232
+        ],
+        "heroes": [
+          {
+            "id": 0,
+            "type": "AxeMan",
+            "exp": 66245,
+            "level": 12,
+            "items": 7,
+            "equipped_ids": [
+              45,
+              59
+            ]
+          },
+          {
+            "id": 1,
+            "type": "SwordsMan",
+            "exp": 113024,
+            "level": 14,
+            "items": 9,
+            "equipped_ids": [
+              34,
+              73,
+              87,
+              134
+            ]
+          },
+          {
+            "id": 2,
+            "type": "Archer",
+            "exp": 62797,
+            "level": 12,
+            "items": 7,
+            "equipped_ids": [
+              101,
+              117
+            ]
+          },
+          {
+            "id": 3,
+            "type": "Mage",
+            "exp": 62797,
+            "level": 12,
+            "items": 7,
+            "equipped_ids": [
+              440,
+              444
+            ]
+          },
+          {
+            "id": 4,
+            "type": "Pandaren",
+            "exp": 0,
+            "level": 1,
+            "items": 5,
+            "equipped_ids": []
+          },
+          {
+            "id": 5,
+            "type": "Duelist",
+            "exp": 0,
+            "level": 1,
+            "items": 5,
+            "equipped_ids": []
+          },
+          {
+            "id": 6,
+            "type": "Engineer",
+            "exp": 0,
+            "level": 1,
+            "items": 5,
+            "equipped_ids": []
+          }
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "cmd": "load MapScene",
+      "ok": true,
+      "detail": "SceneLoader.LoadScene(MapScene)",
+      "seconds": 0.01
+    },
+    {
+      "n": 7,
+      "cmd": "wait_scene MapScene 90",
+      "ok": true,
+      "detail": "scene MapScene",
+      "seconds": 2.66
+    },
+    {
+      "n": 8,
+      "cmd": "map_next",
+      "ok": true,
+      "detail": "LevelDesert5 (levelNumber 11) flagType=Feet",
+      "seconds": 0.01
+    },
+    {
+      "n": 9,
+      "cmd": "wait_scene @mission 120",
+      "ok": true,
+      "detail": "scene LevelDesert5",
+      "seconds": 2.64
+    },
+    {
+      "n": 10,
+      "cmd": "wait 5",
+      "ok": true,
+      "detail": "",
+      "seconds": 5.0
+    },
+    {
+      "n": 11,
+      "cmd": "victory",
+      "ok": true,
+      "detail": "LevelEndWaveGameManager.ShowVictory()",
+      "seconds": 0.03
+    },
+    {
+      "n": 12,
+      "cmd": "wait 4",
+      "ok": true,
+      "detail": "",
+      "seconds": 3.97
+    },
+    {
+      "n": 13,
+      "cmd": "invoke UIFightResult FinishLevel",
+      "ok": true,
+      "detail": "UIFightResult.FinishLevel()",
+      "seconds": 0.0
+    },
+    {
+      "n": 14,
+      "cmd": "wait_scene HomeScene 120",
+      "ok": true,
+      "detail": "scene HomeScene",
+      "seconds": 3.19
+    },
+    {
+      "n": 15,
+      "cmd": "wait 3",
+      "ok": true,
+      "detail": "",
+      "seconds": 3.0
+    },
+    {
+      "n": 16,
+      "cmd": "state final",
+      "ok": true,
+      "detail": "",
+      "seconds": 0.0,
+      "label": "final",
+      "state": {
+        "scene": "HomeScene",
+        "gold": 1594,
+        "crystal": 6,
+        "teeth": 0,
+        "finished_level": 11,
+        "common_items": 5,
+        "common_ids": [
+          1,
+          150,
+          153,
+          153,
+          232
+        ],
+        "heroes": [
+          {
+            "id": 0,
+            "type": "AxeMan",
+            "exp": 66245,
+            "level": 12,
+            "items": 7,
+            "equipped_ids": [
+              45,
+              59
+            ]
+          },
+          {
+            "id": 1,
+            "type": "SwordsMan",
+            "exp": 113024,
+            "level": 14,
+            "items": 9,
+            "equipped_ids": [
+              34,
+              73,
+              87,
+              134
+            ]
+          },
+          {
+            "id": 2,
+            "type": "Archer",
+            "exp": 62797,
+            "level": 12,
+            "items": 7,
+            "equipped_ids": [
+              101,
+              117
+            ]
+          },
+          {
+            "id": 3,
+            "type": "Mage",
+            "exp": 62797,
+            "level": 12,
+            "items": 7,
+            "equipped_ids": [
+              440,
+              444
+            ]
+          },
+          {
+            "id": 4,
+            "type": "Pandaren",
+            "exp": 0,
+            "level": 1,
+            "items": 5,
+            "equipped_ids": []
+          },
+          {
+            "id": 5,
+            "type": "Duelist",
+            "exp": 0,
+            "level": 1,
+            "items": 5,
+            "equipped_ids": []
+          },
+          {
+            "id": 6,
+            "type": "Engineer",
+            "exp": 0,
+            "level": 1,
+            "items": 5,
+            "equipped_ids": []
+          }
+        ]
+      }
+    }
+  ],
+  "process": {
+    "elapsed_s": 31.8,
+    "exited_early": true,
+    "config_dialog_dismissed": true,
+    "exit_code": "killed",
+    "screenshots": [],
+    "steam_running": true,
+    "remote_connections": [],
+    "exited_by_itself_after_done_s": null,
+    "reshade": false
+  },
+  "exceptions": [],
+  "shutdown_exceptions": []
+}

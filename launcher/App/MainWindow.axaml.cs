@@ -1,7 +1,7 @@
 // FILE: launcher/App/MainWindow.axaml.cs
-// WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files and Logs screens in it, runs patch-state in the background and hands the result to Home, Game files and Logs (again after every patch operation), hosts the one confirmation sheet and the toast stack and places them over the open panel, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and moves the frameless window.
+// WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files, Saves and Logs screens in it, runs patch-state in the background and hands the result to Home, Game files, Saves and Logs (again after every patch operation), shows the Saves screen's active profile and recovery state on Home, hosts the one confirmation sheet and the toast stack and places them over the open panel, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and moves the frameless window.
 // ROLE: Screens
-// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs
+// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs
 // EDIT HERE: the panel motion values (the concept's setPanel) and the placeholder lines of the screens not built yet are in SETUP; a new screen is hosted in FillPanel; Ctrl+Shift+L flips Dark and Light for the demo.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -36,9 +36,9 @@ public partial class MainWindow : Window
     private const double PanelTitleLineHeight = 1.1;
     private const string FilesKey = "files";
     private const string LogsKey = "logs";
+    private const string SavesKey = "saves";
     private static readonly Dictionary<string, string> ScreenLines = new()
     {
-        ["saves"] = "Saves will back up, restore and reset saves and manage profiles. Not built yet.",
         ["mods"] = "Mods will install, order and apply mods. Not built yet.",
         [TuningKey] = "Gameplay and graphics will hold the mode, the gameplay changes and the display options. Not built yet.",
         ["tools"] = "Tools will extract game assets and report the SDKs. Not built yet.",
@@ -96,6 +96,8 @@ public partial class MainWindow : Window
     public GameFilesScreen GameFilesView => GameFiles;
 
     public LogsScreen LogsView => Logs;
+
+    public SavesScreen SavesView => Saves;
 
     public Sheet ConfirmationSheet => ConfirmSheet;
 
@@ -168,10 +170,8 @@ public partial class MainWindow : Window
         AppearanceRow.IsVisible = key == SettingsKey;
         GameFiles.IsVisible = key == FilesKey;
         Logs.IsVisible = key == LogsKey;
-        if (key == LogsKey)
-        {
-            _ = Logs.RefreshAsync();
-        }
+        Saves.IsVisible = key == SavesKey;
+        _ = key switch { LogsKey => Logs.RefreshAsync(), SavesKey => Saves.RefreshAsync(), _ => Task.CompletedTask };
         PanelScroll.Offset = default;
         if (wasOpen)
         {
@@ -223,6 +223,7 @@ public partial class MainWindow : Window
     private void ShowSprites()
     {
         Rail.SetHomePortrait(Art.HeroWarrior);
+        Saves.SetPortraits(Art.HeroPortraits);
         Home.ShowSprites(Art.PlayButton);
         CloseSprite.Source = Art.CloseButton;
         CloseSprite.IsVisible = Art.CloseButton is not null;
@@ -245,6 +246,9 @@ public partial class MainWindow : Window
         PanelClose.Click += (_, _) => ShowScreen(NavRail.HomeKey);
         Home.LaunchOptionsChosen += (_, _) => ShowScreen(TuningKey);
         Home.PatchChipChosen += (_, _) => ShowScreen(FilesKey);
+        Home.ProfileChipChosen += (_, _) => ShowScreen(SavesKey);
+        Saves.SavesChanged += (_, _) => Home.ShowSaves(Saves.ActiveProfile?.Name, Saves.ActivePortrait, Saves.IsRecoveryPending);
+        (Saves.ConfirmAction, Saves.AskNameAction, Saves.ToastAction) = (ConfirmSheet.AskAsync, ConfirmSheet.AskNameAsync, Toasts.Show);
         GameFiles.InstallChanged += async (_, install) => await RefreshInspectionAsync(install.Folder);
         GameFiles.PatchChanged += async (_, folder) => await RefreshInspectionAsync(folder, afterOperation: true);
         GameFiles.PatchSection.ConfirmAction = ConfirmSheet.AskAsync;
@@ -301,13 +305,14 @@ public partial class MainWindow : Window
         Toasts.Margin = IsPanelOpen ? new Thickness(edge, 0, right, edge + 16) : new Thickness(0, 0, 0, 24);
     }
 
-    // The result of PatchActions.GetPatchState (install and patch, or the detect failure) goes to Home, Game files and Logs.
+    // The result of PatchActions.GetPatchState (install and patch, or the detect failure) goes to Home, Game files, Logs and Saves (its integrity rows).
     public void ShowInspection(ActionResult inspection)
     {
         Home.ShowStatus(inspection);
         GameFiles.Show(inspection);
         var install = inspection.Ok ? inspection.Data?.GetValueOrDefault(InstallActions.InstallKey) as Install : null;
         Logs.Show(install?.Folder);
+        Saves.InstallFolder = install?.Folder;
     }
 
     // Reads patch-state; a test replaces it with a stub. Runs on a worker thread.

@@ -1,5 +1,5 @@
 // FILE: launcher/App/App.axaml.cs
-// WHAT: Starts the stage: reads the art and Lithos through the Appearance actions, registers the display font, opens the window, asks it to read the patch state once it is open, runs extract-art in the background when the art folder is incomplete (then reloads the art), and applies the Windows motion, transparency and contrast settings (read at start and again on change).
+// WHAT: Starts the stage: reads the art and Lithos through the Appearance actions, registers the display font, opens the window, asks it to read the patch state and the saves (profiles, backups and the crash-recovery report: report only, nothing is restored) once it is open, runs extract-art in the background when the art folder is incomplete (then reloads the art), and applies the Windows motion, transparency and contrast settings (read at start and again on change).
 // ROLE: Screens
 // TALKS TO: launcher/App/App.axaml, launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/AppearanceActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ArtExtraction.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/SystemAppearance.cs
 // EDIT HERE: which tokens the accessibility settings replace is the two lists in SETUP (the concept's @media blocks).
@@ -78,6 +78,7 @@ public partial class App : Application
         stage.Opened += (_, _) => Spring.MeasureFrames(stage, FrameSample, RecordFrames);
         stage.Opened += (_, _) => ExtractArtWhenMissing();
         stage.Opened += async (_, _) => await stage.RefreshInspectionAsync(null);
+        stage.Opened += async (_, _) => await stage.SavesView.RefreshAsync();
         ApplySystemAppearance();
         stage.Activated += (_, _) => ApplySystemAppearance();
         if (PlatformSettings is not null)

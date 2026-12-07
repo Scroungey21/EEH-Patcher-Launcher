@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Screens/StageTests.cs
-// WHAT: Headless tests of the stage: the nav selection and its name tag, Tab order and the tag following keyboard focus, the panel opening and Escape closing it, its unclipped shadow and scroll-edge fade, the theme shortcut and the System theme, reduced motion dropping the pressed scale, the accessibility token swap, and Home's sentence and patch chip from a handed-in patch-state with the files and logs panels hosting their screens; the confirmation sheet over the open panel (Escape answers it, the panel stays) and the re-read of the patch state after a patch operation.
+// WHAT: Headless tests of the stage: the nav selection and its name tag, Tab order and the tag following keyboard focus, the panel opening and Escape closing it, its unclipped shadow and scroll-edge fade, the theme shortcut and the System theme, reduced motion dropping the pressed scale, the accessibility token swap, and Home's sentence and patch chip from a handed-in patch-state with the files and logs panels hosting their screens; the Saves panel hosting its screen, Home's profile chip opening it, and a pending crash recovery taking over Home's sentence; the confirmation sheet over the open panel (Escape answers it, the panel stays) and the re-read of the patch state after a patch operation.
 // ROLE: Tests
-// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Core/Shapes/PatchState.cs
+// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Tests/Screens/SavesScreenTests.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/RecoveryReport.cs
 // EDIT HERE: OpenStage turns motion off (MainWindow.SetReducedMotion: every spring jumps), so the assertions see final values without driving frames.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -33,6 +33,7 @@ public sealed class StageTests
     {
         var window = new MainWindow();
         GameFilesScreenTests.StubActions(window.GameFilesView.PatchSection);
+        SavesScreenTests.StubActions(window.SavesView);
         window.SetReducedMotion(true);
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -185,7 +186,7 @@ public sealed class StageTests
     public void HeadFadeShowsOnlyWhileThePanelBodyIsScrolled()
     {
         var window = OpenStage();
-        Choose(window, "saves");
+        Choose(window, "mods");
         Named<TextBlock>(window, "PanelLine").Text = string.Join(" ", Enumerable.Repeat("A long placeholder line.", 400));
         Dispatcher.UIThread.RunJobs();
         var fade = Named<Border>(window, "HeadFade");
@@ -372,5 +373,36 @@ public sealed class StageTests
         Assert.Equal("Not applied", window.HomeView.PatchChipText);
         Assert.Equal("Close the game first: epic.exe is running from C:\\eeh-no-such-install. Nothing was changed.", section.FindControl<TextBlock>("OperationStatus")!.Text);
         Assert.Empty(window.ToastStack.Texts);
+    }
+
+    // The Saves panel hosts the real screen (no placeholder line); the profile chip shows the active profile and opens Saves.
+    [AvaloniaFact]
+    public void HomeShowsTheProfileChipAndItOpensSaves()
+    {
+        var window = OpenStage();
+        Assert.False(window.HomeView.ProfileChipVisible);
+        GameFilesScreenTests.Wait(window.SavesView.RefreshAsync());
+        Assert.True(window.HomeView.ProfileChipVisible);
+        Assert.False(window.HomeView.PatchChipVisible);
+        Assert.Equal("Main", window.HomeView.ProfileChipText);
+        Assert.Equal("Profile: Main", window.HomeView.ProfileChipAccessibleName);
+        window.HomeView.FindControl<Button>("ProfileChip")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("saves", window.CurrentScreen);
+        Assert.True(window.SavesView.IsVisible);
+        Assert.False(Named<TextBlock>(window, "PanelLine").IsVisible);
+    }
+
+    // A leftover session sentinel: Home's sentence says so before anything about the patch, and Saves shows the note (start-up reports only).
+    [AvaloniaFact]
+    public void APendingRecoveryTakesOverHomesSentence()
+    {
+        var window = OpenStage();
+        window.ShowInspection(GameFilesScreenTests.Inspection());
+        SavesScreenTests.StubActions(window.SavesView, report: new RecoveryReport(true, false, null, null, null));
+        GameFilesScreenTests.Wait(window.SavesView.RefreshAsync());
+        Assert.Equal(HomeScreen.RecoveryLine, window.HomeView.StatusLine);
+        Assert.True(window.SavesView.IsRecoveryPending);
+        Assert.True(window.SavesView.FindControl<Border>("RecoveryNote")!.IsVisible);
     }
 }

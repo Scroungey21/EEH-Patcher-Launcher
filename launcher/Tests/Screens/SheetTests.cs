@@ -1,5 +1,5 @@
 // FILE: launcher/Tests/Screens/SheetTests.cs
-// WHAT: Headless tests of the confirmation sheet design control: it opens on the confirm button, or on Cancel for a destructive question (Enter then changes nothing), Tab and Shift+Tab stay on its two buttons, Escape and Cancel answer false, the confirm button answers true, focus goes back to the control that opened it, a destructive question gets the rust button, the card is named for UI Automation and exposed as a window, and a second question while one is open answers false.
+// WHAT: Headless tests of the confirmation sheet design control: it opens on the confirm button, or on Cancel for a destructive question (Enter then changes nothing), Tab and Shift+Tab stay on its two buttons, Escape and Cancel answer false, the confirm button answers true, focus goes back to the control that opened it, a destructive question gets the rust button, the card is named for UI Automation and exposed as a window, and a second question while one is open answers false; the name question (Rename, Duplicate) opens on its field, keeps its button off while the name is empty and answers the trimmed name.
 // ROLE: Tests
 // TALKS TO: launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Spring.cs
 // EDIT HERE: motion is reduced (every spring jumps), so the sheet is fully shown or hidden as soon as the jobs run.
@@ -139,5 +139,60 @@ public sealed class SheetTests
         Assert.False(second.Result);
         Assert.Equal(Title, sheet.Title);
         Assert.False(first.IsCompleted);
+    }
+
+    // The name question (Rename, Duplicate): it opens on the field with the name selected, Tab walks field, Cancel and the button,
+    // an empty name keeps the button off and Enter does nothing, Enter answers the trimmed name, Escape answers null.
+    [AvaloniaFact]
+    public void TheNameQuestionOpensOnTheFieldAndAnswersTheTrimmedName()
+    {
+        var (window, sheet, opener) = Open();
+        Task<string?> asked = sheet.AskNameAsync("Duplicate Main", "Body", "Duplicate", "Profile name", "Main (2)", 40);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(sheet.NameField, Focused(window));
+        Assert.Equal(("Main (2)", 40, "Profile name"), (sheet.NameField.Text, sheet.NameField.MaxLength, AutomationProperties.GetName(sheet.NameField)));
+        Press(window, PhysicalKey.Tab);
+        Assert.Same(sheet.Cancel, Focused(window));
+        Press(window, PhysicalKey.Tab);
+        Assert.Same(sheet.Confirm, Focused(window));
+        Press(window, PhysicalKey.Tab);
+        Assert.Same(sheet.NameField, Focused(window));
+        sheet.NameField.Text = "   ";
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(sheet.Confirm.IsEnabled);
+        Press(window, PhysicalKey.Enter);
+        Assert.False(asked.IsCompleted);
+        sheet.NameField.Text = "  Speedrun  ";
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(sheet.Confirm.IsEnabled);
+        Press(window, PhysicalKey.Enter);
+        Assert.True(asked.IsCompleted);
+        Assert.Equal("Speedrun", asked.Result);
+        Assert.Same(opener, Focused(window));
+        Task<string?> cancelled = sheet.AskNameAsync("Rename Main", "Body", "Rename", "Profile name", "Main", 40);
+        Dispatcher.UIThread.RunJobs();
+        sheet.Dismiss();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(cancelled.IsCompleted);
+        Assert.Null(cancelled.Result);
+    }
+
+    // A yes/no question after a name question shows no field.
+    [AvaloniaFact]
+    public void AYesNoQuestionHidesTheNameField()
+    {
+        var (_, sheet, _) = Open();
+        Task<string?> named = sheet.AskNameAsync("Rename Main", "Body", "Rename", "Profile name", "Main", 40);
+        Dispatcher.UIThread.RunJobs();
+        sheet.Dismiss();
+        Dispatcher.UIThread.RunJobs();
+        Task<bool> asked = sheet.AskAsync("Delete Main?", "Body", "Delete profile", destructive: true);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(sheet.NameField.IsEffectivelyVisible);
+        Assert.True(sheet.Confirm.IsEnabled);
+        sheet.Dismiss();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(named.Result);
+        Assert.False(asked.Result);
     }
 }

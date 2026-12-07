@@ -23,7 +23,7 @@ Start here: `launcher/BUILD_PROMPT.md` (the specification), `launcher/ARCHITECTU
 
 ## Do not
 - Commit, push, or change git config unless the user asks.
-- Modify the game folder, `epic_Data`, `Assembly-CSharp*.dll`, the registry save, `restoration/tools/*` or `restoration/backups/*`.
+- Modify the game folder, `epic_Data`, `Assembly-CSharp*.dll`, the real save (the registry key `HKCU\Software\Zadzen Games\Elements: Epic Heroes` and the LocalLow folder with `eeh_local.db`), `restoration/tools/*` or `restoration/backups/*`, except in a run the user or the phase plan approved by name (for Phase 3: the Integrate demo, the Verify re-run and the one `saveload.py all` run; `restoration/tools/eeh/saveguard.py` and `core.py` only for the harness handover). Development, tests and reviews use scratch keys under `HKCU\Software\EEHRestorationTest\<unique>` and scratch folders (`launcher/Tests/TestSaveLocation.cs`), and delete them afterwards; a read-only `reg export` of the real key is allowed.
 - Read, print or copy `re-agent.yaml`.
 - Bundle, commit or upload `launcher/concept/assets/` or any publisher art or Lithos. The app reads them from `%LOCALAPPDATA%\EEHRestoration\art\` at runtime.
 - Close Steam or any process the launcher did not start.

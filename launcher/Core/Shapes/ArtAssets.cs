@@ -14,13 +14,15 @@ public sealed record ArtAssets(
     byte[]? PlayButton,
     byte[]? CloseButton,
     byte[]? HeroWarrior,
+    byte[]? HeroKnight,
+    byte[]? HeroRanger,
     byte[]? Lithos)
 {
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // No art at all: the stage falls back to gradients, vector buttons and the system font (BUILD_PROMPT 4.4).
     public static ArtAssets None(string folder)
     {
-        return new ArtAssets(folder, null, null, null, null, null, null);
+        return new ArtAssets(folder, null, null, null, null, null, null, null, null);
     }
 
     // ===== 3. RUN: what executes when this file is used =====

@@ -1,0 +1,51 @@
+<!--
+FILE: launcher/App/Screens/SavesScreen.axaml
+WHAT: Layout of the Saves screen (BUILD_PROMPT 5.3, the concept's #screen-saves): the crash-recovery note (Keep current, Restore backup), the profiles section, the save section (Back up now, Reset save, Backups) and the Save integrity rows.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/SavesProfilesSection.axaml, launcher/App/Screens/SavesProfilesSection.axaml.cs, launcher/App/Screens/SavesBackupsSection.axaml, launcher/App/Screens/SavesBackupsSection.axaml.cs, launcher/App/Design/IconGlyph.cs
+EDIT HERE: the order is the concept's; the concept-only "Simulate an interrupted session" button is not built. A recovery choice reports its steps and result in the save section's status line, which stays when the note goes away.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             xmlns:screens="using:EEH.Launcher.Screens"
+             x:Class="EEH.Launcher.Screens.SavesScreen">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel>
+    <!-- the last session did not end normally (a leftover session.sentinel): never restored silently, the user chooses -->
+    <Border x:Name="RecoveryNote" Classes="note warn" Margin="0,8,0,0" IsVisible="False">
+      <!-- icon, text, buttons in reading order (a screen reader and Tab reach the text before the buttons); the accessible names start with the
+           visible words (launcher/App/Screens/SavesWording.cs KeepName and RestoreBackupName) -->
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <design:IconGlyph Grid.Column="0" Data="{DynamicResource IconAlert}" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0" />
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <TextBlock x:Name="RecoveryTitle" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock x:Name="RecoveryText" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel x:Name="RecoveryButtons" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
+          <Button x:Name="KeepButton" Classes="btn" Content="Keep current" AutomationProperties.Name="Keep current save" />
+          <Button x:Name="RestoreBackupButton" Classes="btn btn-primary" Content="Restore backup" AutomationProperties.Name="Restore backup from before the session" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- profiles and deleted profiles (launcher/App/Screens/SavesProfilesSection.axaml) -->
+    <screens:SavesProfilesSection x:Name="Profiles" />
+
+    <!-- save of this profile and its backups (launcher/App/Screens/SavesBackupsSection.axaml) -->
+    <screens:SavesBackupsSection x:Name="Backups" />
+
+    <!-- save integrity: the latest ledger row of each save test -->
+    <DockPanel Classes="section-head">
+      <TextBlock Classes="section-title" Text="Save integrity" DockPanel.Dock="Left" Margin="0,0,16,0" />
+      <TextBlock Classes="section-note" Text="Latest automated results" />
+    </DockPanel>
+    <Border Classes="group">
+      <StackPanel x:Name="IntegrityList" />
+    </Border>
+  </StackPanel>
+</UserControl>

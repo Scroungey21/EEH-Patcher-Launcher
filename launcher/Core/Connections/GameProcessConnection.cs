@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/GameProcessConnection.cs
-// WHAT: Whether the game runs from a given install (BUILD_PROMPT 6.4): every process with the game's name is asked for its program path (QueryFullProcessImageNameW, which works for the 32-bit game from the 64-bit launcher), compared with <install>\epic.exe after links are resolved. Read only: it never stops, starts or changes a process.
+// WHAT: Whether the game runs from a given install (BUILD_PROMPT 6.4), or at all (Phase 3, for the per-user save): every process with the game's name is asked for its program path (QueryFullProcessImageNameW, which works for the 32-bit game from the 64-bit launcher), compared with <install>\epic.exe after links are resolved. Read only: it never stops, starts or changes a process.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs
 // EDIT HERE: the process name is a parameter only so a test can use a harmless renamed program; the real caller always passes the default "epic".
@@ -41,6 +41,19 @@ public static class GameProcessConnection
         }
     }
 
+    // Phase 3: true when any process named processName runs, from any folder (the save is per Windows user, so any game writes it). Read only; one
+    // log line per call.
+    public static bool IsAnyRunning(string processName = GameProcessName)
+    {
+        Process[] processes = Process.GetProcessesByName(processName);
+        foreach (Process process in processes)
+        {
+            process.Dispose();
+        }
+        DataFolderConnection.AppendLogLine($"GameProcessConnection.IsAnyRunning: {processes.Length} {processName} process(es)");
+        return processes.Length > 0;
+    }
+
     // The matching decision: an unreadable path (null) counts as the game; otherwise the paths must be equal, links resolved, case ignored.
     public static bool IsSameProgram(string? imagePath, string expectedFinalPath)
     {
@@ -74,5 +87,5 @@ public static class GameProcessConnection
     private static extern bool QueryFullProcessImageName(SafeProcessHandle process, uint flags, StringBuilder name, ref int size);
 
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: called by launcher/Core/Actions/PatchWriteActions.cs)
+    // (none: called by launcher/Core/Actions/PatchWriteActions.cs and launcher/Core/Actions/SaveWriteActions.cs)
 }

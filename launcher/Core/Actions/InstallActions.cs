@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/InstallActions.cs
 // WHAT: The Install action group (BUILD_PROMPT 5.2, 7.1): detect finds the game folder and reads its engine line, check-files hashes the baseline's files against the install, Remember stores the folder the user picked, and OpenSteamVerify asks Steam to verify the game files. Never writes in the game folder.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstallSource.cs, launcher/Core/Shapes/LauncherSettings.cs, launcher/Core/Shapes/BaselineEntry.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Rules/InstallRules.cs, launcher/Core/Rules/FileCheckRules.cs, launcher/Core/Connections/GameFolderConnection.cs, launcher/Core/Connections/RestorationFolderConnection.cs, launcher/Core/Connections/SteamConnection.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/ExplorerConnection.cs
+// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstallSource.cs, launcher/Core/Shapes/BaselineEntry.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Rules/InstallRules.cs, launcher/Core/Rules/FileCheckRules.cs, launcher/Core/Connections/GameFolderConnection.cs, launcher/Core/Connections/RestorationFolderConnection.cs, launcher/Core/Connections/SteamConnection.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/ExplorerConnection.cs
 // EDIT HERE: the result keys and the user-facing sentences are the constants in SETUP; the search order itself is InstallRules.Candidates.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -93,7 +93,8 @@ public static class InstallActions
             return detected;
         }
         var install = (Install)detected.Data![InstallKey]!;
-        return DataFolderConnection.WriteSettings(new LauncherSettings(install.Folder))
+        // Read first, so the other settings (Phase 3: backupsToKeep) are kept when the game folder changes.
+        return DataFolderConnection.WriteSettings(DataFolderConnection.ReadSettings() with { GameFolder = install.Folder })
             ? detected
             : ActionResult.Failure(ErrorCode.Internal, "The game folder could not be saved in the launcher's settings.json.");
     }

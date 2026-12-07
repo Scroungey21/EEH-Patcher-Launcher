@@ -1,0 +1,18 @@
+{"n":1,"cmd":"wait_scene HomeScene 120","ok":true,"detail":"scene HomeScene","seconds":1.07}
+{"n":2,"cmd":"state before","ok":true,"detail":"","seconds":0.00,"label":"before","state":{"scene":"HomeScene","gold":1644,"crystal":6,"teeth":0,"finished_level":10,"common_items":4,"common_ids":[150,153,153,232],"heroes":[{"id":0,"type":"AxeMan","exp":66245,"level":12,"items":6,"equipped_ids":[45,59]},{"id":1,"type":"SwordsMan","exp":113024,"level":14,"items":8,"equipped_ids":[34,73,87,134]},{"id":2,"type":"Archer","exp":62797,"level":12,"items":6,"equipped_ids":[101,117]},{"id":3,"type":"Mage","exp":62797,"level":12,"items":6,"equipped_ids":[440,444]},{"id":4,"type":"Pandaren","exp":0,"level":1,"items":4,"equipped_ids":[]},{"id":5,"type":"Duelist","exp":0,"level":1,"items":4,"equipped_ids":[]},{"id":6,"type":"Engineer","exp":0,"level":1,"items":4,"equipped_ids":[]}]}}
+{"n":3,"cmd":"buy auto","ok":true,"detail":"item 1 price 50g/0c/0t","seconds":0.02}
+{"n":4,"cmd":"wait 2","ok":true,"detail":"","seconds":1.95}
+{"n":5,"cmd":"state after_buy","ok":true,"detail":"","seconds":0.00,"label":"after_buy","state":{"scene":"HomeScene","gold":1594,"crystal":6,"teeth":0,"finished_level":10,"common_items":5,"common_ids":[1,150,153,153,232],"heroes":[{"id":0,"type":"AxeMan","exp":66245,"level":12,"items":7,"equipped_ids":[45,59]},{"id":1,"type":"SwordsMan","exp":113024,"level":14,"items":9,"equipped_ids":[34,73,87,134]},{"id":2,"type":"Archer","exp":62797,"level":12,"items":7,"equipped_ids":[101,117]},{"id":3,"type":"Mage","exp":62797,"level":12,"items":7,"equipped_ids":[440,444]},{"id":4,"type":"Pandaren","exp":0,"level":1,"items":5,"equipped_ids":[]},{"id":5,"type":"Duelist","exp":0,"level":1,"items":5,"equipped_ids":[]},{"id":6,"type":"Engineer","exp":0,"level":1,"items":5,"equipped_ids":[]}]}}
+{"n":6,"cmd":"load MapScene","ok":true,"detail":"SceneLoader.LoadScene(MapScene)","seconds":0.00}
+{"n":7,"cmd":"wait_scene MapScene 90","ok":true,"detail":"scene MapScene","seconds":2.68}
+{"n":8,"cmd":"map_next","ok":true,"detail":"LevelDesert5 (levelNumber 11) flagType=Feet","seconds":0.00}
+{"n":9,"cmd":"wait_scene @mission 120","ok":true,"detail":"scene LevelDesert5","seconds":3.35}
+{"n":10,"cmd":"wait 5","ok":true,"detail":"","seconds":5.00}
+{"n":11,"cmd":"victory","ok":true,"detail":"LevelEndWaveGameManager.ShowVictory()","seconds":0.10}
+{"n":12,"cmd":"wait 4","ok":true,"detail":"","seconds":3.90}
+{"n":13,"cmd":"screenshot result","ok":true,"detail":"","seconds":0.00}
+{"n":14,"cmd":"invoke UIFightResult FinishLevel","ok":true,"detail":"UIFightResult.FinishLevel()","seconds":0.00}
+{"n":15,"cmd":"wait_scene HomeScene 120","ok":true,"detail":"scene HomeScene","seconds":3.15}
+{"n":16,"cmd":"wait 3","ok":true,"detail":"","seconds":3.00}
+{"n":17,"cmd":"state final","ok":true,"detail":"","seconds":0.00,"label":"final","state":{"scene":"HomeScene","gold":1594,"crystal":6,"teeth":0,"finished_level":11,"common_items":5,"common_ids":[1,150,153,153,232],"heroes":[{"id":0,"type":"AxeMan","exp":66245,"level":12,"items":7,"equipped_ids":[45,59]},{"id":1,"type":"SwordsMan","exp":113024,"level":14,"items":9,"equipped_ids":[34,73,87,134]},{"id":2,"type":"Archer","exp":62797,"level":12,"items":7,"equipped_ids":[101,117]},{"id":3,"type":"Mage","exp":62797,"level":12,"items":7,"equipped_ids":[440,444]},{"id":4,"type":"Pandaren","exp":0,"level":1,"items":5,"equipped_ids":[]},{"id":5,"type":"Duelist","exp":0,"level":1,"items":5,"equipped_ids":[]},{"id":6,"type":"Engineer","exp":0,"level":1,"items":5,"equipped_ids":[]}]}}
+{"n":18,"cmd":"quit","ok":true,"detail":"","seconds":0.00}
