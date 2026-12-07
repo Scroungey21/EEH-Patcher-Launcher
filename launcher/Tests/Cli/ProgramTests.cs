@@ -1,5 +1,5 @@
 // FILE: launcher/Tests/Cli/ProgramTests.cs
-// WHAT: Tests the eeh-core entrance through Program.Run: the exact JSON line printed and the exit code for each kind of command line.
+// WHAT: Tests the eeh-core entrance through Program.Run: the exact JSON line printed and the exit code for each kind of command line (the removed Phase 4 apk-record included).
 // ROLE: Tests
 // TALKS TO: launcher/Cli/Program.cs, launcher/Cli/JsonLineProgress.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Tests/Actions/GameFolderFixture.cs
 
@@ -43,6 +43,16 @@ public class ProgramTests
 
         Assert.Equal(1, exitCode);
         Assert.Equal("{\"type\":\"result\",\"ok\":false,\"error\":{\"code\":\"UNKNOWN_COMMAND\",\"message\":\"Unknown command: frobnicate\"}}\n", output);
+    }
+
+    // The Phase 4 stub was removed in Phase 9a (build stage B): apk-record is now an unknown command, and nothing is written.
+    [Fact]
+    public void TheRemovedApkRecordIsAnUnknownCommand()
+    {
+        var (exitCode, output) = Invoke("apk-record", "{\"file\":\"C:\\\\eeh-no-such\\\\x.apk\"}");
+
+        Assert.Equal(1, exitCode);
+        Assert.Equal("UNKNOWN_COMMAND", ErrorCodeOf(output));
     }
 
     [Fact]

@@ -1,9 +1,9 @@
 <!--
 FILE: launcher/App/Screens/HomeAndroidSection.axaml
-WHAT: Layout of Home's Android cluster (BUILD_PROMPT 5.1, the concept's #homeAndroid): the waiting sentence, the teal "Choose APK file" button and its status line; hosted by Home only, in the place of the Windows cluster while Android is selected.
+WHAT: Layout of Home's Android cluster (BUILD_PROMPT 5.1, the concept's #homeAndroid): the waiting sentence, or the imported build's line with the sentence that playing it needs the Android patch and its first warning; "Add the OBB file" when the main OBB is missing, and "Add the Android build" (teal while nothing is imported).
 ROLE: Screens
 TALKS TO: launcher/App/Screens/HomeAndroidSection.axaml.cs, launcher/App/Design/IconGlyph.cs
-EDIT HERE: the button is the concept's .btn-primary.btn-large (44 high); the sentence has Home's line shadow.
+EDIT HERE: the buttons are the concept's .btn-primary.btn-large (44 high; a plain .btn once a build exists, unless it is the one thing left to do); every line has Home's line shadow. There is no Android Play: the Android patch is phase 9b.
 -->
 <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
 <UserControl xmlns="https://github.com/avaloniaui"
@@ -15,24 +15,41 @@ EDIT HERE: the button is the concept's .btn-primary.btn-large (44 high); the sen
 
   <!-- ===== 3. RUN: what executes when this file is used ===== -->
   <StackPanel Spacing="16">
-    <TextBlock x:Name="WaitingLine" FontSize="16" MaxWidth="430" TextWrapping="Wrap" HorizontalAlignment="Left"
-               Foreground="{DynamicResource OnArt2Brush}">
-      <TextBlock.Effect>
-        <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="10" Color="{DynamicResource HomeLineShadow}" />
-      </TextBlock.Effect>
-    </TextBlock>
-    <Button x:Name="ApkButton" Classes="btn btn-primary" Height="44" Padding="20,0" CornerRadius="12" HorizontalAlignment="Left"
-            AutomationProperties.Name="Choose APK file">
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <design:IconGlyph Data="{DynamicResource IconPhone}" Width="18" Height="18" VerticalAlignment="Center" />
-        <TextBlock Text="Choose APK file" FontSize="15" VerticalAlignment="Center" />
-      </StackPanel>
-    </Button>
-    <TextBlock x:Name="ApkStatus" FontSize="13" MaxWidth="430" TextWrapping="Wrap" HorizontalAlignment="Left" IsVisible="False"
-               Foreground="{DynamicResource OnArt2Brush}" AutomationProperties.LiveSetting="Polite">
-      <TextBlock.Effect>
-        <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="10" Color="{DynamicResource HomeLineShadow}" />
-      </TextBlock.Effect>
-    </TextBlock>
+    <StackPanel Spacing="6">
+      <TextBlock x:Name="MainLine" FontSize="16" MaxWidth="430" TextWrapping="Wrap" HorizontalAlignment="Left"
+                 Foreground="{DynamicResource OnArt2Brush}" AutomationProperties.LiveSetting="Polite">
+        <TextBlock.Effect>
+          <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="10" Color="{DynamicResource HomeLineShadow}" />
+        </TextBlock.Effect>
+      </TextBlock>
+      <TextBlock x:Name="DetailLine" FontSize="14" MaxWidth="430" TextWrapping="Wrap" HorizontalAlignment="Left" IsVisible="False"
+                 Foreground="{DynamicResource OnArt2Brush}">
+        <TextBlock.Effect>
+          <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="10" Color="{DynamicResource HomeLineShadow}" />
+        </TextBlock.Effect>
+      </TextBlock>
+      <TextBlock x:Name="WarningLine" FontSize="13" MaxWidth="430" TextWrapping="Wrap" HorizontalAlignment="Left" IsVisible="False"
+                 Foreground="{DynamicResource OnArt2Brush}" AutomationProperties.LiveSetting="Polite">
+        <TextBlock.Effect>
+          <DropShadowEffect OffsetX="0" OffsetY="1" BlurRadius="10" Color="{DynamicResource HomeLineShadow}" />
+        </TextBlock.Effect>
+      </TextBlock>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button x:Name="ObbButton" Classes="btn btn-primary" Height="44" Padding="20,0" CornerRadius="12" IsVisible="False"
+              AutomationProperties.Name="Add the OBB file">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <design:IconGlyph Data="{DynamicResource IconFolder}" Width="18" Height="18" VerticalAlignment="Center" />
+          <TextBlock Text="Add the OBB file" FontSize="15" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="AddButton" Classes="btn btn-primary" Height="44" Padding="20,0" CornerRadius="12"
+              AutomationProperties.Name="Add the Android build">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <design:IconGlyph Data="{DynamicResource IconPhone}" Width="18" Height="18" VerticalAlignment="Center" />
+          <TextBlock Text="Add the Android build" FontSize="15" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
   </StackPanel>
 </UserControl>

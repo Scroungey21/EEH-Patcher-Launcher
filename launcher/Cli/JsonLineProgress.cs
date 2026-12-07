@@ -22,7 +22,7 @@ public sealed class JsonLineProgress : IProgress<ProgressLine>, IProgress<Sessio
         Input = input;
     }
 
-    // The command's standard input (null in tests that give none); read only by play's ForceQuitListener.
+    // The command's standard input (null in tests that give none); read only by the StandardInputListener of play and android-import.
     public TextReader? Input { get; }
 
     // The lock keeps lines whole if an action ever reports from more than one thread.

@@ -188,7 +188,7 @@ public static class FileSystemConnection
         return firstHash is not null && firstHash == Sha256OfFile(second);
     }
 
-    // The one atomic text write of the launcher's small files (settings.json, the journal, active.json, session.sentinel, apk.json): the folder made,
+    // The one atomic text write of the launcher's small files (settings.json, the journal, active.json, session.sentinel): the folder made,
     // <path>.writing written, then moved over path, so a crash never leaves half a file. Throws IOException or UnauthorizedAccessException (the caller
     // logs with its own name and answers false); the .writing file a failure left is removed first.
     public static void WriteTextAtomic(string path, string text)

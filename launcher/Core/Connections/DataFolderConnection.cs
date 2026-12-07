@@ -125,27 +125,33 @@ public static class DataFolderConnection
 
     // An exclusive "<artFolder>.lock" next to the art folder, held for one whole extract-and-swap and deleted when disposed; null when another
     // extract-art holds it (or it cannot be made). Two runs on the same art folder therefore never share a staging folder or swap at once.
-    public static IDisposable? LockArtFolder(string artFolder)
+    public static IDisposable? LockArtFolder(string artFolder) => HoldLockFile(artFolder + LockSuffix, "DataFolderConnection.LockArtFolder");
+
+    // One exclusive lock file (its folder created first), held until disposed and deleted then (FileOptions.DeleteOnClose); null when another holder has it
+    // or it cannot be made. caller names the log lines. Used by the art lock and the Android import lock; the Phase 2 and 3 locks keep their own copies.
+    public static IDisposable? HoldLockFile(string path, string caller)
     {
-        string path = artFolder + LockSuffix;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var held = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
-            AppendLogLine($"DataFolderConnection.LockArtFolder: holding {path}");
+            AppendLogLine($"{caller}: holding {path}");
             return held;
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
         {
-            AppendLogLine($"DataFolderConnection.LockArtFolder: could not hold {path}: {problem.Message}");
+            AppendLogLine($"{caller}: could not hold {path}: {problem.Message}");
             return null;
         }
     }
 
+    // "<yyyyMMdd-HHmmss>-<8 hex>": the local time and a random id, the suffix of the work folders the launcher makes (art staging, Android import folders).
+    public static string UniqueStamp() => $"{DateTimeOffset.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..8]}";
+
     // A new empty sibling "<artFolder>.staging-<yyyyMMdd-HHmmss>-<8 hex>" for extract-art to write into; null when it cannot be created or already exists.
     public static string? CreateArtStaging(string artFolder)
     {
-        string staging = $"{artFolder}{StagingMarker}{DateTimeOffset.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..8]}";
+        string staging = $"{artFolder}{StagingMarker}{UniqueStamp()}";
         try
         {
             if (Directory.Exists(staging))

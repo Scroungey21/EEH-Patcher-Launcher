@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Actions/PatchLifecycleActionsTests.cs
 // WHAT: Tests verify, repair and remove-patch end to end on fake installs with the fake patcher: verify reads only and leaves a record, repair backs up then writes the fresh patch and the shipped helper, remove-patch puts the .orig back as a copy and removes the helper, nothing is written when nothing changes, and every refusal (ORIGINAL_MISSING, PATCHER_MISSING, INVALID_ARGUMENT, PATCH_FAILED, GAME_RUNNING before and after the backup, OPERATION_IN_PROGRESS, BACKUP_FAILED, GAME_WRITE_FAILED, VERIFY_MISMATCH) leaves the game as it was; an earlier unfinished operation's journal survives a clean failure and another install's survives a success; the install lock refuses a second writer; an output folder that is the real Managed behind a junction is refused; stale work folders are swept. The .orig's hash is checked after every action.
 // ROLE: Tests
-// TALKS TO: launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/GameBackupConnection.cs, launcher/Core/Connections/IlPatcherConnection.cs, launcher/Core/Connections/PatchFolderConnection.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/BackupEntry.cs, launcher/Core/Shapes/BackupKind.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/PatchOperationResult.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/VerifyResult.cs, launcher/Tests/Actions/FakePatcher.cs, launcher/Tests/Actions/GameFolderFixture.cs, launcher/Tests/Actions/PatchLifecycleCollection.cs, launcher/Tests/Actions/ToolsActionsTests.cs
+// TALKS TO: launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/GameBackupConnection.cs, launcher/Core/Connections/IlPatcherConnection.cs, launcher/Core/Connections/PatchFolderConnection.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/BackupEntry.cs, launcher/Core/Shapes/BackupKind.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/PatchOperationResult.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/VerifyResult.cs, launcher/Tests/Actions/FakePatcher.cs, launcher/Tests/Actions/GameFolderFixture.cs, launcher/Tests/Actions/PatchLifecycleCollection.cs, launcher/Tests/Actions/ToolsActionsTests.cs, launcher/Tests/ProgressRecorder.cs
 
 using EEH.Core.Actions;
 using EEH.Core.Connections;
@@ -14,14 +14,6 @@ namespace EEH.Tests;
 public class PatchLifecycleActionsTests
 {
     private static readonly Func<string, bool> NotRunning = _ => false;
-
-    // Collects progress lines as they are reported (Progress<T> would post them later).
-    private sealed class ProgressRecorder : IProgress<ProgressLine>
-    {
-        public List<ProgressLine> Lines { get; } = [];
-
-        public void Report(ProgressLine value) => Lines.Add(value);
-    }
 
     private static T DataOf<T>(ActionResult result, string key)
     {
@@ -66,7 +58,7 @@ public class PatchLifecycleActionsTests
         PatchStatus status = DataOf<PatchStatus>(result, PatchActions.PatchKey);
         Assert.Equal(PatchState.PatchedVerified, status.State);
         Assert.NotNull(status.VerifiedUtc);
-        Assert.Equal(["patching 0/1", "patching 1/1", "comparing 0/1", "comparing 1/1"], progress.Lines.Select(line => $"{line.Step} {line.Done}/{line.Total}"));
+        Assert.Equal(["patching 0/1", "patching 1/1", "comparing 0/1", "comparing 1/1"], progress.All.Select(line => $"{line.Step} {line.Done}/{line.Total}"));
         Assert.Equal(before, game.Snapshot());
         Assert.Equal(PatchState.PatchedVerified, DataOf<PatchStatus>(PatchActions.GetPatchState(game.Folder), PatchActions.PatchKey).State);
         AssertClean(game, original);
@@ -149,7 +141,7 @@ public class PatchLifecycleActionsTests
         Assert.Equal(GameFolderFixture.Hash(FakePatcher.FreshOf(original)), game.HashOfGameFile(GameFolderFixture.LivePath));
         Assert.Equal(FakePatcher.ShippedHelperHash, game.HashOfGameFile(GameFolderFixture.HelperPath));
         Assert.Equal(PatchState.PatchedVerified, DataOf<PatchStatus>(result, PatchActions.PatchKey).State);
-        Assert.Equal(["patching", "backing-up", "writing", "verifying"], progress.Lines.Select(line => line.Step).Distinct());
+        Assert.Equal(["patching", "backing-up", "writing", "verifying"], progress.All.Select(line => line.Step).Distinct());
         IReadOnlyDictionary<string, string> after = game.Snapshot();
         Assert.Equal(before.Keys.Order(), after.Keys.Order());
         Assert.Equal(2, before.Count(entry => after[entry.Key] != entry.Value));

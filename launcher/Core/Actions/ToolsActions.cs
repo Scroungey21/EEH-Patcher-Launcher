@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/ToolsActions.cs
-// WHAT: The Tools action group (BUILD_PROMPT 4.4, 5.6, 7.1): extract-art writes the launcher's art from the detected install into a staging folder next to the art folder, checks every expected file, then swaps it in (the old art kept as art.previous), one run per art folder at a time; MissingArt tells the stage which art files are absent. Never writes in the game folder.
+// WHAT: The Tools action group (BUILD_PROMPT 4.4, 5.6, 7.1): extract-art writes the launcher's art from the detected install into a staging folder next to the art folder, checks every expected file, then swaps it in (the old art kept as art.previous), one run per art folder at a time; MissingArt tells the stage which art files are absent; Phase 9a: sdk-status (the Android platform-tools row) and, app only, the platform-tools page for Tools' "Set up". Never writes in the game folder.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Actions/InstallActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/ArtExtraction.cs, launcher/Core/Shapes/ArtSource.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Rules/ArtRules.cs, launcher/Core/Connections/UnityPyConnection.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/GameFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs
+// TALKS TO: launcher/Core/Actions/InstallActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/ArtExtraction.cs, launcher/Core/Shapes/ArtSource.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Rules/ArtRules.cs, launcher/Core/Connections/UnityPyConnection.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/GameFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Actions/AndroidPhoneActions.cs, launcher/Core/Shapes/AndroidDebugBridgeArguments.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Connections/ExplorerConnection.cs
 // EDIT HERE: the result keys and the user-facing sentences are the constants in SETUP; which files count as complete art is ArtRules.ExpectedFiles.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -15,6 +15,7 @@ public static class ToolsActions
 {
     public const string ArtKey = "art";
     public const string MissingKey = "missing";
+    public const string SdksKey = "sdks";
     private const string ArtOverlapsGame = "The art folder must be outside the game folder and must not contain it: the launcher never writes, moves or deletes game files.";
     private const string NotArtFolder = "{0} holds files or folders that are not launcher art; extract-art replaces only a folder that holds art.";
     private const string NotUsableFolder = "Not a usable art folder path: \"{0}\".";
@@ -22,6 +23,7 @@ public static class ToolsActions
     private const string StagingFailed = "The launcher could not create a folder next to {0} to extract the art into.";
     private const string FilesMissing = "The art script finished but did not write: {0}.";
     private const string SwapFailed = "The new art could not be put in place of {0}; the art there was left as it was.";
+    private const string PageFailed = "The platform-tools page could not be opened. Open developer.android.com/tools/releases/platform-tools in a browser.";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // Detects the install, holds the art folder's lock, extracts into "<art folder>.staging-<time>-<id>", checks the files, then swaps the staging folder in.
@@ -126,6 +128,21 @@ public static class ToolsActions
         return ActionResult.Success(new Dictionary<string, object?> { [MissingKey] = missing });
     }
 
+    // sdk-status (Phase 9a: only Android platform-tools): adb found or not, with where, its version line and how it was found. It reports, it never
+    // fails for a missing tool, and runs only "adb version" (which never starts the adb server). Data: {"sdks": [SdkTool]}.
+    public static ActionResult SdkStatus(AndroidDebugBridgeArguments arguments)
+    {
+        SdkTool adb = AndroidPhoneActions.FindAdb(arguments.Adb);
+        DataFolderConnection.AppendLogLine($"ToolsActions.SdkStatus: adb {(adb.Found ? $"found at {adb.Path} ({adb.Origin})" : "not found")}");
+        return ActionResult.Success(new Dictionary<string, object?> { [SdksKey] = new List<SdkTool> { adb } });
+    }
+
+    // App only (Tools, "Set up"): opens Google's platform-tools page in the default browser; nothing is downloaded or installed. Data: {} on success.
+    public static ActionResult OpenPlatformToolsPage()
+    {
+        return ExplorerConnection.OpenPlatformToolsPage() ? ActionResult.Success(new Dictionary<string, object?>()) : ActionResult.Failure(ErrorCode.Internal, PageFailed);
+    }
+
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: called by launcher/Cli/Program.cs (extract-art) and, at start when art is missing, by launcher/App/App.axaml.cs)
+    // (none: called by launcher/Cli/Program.cs (extract-art, sdk-status), at start when art is missing by launcher/App/App.axaml.cs, and by the Tools screen)
 }

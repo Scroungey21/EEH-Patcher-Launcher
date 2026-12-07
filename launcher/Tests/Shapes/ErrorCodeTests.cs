@@ -53,6 +53,17 @@ public class ErrorCodeTests
     [InlineData(ErrorCode.ReshadeNotInstalled, "RESHADE_NOT_INSTALLED")]
     [InlineData(ErrorCode.ReshadeConflict, "RESHADE_CONFLICT")]
     [InlineData(ErrorCode.DisplayInvalid, "DISPLAY_INVALID")]
+    [InlineData(ErrorCode.AndroidSourceInvalid, "ANDROID_SOURCE_INVALID")]
+    [InlineData(ErrorCode.AndroidPackageMismatch, "ANDROID_PACKAGE_MISMATCH")]
+    [InlineData(ErrorCode.AndroidVersionExists, "ANDROID_VERSION_EXISTS")]
+    [InlineData(ErrorCode.DiskFull, "DISK_FULL")]
+    [InlineData(ErrorCode.AdbNotFound, "ADB_NOT_FOUND")]
+    [InlineData(ErrorCode.AdbNoDevice, "ADB_NO_DEVICE")]
+    [InlineData(ErrorCode.AdbSeveralDevices, "ADB_SEVERAL_DEVICES")]
+    [InlineData(ErrorCode.AdbUnauthorized, "ADB_UNAUTHORIZED")]
+    [InlineData(ErrorCode.AdbDeviceOffline, "ADB_DEVICE_OFFLINE")]
+    [InlineData(ErrorCode.AdbPackageNotInstalled, "ADB_PACKAGE_NOT_INSTALLED")]
+    [InlineData(ErrorCode.AdbFailed, "ADB_FAILED")]
     public void EachCodeWritesAndReadsItsWireName(ErrorCode code, string wireName)
     {
         string json = JsonSerializer.Serialize(code);

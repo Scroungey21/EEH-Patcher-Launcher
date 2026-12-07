@@ -1,7 +1,7 @@
 // FILE: launcher/App/MainWindow.axaml.cs
-// WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files, Saves, Gameplay and graphics, Logs and Settings screens in it, runs patch-state in the background and hands the result to Home, Game files, Saves, Gameplay and graphics and Logs (again after every patch operation and after Home's Repair), shows the Saves screen's active profile and recovery state and the launch options' mode on Home, reads the saves again when a Play click ends (so a kept session record shows its note at once), hosts the one confirmation sheet and the toast stack and places them over the open panel, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and moves the frameless window.
+// WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files, Saves, Gameplay and graphics, Tools, Logs and Settings screens in it, runs patch-state in the background and hands the result to Home, Game files, Saves, Gameplay and graphics and Logs (again after every patch operation and after Home's Repair), shows the Saves screen's active profile and recovery state and the launch options' mode on Home, reads the saves again when a Play click ends (so a kept session record shows its note at once), hosts the one confirmation sheet (also the Android import's, handed to Home's Android cluster) and the toast stack and places them over the open panel, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and moves the frameless window.
 // ROLE: Screens
-// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/GameplayWording.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs
+// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/GameplayWording.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs
 // EDIT HERE: the panel motion values (the concept's setPanel) and the placeholder lines of the screens not built yet are in SETUP; a new screen is hosted in FillPanel; Ctrl+Shift+L flips Dark and Light for the demo.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -34,10 +34,10 @@ public partial class MainWindow : Window
     private const string FilesKey = "files";
     private const string LogsKey = "logs";
     private const string SavesKey = "saves";
+    private const string ToolsKey = "tools";
     private static readonly Dictionary<string, string> ScreenLines = new()
     {
         ["mods"] = "Mods will install, order and apply mods. Not built yet.",
-        ["tools"] = "Tools will extract game assets and report the SDKs. Not built yet.",
         ["health"] = "Health will show the restoration score and the open issues. Not built yet.",
     };
 
@@ -97,6 +97,8 @@ public partial class MainWindow : Window
     public GameplayScreen GameplayView => Gameplay;
 
     public SettingsScreen SettingsView => Settings;
+
+    public ToolsScreen ToolsView => Tools;
 
     public Sheet ConfirmationSheet => ConfirmSheet;
 
@@ -168,7 +170,8 @@ public partial class MainWindow : Window
         GameFiles.IsVisible = key == FilesKey;
         Logs.IsVisible = key == LogsKey;
         Saves.IsVisible = key == SavesKey;
-        _ = key switch { LogsKey => Logs.RefreshAsync(), SavesKey => Saves.RefreshAsync(), TuningKey => Gameplay.RefreshAsync(), SettingsKey => Settings.RefreshAsync(), _ => Task.CompletedTask };
+        Tools.IsVisible = key == ToolsKey;
+        _ = key switch { LogsKey => Logs.RefreshAsync(), SavesKey => Saves.RefreshAsync(), TuningKey => Gameplay.RefreshAsync(), SettingsKey => Settings.RefreshAsync(), ToolsKey => Tools.RefreshAsync(), _ => Task.CompletedTask };
         PanelScroll.Offset = default;
         if (wasOpen)
         {
@@ -244,13 +247,13 @@ public partial class MainWindow : Window
         Home.SessionEnded += async (_, _) => await Saves.RefreshAsync();
         Home.PatchRepaired += async (_, folder) => await RefreshInspectionAsync(folder, afterOperation: true);
         (Home.ConfirmAction, Home.DismissAction, Home.ToastAction) = (ConfirmSheet.AskAsync, ConfirmSheet.Dismiss, Toasts.Show);
+        Home.AndroidSection.ImportSheet = ConfirmSheet;
         Gameplay.OptionsChanged += (_, options) => Home.ShowMode(options is null ? null : GameplayWording.ModeWords(options.Mode));
         Saves.SavesChanged += (_, _) => Home.ShowSaves(Saves.ActiveProfile?.Name, Saves.ActivePortrait, Saves.IsRecoveryPending, Saves.IsGameStillRunning);
         (Saves.ConfirmAction, Saves.AskNameAction, Saves.ToastAction) = (ConfirmSheet.AskAsync, ConfirmSheet.AskNameAsync, Toasts.Show);
         GameFiles.InstallChanged += async (_, install) => await RefreshInspectionAsync(install.Folder);
         GameFiles.PatchChanged += async (_, folder) => await RefreshInspectionAsync(folder, afterOperation: true);
-        GameFiles.PatchSection.ConfirmAction = ConfirmSheet.AskAsync;
-        GameFiles.PatchSection.ToastAction = Toasts.Show;
+        (GameFiles.PatchSection.ConfirmAction, GameFiles.PatchSection.ToastAction) = (ConfirmSheet.AskAsync, Toasts.Show);
         MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
         QuitButton.Click += (_, _) => Close();
         Settings.ThemeChosen += (_, key) => SetTheme(key);

@@ -2,7 +2,7 @@
 FILE: launcher/Tests/EEH.Tests.csproj
 WHAT: Builds the test program: xUnit rule tests and Avalonia headless screen tests.
 ROLE: build
-TALKS TO: launcher/Core/EEH.Core.csproj, launcher/Cli/EEH.Cli.csproj, launcher/App/EEH.Launcher.csproj, launcher/Tests/FakeGame/EEH.FakeGame.csproj
+TALKS TO: launcher/Core/EEH.Core.csproj, launcher/Cli/EEH.Cli.csproj, launcher/App/EEH.Launcher.csproj, launcher/Tests/FakeGame/EEH.FakeGame.csproj, launcher/Tests/FakeAndroidDebugBridge/EEH.FakeAndroidDebugBridge.csproj
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
@@ -38,5 +38,12 @@ TALKS TO: launcher/Core/EEH.Core.csproj, launcher/Cli/EEH.Cli.csproj, launcher/A
     <Compile Remove="FakeGame\**" />
     <None Remove="FakeGame\**" />
     <ProjectReference Include="FakeGame\EEH.FakeGame.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <!-- Phase 9a: the fake adb is its own program (launcher/Tests/FakeAndroidDebugBridge/EEH.FakeAndroidDebugBridge.csproj), built first the same way.
+       Tests find it with FakeAndroidDebugBridgeFixture (launcher/Tests/FakeAndroidDebugBridge/bin/<configuration>/net10.0/eeh-fake-adb.exe). -->
+  <ItemGroup>
+    <Compile Remove="FakeAndroidDebugBridge\**" />
+    <None Remove="FakeAndroidDebugBridge\**" />
+    <ProjectReference Include="FakeAndroidDebugBridge\EEH.FakeAndroidDebugBridge.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

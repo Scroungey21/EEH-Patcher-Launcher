@@ -1,9 +1,9 @@
 <!--
 FILE: launcher/App/Design/Sheet.axaml
-WHAT: Layout of the confirmation sheet (the concept's .scrim and .sheet): a scrim over the whole stage and, centred on the area the stage hands in (the open panel), a raised card with the gold top hairline, a title, a body, an optional one-line name field (the concept's .field) and the Cancel and confirm buttons.
+WHAT: Layout of the confirmation sheet (the concept's .scrim and .sheet): a scrim over the whole stage and, centred on the area the stage hands in (the open panel), a raised card with the gold top hairline, a title, a body, an optional one-line name field (the concept's .field), an optional content slot that scrolls (Phase 9a: the Android import's sources, progress and result; not in the concept) and the Cancel and confirm buttons.
 ROLE: Design
 TALKS TO: launcher/App/Design/Sheet.axaml.cs
-EDIT HERE: sizes are the concept's CSS numbers (padding 24, radius 20, title 17 px semibold, body 24 px above the buttons, 8 px between the buttons); the width min(440, 92%) is set in the code-behind.
+EDIT HERE: sizes are the concept's CSS numbers (padding 24, radius 20, title 17 px semibold, body 24 px above the buttons, 8 px between the buttons); the width min(440, 92%) and the card's height limit are set in the code-behind. The slot's 4 px inner margin keeps the focus rings of its controls inside the scroll clip.
 -->
 <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
 <UserControl xmlns="https://github.com/avaloniaui"
@@ -27,21 +27,26 @@ EDIT HERE: sizes are the concept's CSS numbers (padding 24, radius 20, title 17 
           <!-- the concept's .sheet::before: a 1 px gold hairline on the card's top edge, inset 24 px at both ends -->
           <Border Height="1" VerticalAlignment="Top" Margin="0,-24,0,0" Opacity="0.7" IsHitTestVisible="False"
                   Background="{DynamicResource GoldHairlineBrush}" />
-          <StackPanel>
-            <TextBlock x:Name="TitleText" Classes="sheet-title" Margin="0,0,0,8" />
-            <TextBlock x:Name="BodyText" Classes="sheet-body" Margin="0,0,0,24" />
+          <DockPanel>
+            <TextBlock x:Name="TitleText" DockPanel.Dock="Top" Classes="sheet-title" Margin="0,0,0,8" />
+            <TextBlock x:Name="BodyText" DockPanel.Dock="Top" Classes="sheet-body" Margin="0,0,0,24" />
             <!-- the one-line name field of AskNameAsync (Rename, Duplicate); hidden for a plain question -->
-            <Panel x:Name="NameRow" Classes="field-wrap" Margin="0,-8,0,24" IsVisible="False">
+            <Panel x:Name="NameRow" DockPanel.Dock="Top" Classes="field-wrap" Margin="0,-8,0,24" IsVisible="False">
               <Border Classes="field-ring" />
               <Border Classes="field">
                 <TextBox x:Name="NameBox" Classes="field-input" />
               </Border>
             </Panel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
               <Button x:Name="CancelButton" Classes="btn" Content="Cancel" />
               <Button x:Name="ConfirmButton" Classes="btn btn-primary" />
             </StackPanel>
-          </StackPanel>
+            <!-- the content slot of PresentAsync (Phase 9a, the Android import); hidden for a plain question -->
+            <ScrollViewer x:Name="SlotScroll" Margin="-4,-12,-4,20" IsVisible="False"
+                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <ContentControl x:Name="Slot" Margin="4" />
+            </ScrollViewer>
+          </DockPanel>
         </Panel>
       </Border>
     </Panel>

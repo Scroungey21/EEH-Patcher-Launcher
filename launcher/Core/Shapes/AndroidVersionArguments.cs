@@ -1,5 +1,5 @@
-// FILE: launcher/Core/Shapes/ApkArguments.cs
-// WHAT: The --json-args of apk-record (BUILD_PROMPT 5.1 "Choose APK file"): the full path of the APK file the user chose.
+// FILE: launcher/Core/Shapes/AndroidVersionArguments.cs
+// WHAT: The --json-args of android-remove (BUILD_PROMPT 5.1.1): the version code of the imported build to delete.
 // ROLE: Shapes
 // TALKS TO: nothing
 
@@ -8,10 +8,10 @@ using System.Text.Json.Serialization;
 
 namespace EEH.Core.Shapes;
 
-// Until BUILD_PROMPT 11 phase 9 exists the file is only hashed and recorded, never opened as an archive, copied or changed. Unknown keys are refused.
+// Missing or not positive is INVALID_ARGUMENT; a version code with no folder is NOT_FOUND. Only <data folder>\android\<versionCode>\ is deleted.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ApkArguments(
-    [property: JsonPropertyName("file")] string? File = null)
+public sealed record AndroidVersionArguments(
+    [property: JsonPropertyName("versionCode")] int? VersionCode = null)
 {
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // (none: a record only)

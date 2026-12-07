@@ -1,7 +1,7 @@
 # FILE: launcher/Tests/Smoke/play_smoke_session.py
 # WHAT: The game-session half of the Phase 4 smoke: the install's own epic.exe checked by its image path (and hard-killed only through that checked handle), the game's windows (WM_CLOSE to its own window), the fake test game's events, the eeh-core play child with its JSON lines read as they come and stdin kept open for force-quit, the protocol check of a play run (progress, then session starting, running, exited, then one result), and what the smoke does while a game runs (the Unity dialog pressed by the launcher or by game.py's dismiss_config_dialog, a close with the force-quit fallback, a hard kill, a force-quit).
 # ROLE: smoke
-# TALKS TO: launcher/Tests/Smoke/inspection_smoke.py, launcher/Cli/Program.cs, launcher/Cli/ForceQuitListener.cs, launcher/Tests/FakeGame/FakeGameProgram.cs, restoration/tools/eeh/game.py
+# TALKS TO: launcher/Tests/Smoke/inspection_smoke.py, launcher/Cli/Program.cs, launcher/Cli/StandardInputListener.cs, launcher/Tests/FakeGame/FakeGameProgram.cs, restoration/tools/eeh/game.py
 # EDIT HERE: SECONDS (every wait of the smoke); the close policy is close_game. Imported by launcher/Tests/Smoke/play_smoke.py; it starts and stops nothing on its own.
 
 # ===== 1. SETUP: imports, settings, connections, tools =====

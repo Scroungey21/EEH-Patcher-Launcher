@@ -1,11 +1,12 @@
 // FILE: launcher/Cli/Program.cs
-// WHAT: The eeh-core console entrance: parses "<command> [--json-args <json object>]", calls the action, streams its progress lines (and play's session lines) and prints one JSON result line last (BUILD_PROMPT 7.1). Only play reads standard input (a "force-quit" line).
+// WHAT: The eeh-core console entrance: parses "<command> [--json-args <json object>]", calls the action, streams its progress lines (and play's session lines) and prints one JSON result line last (BUILD_PROMPT 7.1). Only play (a "force-quit" line) and android-import (a "cancel" line) read standard input. An enum argument is accepted only as its wire word, never as a number.
 // ROLE: Cli
-// TALKS TO: launcher/Cli/JsonLineProgress.cs, launcher/Cli/ForceQuitListener.cs, launcher/Core/Actions/PlayActions.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/ApkArguments.cs, launcher/Core/Actions/HealthActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/InstallArguments.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/EmptyArguments.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/SaveListArguments.cs, launcher/Core/Shapes/SaveBackupArguments.cs, launcher/Core/Shapes/SaveRestoreArguments.cs, launcher/Core/Shapes/SaveResetArguments.cs, launcher/Core/Shapes/RecoverArguments.cs, launcher/Core/Shapes/ProfileNameArguments.cs, launcher/Core/Shapes/ProfileArguments.cs, launcher/Core/Shapes/DeletedProfileArguments.cs
-// EDIT HERE: the Commands table in SETUP; each new action is one more line, wrapped in WithArguments<T> (T is its Shapes arguments record, EmptyArguments for none; an unknown property is refused by the record), or WithSession<T> for play (session lines and the Force quit listener). Exit code is 0 for ok and 1 otherwise.
+// TALKS TO: launcher/Cli/JsonLineProgress.cs, launcher/Cli/StandardInputListener.cs, launcher/Core/Actions/PlayActions.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/AndroidImportArguments.cs, launcher/Core/Shapes/AndroidVersionArguments.cs, launcher/Core/Shapes/AndroidDebugBridgeArguments.cs, launcher/Core/Actions/HealthActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/InstallArguments.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/EmptyArguments.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/SaveListArguments.cs, launcher/Core/Shapes/SaveBackupArguments.cs, launcher/Core/Shapes/SaveRestoreArguments.cs, launcher/Core/Shapes/SaveResetArguments.cs, launcher/Core/Shapes/RecoverArguments.cs, launcher/Core/Shapes/ProfileNameArguments.cs, launcher/Core/Shapes/ProfileArguments.cs, launcher/Core/Shapes/DeletedProfileArguments.cs
+// EDIT HERE: the Commands table in SETUP; each new action is one more line, wrapped in WithArguments<T> (T is its Shapes arguments record, EmptyArguments for none; an unknown property is refused by the record), or WithSession<T> for a long action the client may stop through standard input (play: session lines and the "force-quit" line; android-import: the "cancel" line). Exit code is 0 for ok and 1 otherwise.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using EEH.Core.Actions;
 using EEH.Core.Shapes;
 
@@ -18,6 +19,10 @@ public static class Program
     private const string JsonArgumentsFlag = "--json-args";
     private const string UsageText = "usage: eeh-core COMMAND [--json-args JSON-OBJECT]";
     private static readonly JsonElement NoArguments = JsonDocument.Parse("{}").RootElement.Clone();
+
+    // Arguments are read with every enum as its wire word only ("source": 0 or 99 is refused as INVALID_ARGUMENT, never taken as a kind); this converter
+    // takes precedence over the enums' own [JsonConverter], and like it honours their JsonStringEnumMemberName words.
+    private static readonly JsonSerializerOptions ArgumentFormat = new() { Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) } };
 
     // One line per command, each a thin call into an action: it gets the parsed --json-args object ({} when absent) and the progress writer.
     // A command with arguments is written as: ["detect"] = WithArguments<InstallArguments>((arguments, progress) => InstallActions.Detect(arguments.Path)),
@@ -48,15 +53,19 @@ public static class Program
         ["profile-delete"] = WithArguments<ProfileArguments>((arguments, progress) => ProfilesActions.Delete(arguments, progress)),
         ["profile-restore"] = WithArguments<DeletedProfileArguments>((arguments, progress) => ProfilesActions.RestoreDeleted(arguments, progress)),
         ["profile-purge"] = WithArguments<DeletedProfileArguments>((arguments, progress) => ProfilesActions.Purge(arguments, progress)),
-        ["play"] = WithSession<PlayArguments>((arguments, lines, forceQuit) => PlayActions.Play(arguments, lines, lines, forceQuit)),
+        ["play"] = WithSession<PlayArguments>(StandardInputListener.ForceQuitLine, (arguments, lines, forceQuit) => PlayActions.Play(arguments, lines, lines, forceQuit)),
         ["launch-options"] = WithArguments<InstallArguments>((arguments, progress) => LaunchOptionsActions.Read(arguments.Path)),
         ["graphics-set"] = WithArguments<GraphicsArguments>((arguments, progress) => LaunchOptionsActions.SetGraphics(arguments)),
-        ["apk-record"] = WithArguments<ApkArguments>((arguments, progress) => AndroidActions.RecordApk(arguments)),
+        ["android-import"] = WithSession<AndroidImportArguments>(StandardInputListener.CancelLine, (arguments, lines, cancel) => AndroidActions.Import(arguments, lines, cancel)),
+        ["android-list"] = WithArguments<EmptyArguments>((arguments, progress) => AndroidActions.List()),
+        ["android-remove"] = WithArguments<AndroidVersionArguments>((arguments, progress) => AndroidActions.Remove(arguments)),
+        ["android-devices"] = WithArguments<AndroidDebugBridgeArguments>((arguments, progress) => AndroidActions.Devices(arguments)),
+        ["sdk-status"] = WithArguments<AndroidDebugBridgeArguments>((arguments, progress) => ToolsActions.SdkStatus(arguments)),
     };
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // Runs one command line: progress (and session) lines as the action reports them, then exactly one result line; returns the exit code. input is
-    // standard input (only play reads it; null reads nothing).
+    // standard input (only play and android-import read it; null reads nothing).
     public static int Run(string[] arguments, TextWriter output, TextReader? input = null)
     {
         ActionResult result = Execute(arguments, new JsonLineProgress(output, input));
@@ -129,7 +138,7 @@ public static class Program
             T? typed;
             try
             {
-                typed = json.Deserialize<T>();
+                typed = json.Deserialize<T>(ArgumentFormat);
             }
             catch (JsonException exception)
             {
@@ -139,16 +148,16 @@ public static class Program
         };
     }
 
-    // play: the typed arguments, the line writer for both progress and session lines, and the Force quit token of a listener on standard input
-    // (started only once the arguments are accepted; with no input the token is never cancelled).
-    private static Func<JsonElement, JsonLineProgress, ActionResult> WithSession<T>(Func<T, JsonLineProgress, CancellationToken, ActionResult> action)
+    // play and android-import: the typed arguments, the line writer (progress, and play's session lines) and the token of a listener on standard input that
+    // cancels on the line requestLine (started only once the arguments are accepted; with no input the token is never cancelled).
+    private static Func<JsonElement, JsonLineProgress, ActionResult> WithSession<T>(string requestLine, Func<T, JsonLineProgress, CancellationToken, ActionResult> action)
         where T : class
     {
         return WithArguments<T>((typed, progress) =>
         {
             var lines = (JsonLineProgress)progress;
-            CancellationToken forceQuit = lines.Input is null ? CancellationToken.None : new ForceQuitListener(lines.Input).Start();
-            return action(typed, lines, forceQuit);
+            CancellationToken requested = lines.Input is null ? CancellationToken.None : new StandardInputListener(lines.Input, requestLine).Start();
+            return action(typed, lines, requested);
         });
     }
 

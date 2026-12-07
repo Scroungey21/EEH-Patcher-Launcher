@@ -1,8 +1,8 @@
 // FILE: launcher/Tests/Screens/HomeSessionTests.cs
-// WHAT: Headless tests of Home's Phase 4 play loop with stubbed actions (no game, save or install is ever touched): Play's help and state before and after the install is known, the session card's steps, live timer and Force quit offered only while the game runs, the summary and the welcome toast after the session, Force quit asking first (destructive, nothing ends on Cancel, the token cancelled on confirm), the sheet closed when the game ends during the question, a refusal shown plainly with one Repair button for PATCH_NOT_READY and Repair's result, RECOVERY_PENDING saying where to answer, the recovery follow-up and the still-running line, an exception shown as stopped, the mode chip, and the Android cluster's APK record.
+// WHAT: Headless tests of Home's Phase 4 play loop with stubbed actions (no game, save or install is ever touched): Play's help and state before and after the install is known, the session card's steps, live timer and Force quit offered only while the game runs, the summary and the welcome toast after the session, Force quit asking first (destructive, nothing ends on Cancel, the token cancelled on confirm), the sheet closed when the game ends during the question, a refusal shown plainly with one Repair button for PATCH_NOT_READY and Repair's result, RECOVERY_PENDING saying where to answer, the recovery follow-up and the still-running line, an exception shown as stopped, the mode chip, and the Android cluster taking Home's sentence when Android is chosen (the import itself: launcher/Tests/Screens/HomeAndroidSectionTests.cs).
 // ROLE: Tests
-// TALKS TO: launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/HomeSessionWording.cs, launcher/App/Design/Spring.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Core/Actions/PlayActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/SessionLine.cs, launcher/Core/Shapes/SessionState.cs, launcher/Core/Shapes/SessionSummary.cs, launcher/Core/Shapes/SessionEnding.cs, launcher/Core/Shapes/DialogOutcome.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/PatchOperationResult.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/ApkRecord.cs, launcher/App/Screens/HomeAndroidWording.cs, launcher/App/Screens/GameplayWording.cs
-// EDIT HERE: StubActions makes Play, Repair, the sheet and the APK actions fail the test unless a test opts in; Session gives a stub Play that reports one step, then running, and waits for a release or Force quit.
+// TALKS TO: launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/HomeSessionWording.cs, launcher/App/Design/Spring.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Core/Actions/PlayActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/SessionLine.cs, launcher/Core/Shapes/SessionState.cs, launcher/Core/Shapes/SessionSummary.cs, launcher/Core/Shapes/SessionEnding.cs, launcher/Core/Shapes/DialogOutcome.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/PatchOperationResult.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/App/Screens/HomeAndroidWording.cs, launcher/Tests/Screens/HomeAndroidSectionTests.cs, launcher/App/Screens/GameplayWording.cs
+// EDIT HERE: StubActions makes Play, Repair, the sheet and the Android actions fail the test unless a test opts in (the Android list answers "none imported"); Session gives a stub Play that reports one step, then running, and waits for a release or Force quit.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia.Automation;
@@ -28,15 +28,13 @@ public sealed class HomeSessionTests
     private static readonly DateTimeOffset Start = new(2026, 12, 7, 18, 0, 0, TimeSpan.Zero);
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
-    // Every action fails the test when called; the stored APK answers "none recorded".
+    // Every action fails the test when called; the Android list answers "none imported".
     public static void StubActions(HomeScreen home)
     {
         home.PlayAction = (_, _, _, _) => throw new Xunit.Sdk.XunitException("Play was not stubbed");
         home.RepairAction = (_, _) => throw new Xunit.Sdk.XunitException("Repair was not stubbed");
         home.ConfirmAction = (_, _, _, _) => throw new Xunit.Sdk.XunitException("the sheet was not stubbed");
-        home.AndroidSection.RecordApkAction = _ => throw new Xunit.Sdk.XunitException("Record APK was not stubbed");
-        home.AndroidSection.ReadApkAction = () => ActionResult.Success(new Dictionary<string, object?> { [AndroidActions.ApkKey] = null });
-        home.AndroidSection.PickApkAction = _ => throw new Xunit.Sdk.XunitException("the APK picker was not stubbed");
+        HomeAndroidSectionTests.StubActions(home.AndroidSection);
     }
 
     private static (Window Window, HomeScreen Home) Open(bool withInstall = true)
@@ -333,33 +331,17 @@ public sealed class HomeSessionTests
         Assert.False(home.ModeChipVisible);
     }
 
-    // Android: the concept's waiting line; Choose APK file records the picked file and shows its name and hash; a cancelled picker records nothing.
+    // Android: the cluster replaces the Windows one and its waiting line becomes Home's sentence.
     [AvaloniaFact]
-    public void TheAndroidClusterRecordsTheChosenApk()
+    public void TheAndroidClusterTakesHomesSentence()
     {
         var (_, home) = Open();
         home.SetPlatform(true);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(HomeAndroidWording.AndroidLine, home.StatusLine);
+        Assert.Equal(HomeAndroidWording.WaitingLine, home.StatusLine);
         Assert.True(home.AndroidSection.IsVisible);
-        var android = home.AndroidSection;
-        var recorded = new List<string>();
-        var record = new ApkRecord("C:\\eeh-no-such-apk\\EEH.apk", "ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789", 1024, Start);
-        android.RecordApkAction = file =>
-        {
-            recorded.Add(file);
-            return ActionResult.Success(new Dictionary<string, object?> { [AndroidActions.ApkKey] = record });
-        };
-        android.PickApkAction = _ => Task.FromResult<string?>(null);
-        GameFilesScreenTests.Wait(android.ChooseApkAsync());
-        Assert.Empty(recorded);
-        Assert.Equal(string.Empty, android.StatusLine);
-
-        android.PickApkAction = _ => Task.FromResult<string?>(record.Path);
-        GameFilesScreenTests.Wait(android.ChooseApkAsync());
-        Assert.Equal([record.Path], recorded);
-        Assert.Equal(HomeAndroidWording.ApkLine(record), android.StatusLine);
-        Assert.Contains("EEH.apk", android.StatusLine);
-        Assert.Contains("abcdef012345", android.StatusLine);
+        home.SetPlatform(false);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(home.AndroidSection.IsVisible);
     }
 }

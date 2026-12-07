@@ -1,0 +1,88 @@
+<!--
+FILE: launcher/App/Screens/HomeAndroidImportSection.axaml
+WHAT: Layout of the Android import sheet's content (BUILD_PROMPT 5.1 Android import; not in the concept, built from its .group, .item, .field, .progress, .status-line, .section-head and .note.warn): the five sources as choice rows (one Tab stop, the arrow keys move and choose), the path field then Browse (Tab follows the eye), or for the phone the adb line with Choose adb.exe and Refresh and the phone rows; the status line or a refusal in the warn note; the imported builds with Remove; the progress bar (a ProgressBar for UI Automation, named by its amounts) with its step words and amounts; the result's files, the checks it passed and its warnings.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/HomeAndroidImportSection.axaml.cs, launcher/App/Design/IconGlyph.cs
+EDIT HERE: hosted only by Home's Android cluster (launcher/App/Screens/HomeAndroidSection.axaml.cs), a section hosted by a section (DECISIONS 2026-12-07 fix stage), which shows it in the stage's sheet; the rows that come from data (sources, phones, builds, files, checks, warnings) are built in the code-behind. SourceStatus, StatusNote, AdbText and StepText are polite live regions; AmountText is not live (it changes with every progress line).
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.HomeAndroidImportSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <Panel>
+    <!-- the sources: one choice row each, then the chosen source's inputs -->
+    <StackPanel x:Name="SourcesView">
+      <Border Classes="group" Padding="4">
+        <StackPanel x:Name="SourceList" Spacing="2" AutomationProperties.Name="Where the Android build comes from" />
+      </Border>
+      <StackPanel x:Name="PathRow" Margin="0,16,0,0" Spacing="6">
+        <TextBlock x:Name="PathLabel" Classes="item-sub" />
+        <Grid ColumnDefinitions="*,Auto">
+          <Panel Grid.Column="0" Classes="field-wrap">
+            <Border Classes="field-ring" />
+            <Border Classes="field">
+              <TextBox x:Name="PathBox" Classes="field-input" />
+            </Border>
+          </Panel>
+          <Button x:Name="BrowseButton" Grid.Column="1" Classes="btn" Margin="8,0,0,0" />
+        </Grid>
+      </StackPanel>
+      <StackPanel x:Name="PhoneRow" Margin="0,16,0,0" Spacing="8" IsVisible="False">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock x:Name="AdbText" Grid.Column="0" Classes="item-sub" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="8,0,0,0" VerticalAlignment="Center">
+            <Button x:Name="ChooseAdbButton" Classes="btn" IsVisible="False" AutomationProperties.Name="Choose adb.exe" />
+            <Button x:Name="RefreshButton" Classes="btn" AutomationProperties.Name="Look for phones again" />
+          </StackPanel>
+        </Grid>
+        <Border x:Name="DeviceGroup" Classes="group" Padding="4" IsVisible="False">
+          <StackPanel x:Name="DeviceList" Spacing="2" AutomationProperties.Name="Phones" />
+        </Border>
+      </StackPanel>
+      <TextBlock x:Name="SourceStatus" Classes="status-line" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+      <Border x:Name="StatusNote" Classes="note warn" Margin="0,12,0,0" IsVisible="False" AutomationProperties.LiveSetting="Polite">
+        <DockPanel>
+          <design:IconGlyph x:Name="StatusNoteIcon" DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0" Data="{DynamicResource IconAlert}" />
+          <TextBlock x:Name="StatusNoteText" />
+        </DockPanel>
+      </Border>
+      <StackPanel x:Name="BuildsBlock" IsVisible="False">
+        <DockPanel Classes="section-head">
+          <TextBlock x:Name="BuildsTitle" Classes="section-title" />
+        </DockPanel>
+        <Border Classes="group">
+          <StackPanel x:Name="BuildList" />
+        </Border>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- the import running: the concept's .progress bar (KiB done of total), the step words (polite) and the amounts (not live) -->
+    <StackPanel x:Name="ProgressView" IsVisible="False">
+      <Border x:Name="ProgressTrack" Classes="progress">
+        <Border x:Name="ProgressFill" Classes="progress-fill">
+          <Border.RenderTransform>
+            <ScaleTransform ScaleX="0" />
+          </Border.RenderTransform>
+        </Border>
+      </Border>
+      <TextBlock x:Name="StepText" Classes="status-line" AutomationProperties.LiveSetting="Polite" />
+      <TextBlock x:Name="AmountText" Classes="status-line" AutomationProperties.LiveSetting="Off" />
+    </StackPanel>
+
+    <!-- the result: the stored files with their sizes, the checks the import passed, then each warning in plain words -->
+    <StackPanel x:Name="ResultView" IsVisible="False">
+      <Border Classes="group">
+        <StackPanel x:Name="FileList" AutomationProperties.Name="Stored files" />
+      </Border>
+      <Border Classes="group" Margin="0,12,0,0">
+        <StackPanel x:Name="CheckList" />
+      </Border>
+      <StackPanel x:Name="WarningList" />
+    </StackPanel>
+  </Panel>
+</UserControl>

@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Cli/PlayCommandsTests.cs
-// WHAT: Tests play, launch-options, graphics-set and apk-record through Program.Run on the run's default scratch save: unknown keys are refused, the force-quit listener cancels only on the force-quit line, a play on a patched_verified fake install prints progress, then session starting, running and exited, then the result with the summary, and a force-quit line on the input ends the held fake (skipped while any other epic.exe runs, since the CLI uses the real game check).
+// WHAT: Tests play, launch-options and graphics-set through Program.Run on the run's default scratch save: unknown keys are refused, the standard input listener cancels play only on the force-quit line (not on android-import's cancel line), a play on a patched_verified fake install prints progress, then session starting, running and exited, then the result with the summary, and a force-quit line on the input ends the held fake (skipped while any other epic.exe runs, since the CLI uses the real game check).
 // ROLE: Tests
-// TALKS TO: launcher/Cli/ForceQuitListener.cs, launcher/Cli/Program.cs, launcher/Core/Connections/GameProcessConnection.cs, launcher/Core/Connections/SessionConnection.cs, launcher/Tests/Actions/FakeGameFixture.cs, launcher/Tests/Actions/GameFolderFixture.cs, launcher/Tests/Actions/SavesCollection.cs, launcher/Tests/Actions/ScratchSaveFixture.cs
+// TALKS TO: launcher/Cli/Program.cs, launcher/Cli/StandardInputListener.cs, launcher/Core/Connections/GameProcessConnection.cs, launcher/Core/Connections/SessionConnection.cs, launcher/Tests/Actions/FakeGameFixture.cs, launcher/Tests/Actions/GameFolderFixture.cs, launcher/Tests/Actions/SavesCollection.cs, launcher/Tests/Actions/ScratchSaveFixture.cs, launcher/Tests/BlockingReader.cs
 
 using System.Text.Json;
 using EEH.Cli;
@@ -46,7 +46,6 @@ public sealed class PlayCommandsTests : IDisposable
     [InlineData("play", "{\"dismissDialog\":true,\"bogus\":1}")]
     [InlineData("launch-options", "{\"extra\":true}")]
     [InlineData("graphics-set", "{\"reshade\":true,\"colour\":\"red\"}")]
-    [InlineData("apk-record", "{\"file\":\"a.apk\",\"size\":5}")]
     public void UnknownArgumentsAreRefused(string command, string json)
     {
         JsonElement result = Invoke(null, command, "--json-args", json)[^1];
@@ -56,8 +55,8 @@ public sealed class PlayCommandsTests : IDisposable
     [Fact]
     public void TheListenerCancelsOnlyOnTheForceQuitLine()
     {
-        CancellationToken quiet = new ForceQuitListener(new StringReader("hello\n\n")).Start();
-        CancellationToken asked = new ForceQuitListener(new StringReader("other\n  force-quit  \n")).Start();
+        CancellationToken quiet = new StandardInputListener(new StringReader("hello\n\ncancel\n"), StandardInputListener.ForceQuitLine).Start();
+        CancellationToken asked = new StandardInputListener(new StringReader("other\n  force-quit  \n"), StandardInputListener.ForceQuitLine).Start();
         Assert.True(asked.WaitHandle.WaitOne(TimeSpan.FromSeconds(5)));
         Assert.False(quiet.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(300)));
     }
@@ -95,15 +94,5 @@ public sealed class PlayCommandsTests : IDisposable
         // Phase 4 fix: a confirmed Force quit removes the sentinel (the user chose to end the game).
         Assert.Equal(("force_quit", false), (session.GetProperty("ending").GetString(), session.GetProperty("sentinelKept").GetBoolean()));
         Assert.False(SessionConnection.SentinelExists());
-    }
-
-    // An input that blocks like a pipe until a line is sent.
-    private sealed class BlockingReader : TextReader
-    {
-        private readonly System.Collections.Concurrent.BlockingCollection<string> lines = [];
-
-        public void Send(string line) => lines.Add(line);
-
-        public override string? ReadLine() => lines.Take();
     }
 }

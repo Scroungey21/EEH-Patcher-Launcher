@@ -1,8 +1,8 @@
 <!--
 FILE: launcher/App/MainWindow.axaml
-WHAT: Layout of the stage: the frameless window with the full-bleed art layer, the top bar (nav rail, platform switch, window controls), the Home screen, the one panel host (the Game files, Saves, Gameplay and graphics, Logs and Settings screens, a placeholder line for the screens not built yet), the confirmation sheet and the toast stack.
+WHAT: Layout of the stage: the frameless window with the full-bleed art layer, the top bar (nav rail, platform switch, window controls), the Home screen, the one panel host (the Game files, Saves, Gameplay and graphics, Tools, Logs and Settings screens, a placeholder line for the screens not built yet), the confirmation sheet and the toast stack.
 ROLE: Screens
-TALKS TO: launcher/App/MainWindow.axaml.cs, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs
+TALKS TO: launcher/App/MainWindow.axaml.cs, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs
 EDIT HERE: geometry follows the concept: edge 28, top bar padding 16, rail 50 high, panel top 112, panel bottom 28; the panel width is set in code (min(1080, window - 56)).
 Child order is the concept's DOM order (top bar first, so the first Tab lands on the rail); ZIndex keeps the concept's stacking (art 0, Home 2, panel 5, top bar 10, sheet 20, toasts 30).
 -->
@@ -82,6 +82,7 @@ Child order is the concept's DOM order (top bar first, so the first Tab lands on
                   <screens:SavesScreen x:Name="Saves" IsVisible="False" />
                   <screens:LogsScreen x:Name="Logs" IsVisible="False" />
                   <screens:GameplayScreen x:Name="Gameplay" IsVisible="False" />
+                  <screens:ToolsScreen x:Name="Tools" IsVisible="False" />
                   <screens:SettingsScreen x:Name="Settings" IsVisible="False" />
                 </StackPanel>
               </ScrollViewer>

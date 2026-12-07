@@ -1,6 +1,6 @@
 <!--
 FILE: launcher/App/Screens/HomeScreen.axaml
-WHAT: Layout of Home's bottom-left cluster (BUILD_PROMPT 5.1): the title lockup; on Windows the one status sentence, the one Repair button after a PATCH_NOT_READY refusal, Play with the round launch-options button and the three chips (offline patch, profile with its portrait, mode), with the session card in their place while a game runs; on Android the waiting sentence, Choose APK file and its status line.
+WHAT: Layout of Home's bottom-left cluster (BUILD_PROMPT 5.1): the title lockup; on Windows the one status sentence, the one Repair button after a PATCH_NOT_READY refusal, Play with the round launch-options button and the three chips (offline patch, profile with its portrait, mode), with the session card in their place while a game runs; on Android the waiting sentence or the imported build's lines, Add the OBB file and Add the Android build (launcher/App/Screens/HomeAndroidSection.axaml).
 ROLE: Screens
 TALKS TO: launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/HomeSessionSection.axaml, launcher/App/Screens/HomeSessionSection.axaml.cs, launcher/App/Screens/HomeAndroidSection.axaml, launcher/App/Screens/HomeAndroidSection.axaml.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs
 EDIT HERE: the title has the concept's two text shadows: the far, soft one on the lockup, the near, crisp one on each line. Spacing 16 is the concept's .home-main gap.

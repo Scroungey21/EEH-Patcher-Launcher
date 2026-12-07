@@ -182,4 +182,57 @@ public enum ErrorCode
     // Phase 4. graphics-set got a width or height outside 640..7680 by 480..4320, or only one of the two.
     [JsonStringEnumMemberName("DISPLAY_INVALID")]
     DisplayInvalid,
+
+    // Phase 9a, Android import (BUILD_PROMPT 5.1, 5.1.1). The source cannot be imported as it is: not a ZIP (APK or XAPK), a damaged or truncated
+    // archive, an entry name that is unsafe (.., an absolute path, a drive letter, a backslash) or appears twice, an absurd size, a binary
+    // AndroidManifest.xml that cannot be read, an XAPK without manifest.json or whose manifest.json disagrees with its APK, no base APK or two, an OBB
+    // name that is not main./patch.<version code>.<package>.obb in a files import, an expansion the manifest lists but the archive lacks, or a folder
+    // holding several builds of the game. The message names the file and the reason; nothing was stored. (A missing source path is NOT_FOUND.)
+    [JsonStringEnumMemberName("ANDROID_SOURCE_INVALID")]
+    AndroidSourceInvalid,
+
+    // Phase 9a. The APK's package is not com.gamevil.elements (the launcher manages only this game), or a split APK or OBB given with it names
+    // another package.
+    [JsonStringEnumMemberName("ANDROID_PACKAGE_MISMATCH")]
+    AndroidPackageMismatch,
+
+    // Phase 9a. A build with this version code is already imported with different files, and replace was not passed; the app asks first (sheet) and
+    // repeats the import with replace. Nothing was changed.
+    [JsonStringEnumMemberName("ANDROID_VERSION_EXISTS")]
+    AndroidVersionExists,
+
+    // Phase 9a. The data folder's drive has not enough free space for the files (checked before copying, with a margin), or it filled up during the
+    // copy; the temporary folder was removed and the stored builds were not changed.
+    [JsonStringEnumMemberName("DISK_FULL")]
+    DiskFull,
+
+    // Phase 9a, phone over USB (BUILD_PROMPT 5.1 source 5, 5.6). No adb.exe: none given, none on PATH, and no usable settings adbPath; or the one
+    // found does not run "adb version". The launcher never downloads it; Tools says how to get Android platform-tools.
+    [JsonStringEnumMemberName("ADB_NOT_FOUND")]
+    AdbNotFound,
+
+    // Phase 9a. adb lists no device, or not the serial that was asked for.
+    [JsonStringEnumMemberName("ADB_NO_DEVICE")]
+    AdbNoDevice,
+
+    // Phase 9a. Several devices are attached and no serial was given; the message lists them (the app lets the user choose).
+    [JsonStringEnumMemberName("ADB_SEVERAL_DEVICES")]
+    AdbSeveralDevices,
+
+    // Phase 9a. The phone is listed as unauthorized: accept the "Allow USB debugging?" prompt on the phone, then try again.
+    [JsonStringEnumMemberName("ADB_UNAUTHORIZED")]
+    AdbUnauthorized,
+
+    // Phase 9a. The phone is offline or in another state than ready (bootloader, recovery, no permissions, ...).
+    [JsonStringEnumMemberName("ADB_DEVICE_OFFLINE")]
+    AdbDeviceOffline,
+
+    // Phase 9a. adb shell pm path com.gamevil.elements lists no APK: the game is not installed on that phone.
+    [JsonStringEnumMemberName("ADB_PACKAGE_NOT_INSTALLED")]
+    AdbPackageNotInstalled,
+
+    // Phase 9a. adb could not start, timed out, exited with an error, or a pull did not leave the file with the size the phone reported; the
+    // message carries adb's own error line. Nothing was stored.
+    [JsonStringEnumMemberName("ADB_FAILED")]
+    AdbFailed,
 }

@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Shapes/PlayShapesTests.cs
-// WHAT: Locks the JSON wire shapes of the Phase 4 play loop records (session lines, the session summary, the Play sentinel fields, the recovery report's gameRunning, the launch options, graphics and APK records and arguments), which the CLI prints, the data folder stores and the smoke reads.
+// WHAT: Locks the JSON wire shapes of the Phase 4 play loop records (session lines, the session summary, the Play sentinel fields, the recovery report's gameRunning, the launch options and graphics records and arguments), which the CLI prints, the data folder stores and the smoke reads.
 // ROLE: Tests
-// TALKS TO: launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/SessionState.cs, launcher/Core/Shapes/SessionEnding.cs, launcher/Core/Shapes/DialogOutcome.cs, launcher/Core/Shapes/SessionLine.cs, launcher/Core/Shapes/SessionSummary.cs, launcher/Core/Shapes/SessionSentinel.cs, launcher/Core/Shapes/SessionKind.cs, launcher/Core/Shapes/SaveOperation.cs, launcher/Core/Shapes/ProfileDisplay.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Core/Shapes/LauncherSettings.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Shapes/GameplayMode.cs, launcher/Core/Shapes/PatchClassEntry.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/ApkArguments.cs, launcher/Core/Shapes/ApkRecord.cs
+// TALKS TO: launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/SessionState.cs, launcher/Core/Shapes/SessionEnding.cs, launcher/Core/Shapes/DialogOutcome.cs, launcher/Core/Shapes/SessionLine.cs, launcher/Core/Shapes/SessionSummary.cs, launcher/Core/Shapes/SessionSentinel.cs, launcher/Core/Shapes/SessionKind.cs, launcher/Core/Shapes/SaveOperation.cs, launcher/Core/Shapes/ProfileDisplay.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Core/Shapes/LauncherSettings.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Shapes/GameplayMode.cs, launcher/Core/Shapes/PatchClassEntry.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/GraphicsArguments.cs
 
 using System.Text.Json;
 using EEH.Core.Shapes;
@@ -131,27 +131,13 @@ public class PlayShapesTests
     }
 
     [Fact]
-    public void ApkRecordWritesItsFieldsAndRefusesUnknownKeys()
-    {
-        var record = new ApkRecord(@"D:\eeh.apk", "AB12", 1024, When);
-
-        string json = JsonSerializer.Serialize(record);
-
-        Assert.Equal("{\"path\":\"D:\\\\eeh.apk\",\"sha256\":\"AB12\",\"size\":1024,\"recordedUtc\":\"2026-12-07T09:30:00+00:00\"}", json);
-        Assert.Equal(record, JsonSerializer.Deserialize<ApkRecord>(json));
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ApkRecord>(json.Replace("}", ",\"extra\":1}")));
-    }
-
-    [Fact]
     public void ArgumentsReadTheirDefaultsAndRefuseUnknownKeys()
     {
         Assert.True(JsonSerializer.Deserialize<PlayArguments>("{}")!.DismissDialog);
         Assert.False(JsonSerializer.Deserialize<PlayArguments>("{\"path\":\"C:/G\",\"dismissDialog\":false}")!.DismissDialog);
         Assert.Equal(new GraphicsArguments("C:/G", false, 1280, 720, true),
             JsonSerializer.Deserialize<GraphicsArguments>("{\"path\":\"C:/G\",\"reshade\":false,\"width\":1280,\"height\":720,\"windowed\":true}"));
-        Assert.Equal(@"D:\eeh.apk", JsonSerializer.Deserialize<ApkArguments>("{\"file\":\"D:\\\\eeh.apk\"}")!.File);
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<PlayArguments>("{\"dismissDialogs\":false}"));
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<GraphicsArguments>("{\"resolution\":1}"));
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ApkArguments>("{\"path\":\"x\"}"));
     }
 }

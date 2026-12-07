@@ -1,8 +1,8 @@
 // FILE: launcher/Core/Connections/ExplorerConnection.cs
-// WHAT: The Windows shell: shows a file in its folder (or a folder) in Explorer, and opens Steam's own "Verify integrity" address for this game. Starts the shell and lets go: it never waits for, holds or closes what it started.
+// WHAT: The Windows shell: shows a file in its folder (or a folder) in Explorer, opens Steam's own "Verify integrity" address for this game, and (Phase 9a, Tools "Set up") opens Google's Android platform-tools page in the default browser. Starts the shell and lets go: it never waits for, holds or closes what it started.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/SteamConnection.cs
-// EDIT HERE: the only address it opens is the steam://validate one in SETUP; anything else is refused.
+// EDIT HERE: the only addresses it opens are the two constants in SETUP (steam://validate and the platform-tools page); it takes no address from outside, and it never downloads anything.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.ComponentModel;
@@ -16,6 +16,7 @@ public static class ExplorerConnection
     private const string ExplorerProgram = "explorer.exe";
     private const string SelectSwitch = "/select,";
     private static readonly string SteamVerifyAddress = "steam://validate/" + SteamConnection.AppId;
+    private const string PlatformToolsAddress = "https://developer.android.com/tools/releases/platform-tools";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // A file: Explorer opens its folder with the file selected. A folder: Explorer opens it. False when neither exists or the shell cannot start.
@@ -39,6 +40,12 @@ public static class ExplorerConnection
         return Start(new ProcessStartInfo(SteamVerifyAddress) { UseShellExecute = true }, $"open {SteamVerifyAddress}");
     }
 
+    // Hands Google's platform-tools page to the shell, which opens the default browser; the user downloads adb there if they choose to (BUILD_PROMPT 5.6).
+    public static bool OpenPlatformToolsPage()
+    {
+        return Start(new ProcessStartInfo(PlatformToolsAddress) { UseShellExecute = true }, $"open {PlatformToolsAddress}");
+    }
+
     private static bool Start(ProcessStartInfo start, string description)
     {
         try
@@ -55,5 +62,5 @@ public static class ExplorerConnection
     }
 
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: called by launcher/Core/Actions/LogsActions.cs and launcher/Core/Actions/InstallActions.cs)
+    // (none: called by launcher/Core/Actions/LogsActions.cs, launcher/Core/Actions/InstallActions.cs and launcher/Core/Actions/ToolsActions.cs)
 }

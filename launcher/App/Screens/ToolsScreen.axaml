@@ -1,0 +1,43 @@
+<!--
+FILE: launcher/App/Screens/ToolsScreen.axaml
+WHAT: Layout of the Tools screen as far as Phase 9a builds it (BUILD_PROMPT 5.6, the concept's #screen-tools): the "Unity and SDKs" section head and one row, Android platform-tools (adb), with where it was found and "Choose adb.exe…" and "Set up"; a status line and a line saying asset extraction and the other SDK checks come with phase 7.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/ToolsScreen.axaml.cs, launcher/App/Design/IconGlyph.cs
+EDIT HERE: the concept's "Extract game assets" group and its other three SDK rows are not shown (Home and the panels show only real data); AdbLine and ToolsStatus are polite live regions.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.ToolsScreen">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel>
+    <DockPanel Classes="section-head" Margin="4,8,4,8">
+      <TextBlock Classes="section-title" Text="Unity and SDKs" DockPanel.Dock="Left" Margin="0,0,16,0" />
+      <TextBlock Classes="section-note" Text="Only needed to rebuild assets or the Android package" />
+    </DockPanel>
+    <Border Classes="group">
+      <Border Classes="item">
+        <DockPanel>
+          <Border x:Name="AdbIcon" Classes="ico" DockPanel.Dock="Left">
+            <design:IconGlyph Data="{DynamicResource IconGear}" />
+          </Border>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button x:Name="ChooseButton" Classes="btn" Content="Choose adb.exe…" AutomationProperties.Name="Choose adb.exe" />
+            <Button x:Name="SetUpButton" Classes="btn" Content="Set up"
+                    AutomationProperties.Name="Set up Android platform-tools: opens Google's download page in your browser" />
+          </StackPanel>
+          <StackPanel Margin="12,0" VerticalAlignment="Center">
+            <TextBlock Classes="item-title" Text="Android platform-tools (adb)" />
+            <TextBlock x:Name="AdbLine" Classes="item-sub" AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Border>
+    <TextBlock x:Name="ToolsStatus" Classes="status-line" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+    <TextBlock Classes="status-line" Margin="4,16,4,0" Text="Extracting game assets and the other SDK checks (Unity, Java and the Android SDK, apktool) come with phase 7." />
+  </StackPanel>
+</UserControl>

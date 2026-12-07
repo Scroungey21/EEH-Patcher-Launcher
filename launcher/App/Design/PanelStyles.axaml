@@ -1,6 +1,6 @@
 <!--
 FILE: launcher/App/Design/PanelStyles.axaml
-WHAT: The styles of panel content, translated from the concept's primitives (.group, .item, .ico, .btn with .btn-primary and .btn-destructive, .badge, .progress, .status-line, .section-head, .note and .note.warn, .field (a text field and a select), .switch, the sheet's title and body, the toast's icon and text) plus the Home chip; included by launcher/App/App.axaml.
+WHAT: The styles of panel content, translated from the concept's primitives (.group, .item, .ico, .btn with .btn-primary and .btn-destructive, .badge, .progress, .status-line, .section-head, .note and .note.warn, .field (a text field and a select), .switch, the sheet's title and body, the toast's icon and text) plus the Home chip, and the Phase 9a choice row (RadioButton.choice: one source or one phone in the Android import sheet, not in the concept: an .item-sized row with a ring that fills with the link colour when chosen); included by launcher/App/App.axaml.
 ROLE: Design
 TALKS TO: launcher/App/Design/IconGlyph.cs
 EDIT HERE: sizes are the concept's CSS numbers (launcher/concept/launcher-concept.html, lines 191-257); every colour is a DynamicResource from launcher/App/Design/Tokens.axaml.
@@ -317,6 +317,53 @@ EDIT HERE: sizes are the concept's CSS numbers (launcher/concept/launcher-concep
     <Setter Property="BorderBrush" Value="{DynamicResource LinkBrush}" />
     <Setter Property="CornerRadius" Value="16" />
     <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+
+  <!-- Phase 9a choice row (not in the concept; built from .item, .field's ring and the focus-visible ring): a radio row inside a .group, the 18 px ring on
+       the left fills with the link colour when chosen, the row takes the fill on hover and the accent-soft plate when chosen -->
+  <Style Selector="RadioButton.choice">
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="MinHeight" Value="52" />
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="ChoicePlate" Background="{TemplateBinding Background}" CornerRadius="12" Padding="12,10">
+            <DockPanel>
+              <Panel DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                <Ellipse Name="ChoiceRing" Stroke="{DynamicResource LineStrongBrush}" StrokeThickness="1.5" />
+                <Ellipse Name="ChoiceDot" Width="8" Height="8" Fill="{DynamicResource LinkBrush}" IsVisible="False" />
+              </Panel>
+              <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+          <Border Name="FocusRing" Margin="-2" CornerRadius="14" BorderThickness="2" BorderBrush="Transparent" IsHitTestVisible="False" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="RadioButton.choice:pointerover">
+    <Setter Property="Background" Value="{DynamicResource FillBrush}" />
+  </Style>
+  <Style Selector="RadioButton.choice:checked">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+  <Style Selector="RadioButton.choice:checked /template/ Ellipse#ChoiceRing">
+    <Setter Property="Stroke" Value="{DynamicResource LinkBrush}" />
+  </Style>
+  <Style Selector="RadioButton.choice:checked /template/ Ellipse#ChoiceDot">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="RadioButton.choice:disabled">
+    <Setter Property="Opacity" Value="0.55" />
+  </Style>
+  <Style Selector="RadioButton.choice:focus-visible /template/ Border#FocusRing">
+    <Setter Property="BorderBrush" Value="{DynamicResource LinkBrush}" />
   </Style>
 
   <!-- Home chip: a glass pill (the concept's .chip.glass) -->
