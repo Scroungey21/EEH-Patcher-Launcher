@@ -7,62 +7,74 @@ On enter: export the registry save + copy persistentDataPath into run_dir/save_b
 then install the requested test profile. On exit (always, even on crash/Ctrl-C):
 put the user's save back exactly as it was. The baseline backup in restoration/backups
 is a second safety net and is never touched by this code.
+
+Since the Phase 3 handover (launcher/BUILD_PROMPT.md 8) eeh-core owns the save: every export,
+restore and reset here is one eeh/core.py run() call (save-state, save-backup {"folder"},
+save-restore {"folder"}, save-reset), in the same SaveGuard layout as before: save_registry.reg
+(only when the key exists), persistent/ (the LocalLow folder without Logs), had_key.txt. Each call
+gets the save location of eeh/paths.py (EEH_SAVE_KEY = paths.REG_KEY, EEH_SAVE_FOLDER =
+paths.PERSISTENT) and its own data folder (EEH_DATA_FOLDER when set, else HARNESS_DATA), where the
+core keeps a checked backup of the live save before each restore and reset. eeh-core refuses a
+save write while any epic.exe runs (GAME_RUNNING); import_save and the exit export wait up to
+GAME_WAIT seconds for the test game a run has just stopped.
+Harness-only, and so still Python: the .guard_active sentinel and recover(), which kills the test
+game a hard-killed run left behind, removes <game>/eeh_test and puts a set-aside ReShade d3d9.dll
+back (the launcher never closes a process it did not start).
 """
+import os
 import shutil
-import subprocess
+import time
 from pathlib import Path
 
-from . import paths
+from . import core, paths
+
+HARNESS_DATA = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "EEHRestoration-harness"
+LAYOUT = ("save_registry.reg", "persistent", "had_key.txt")   # a folder holding none of these is no save
+GAME_WAIT = 30      # seconds a save write waits for a closing test game (ReShade can delay quitting, ISS-015)
+GAME_POLL = 2
 
 
-def _reg(*args):
-    return subprocess.run(["reg", *args], capture_output=True, text=True)
+def _environment():
+    return {"EEH_DATA_FOLDER": os.environ.get("EEH_DATA_FOLDER") or str(HARNESS_DATA),
+            "EEH_SAVE_KEY": paths.REG_KEY, "EEH_SAVE_FOLDER": str(paths.PERSISTENT)}
+
+
+def _core(command, args, wait_for_game=False):
+    """eeh-core's data for one save command; core.CoreError when it refuses (GAME_RUNNING retried while waiting)."""
+    deadline = time.monotonic() + (GAME_WAIT if wait_for_game else 0)
+    while True:
+        try:
+            return core.run(command, args, check=True, env=_environment())["data"]
+        except core.CoreError as problem:
+            if problem.code != "GAME_RUNNING" or time.monotonic() >= deadline:
+                raise
+        time.sleep(GAME_POLL)
 
 
 def key_exists():
-    return _reg("query", paths.REG_KEY).returncode == 0
+    return bool(_core("save-state", {})["live"]["hadKey"])
 
 
-def export_save(dest: Path):
-    dest.mkdir(parents=True, exist_ok=True)
-    had_key = key_exists()
-    if had_key:
-        r = _reg("export", paths.REG_KEY, str(dest / "save_registry.reg"), "/y")
-        if r.returncode != 0:
-            raise RuntimeError("registry export failed: " + r.stderr)
-    if paths.PERSISTENT.exists():
-        shutil.copytree(paths.PERSISTENT, dest / "persistent", dirs_exist_ok=True,
-                        ignore=shutil.ignore_patterns("Logs"))
-    (dest / "had_key.txt").write_text("1" if had_key else "0")
+def export_save(dest: Path, wait_for_game=False):
+    """The live save into dest (a new or empty folder), read back and checked by eeh-core."""
+    _core("save-backup", {"folder": str(Path(dest).resolve())}, wait_for_game)
 
 
 def import_save(src: Path):
-    """Replace the live save with the one in src (made by export_save)."""
-    if key_exists():
-        _reg("delete", paths.REG_KEY, "/f")
-    reg_file = src / "save_registry.reg"
-    if reg_file.exists():
-        r = _reg("import", str(reg_file))
-        if r.returncode != 0:
-            raise RuntimeError("registry import failed: " + r.stderr)
-    db = paths.PERSISTENT / "eeh_local.db"
-    saved_db = src / "persistent" / "eeh_local.db"
-    if saved_db.exists():
-        paths.PERSISTENT.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(saved_db, db)
-    elif db.exists():
-        db.unlink()
+    """Replace the live save with the one in src (made by export_save). A missing folder, or one holding
+    no save file, gives a first launch (no registry key, no eeh_local.db), as it always did."""
+    src = Path(src)
+    if src.is_dir() and any((src / name).exists() for name in LAYOUT):
+        _core("save-restore", {"folder": str(src.resolve())}, wait_for_game=True)
+    else:
+        _core("save-reset", {}, wait_for_game=True)
 
 
 def reset_save(backup: Path):
     """Reset offline data to a first-launch state. Never destructive: the current save is
-    exported to `backup` first (import_save(backup) undoes the reset). Refuses to run while
-    the game is running."""
-    import psutil
-    if any((p.info["name"] or "").lower() == "epic.exe" for p in psutil.process_iter(["name"])):
-        raise RuntimeError("epic.exe is running - close the game before resetting its save")
-    export_save(backup)
-    import_save(Path("__no_such_dir__"))          # no registry key, no eeh_local.db
+    exported to `backup` first (import_save(backup) undoes the reset). Refused (GAME_RUNNING)
+    while the game is running."""
+    _core("save-reset", {"folder": str(Path(backup).resolve())})
 
 
 SENTINEL = paths.RUNS / ".guard_active"   # holds the save_before path while a guard is open
@@ -75,10 +87,11 @@ def recover():
         return False
     import psutil
     before = Path(SENTINEL.read_text().strip())
-    for p in psutil.process_iter(["name"]):
+    for p in psutil.process_iter(["name"]):                       # harness-only: the test game left behind
         if (p.info["name"] or "").lower() == "epic.exe":
             p.kill()
             p.wait(15)
+    _core("recover", {"choice": "keep"})    # a core write the killed run left open: save_before decides below
     import_save(before)
     shutil.rmtree(paths.GAME / "eeh_test", ignore_errors=True)   # never leave a scenario armed
     off = paths.GAME / "d3d9.dll.eeh-disabled"                    # ReShade set aside by a test run
@@ -111,8 +124,8 @@ class SaveGuard:
 
     def __exit__(self, *exc):
         try:
-            export_save(self.after)                       # evidence: what the run left behind
+            export_save(self.after, wait_for_game=True)   # evidence: what the run left behind
         finally:
-            import_save(self.before)
+            import_save(self.before)                      # waits for a closing game itself
             SENTINEL.unlink(missing_ok=True)
         return False

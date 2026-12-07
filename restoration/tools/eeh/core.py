@@ -4,13 +4,16 @@
     result = core.run("verify", {"path": str(paths.GAME)})     # {"ok", "data" | "error", "progress", "exit"}
     data = core.run("repair", {...}, check=True)["data"]       # raises CoreError when ok is false
 
-eeh-core owns deploy, rollback, verify and repair; deploy.py and verify_build.py call it through
-run() and nothing else. It answers with JSON lines on stdout: {"type":"progress",...} lines, then
-exactly one {"type":"result","ok":...} line, last. Exit code 0 when ok, 1 otherwise.
+eeh-core owns deploy, rollback, verify and repair (deploy.py and verify_build.py) and, since the
+Phase 3 handover, the save: export, restore and reset of the registry save and eeh_local.db
+(eeh/saveguard.py). Those callers reach it through run() and nothing else. It answers with JSON
+lines on stdout: {"type":"progress",...} lines, then exactly one {"type":"result","ok":...} line,
+last. Exit code 0 when ok, 1 otherwise.
 
 The exe is EEH_CORE, else <repo>/launcher/Cli/bin/Release/net10.0/eeh-core.exe. This file never
 builds it. The environment is passed through, so EEH_DATA_FOLDER picks the launcher data folder
-(backups and verify records; default %LOCALAPPDATA%\\EEHRestoration).
+(backups and verify records; default %LOCALAPPDATA%\\EEHRestoration); run(env=...) lays extra
+variables over it for one call (saveguard.py uses it for its own data folder and the save location).
 """
 import json
 import os
@@ -63,8 +66,9 @@ def parse(command, stdout, exit_code, stderr=""):
     return out
 
 
-def run(command, args=None, check=False):
+def run(command, args=None, check=False, env=None):
     """Run `eeh-core <command> [--json-args <args>]` and return parse()'s dict; check=True raises CoreError when ok is false.
+    env: extra environment variables for this call, laid over os.environ (None: the environment as it is).
     Every failure to get an answer is one of the two exceptions: CoreMissing (no exe), CoreError START (it could not be
     started), TIMEOUT (no answer within TIMEOUT seconds; the run is killed) or PROTOCOL."""
     missing = (f"eeh-core not found at {CORE}: build the launcher first "
@@ -73,7 +77,8 @@ def run(command, args=None, check=False):
         raise CoreMissing(missing)
     command_line = [str(CORE), command] + (["--json-args", json.dumps(args)] if args is not None else [])
     try:
-        finished = subprocess.run(command_line, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT)
+        finished = subprocess.run(command_line, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT,
+                                  env=None if env is None else {**os.environ, **env})
     except FileNotFoundError:
         raise CoreMissing(missing) from None
     except subprocess.TimeoutExpired as problem:
