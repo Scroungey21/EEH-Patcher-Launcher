@@ -110,7 +110,7 @@
 
 - Severity: low · State: open · Area: fidelity
 - Evidence: Phase 5 review (2026-12-12) of the Faithful map (every gameplay switch off): 1) the Wizard is present from the start, as offline play always gave it (the original unlocked it through the server); 2) companions get 30% of the leader's real experience, the restored party fix (FixPartyExp), not the original's server share; 3) with SwapResourcesForPackage off the resource shop shows 'Shop unavailable' and buys nothing, where the original ButtonClicked body starts PurchasesTool.BuyProduct, a real-money Steam purchase; 4) with Patch_HeroType_IsAvailable_UnlockAll off the three unreleased heroes are earned by clearing Desert (14), Swamp (23) and Winter (32), where the original never offered them.
-- Plan: Items 1, 2 and 4 are offline adaptations the user accepted (4 is the user's decision of 2026-12-07). Item 3 is kept for safety, since no switch may start a real purchase, and awaits the user's approval or another off behaviour. The launcher's Faithful note on the Gameplay screen lists all four.
+- Plan: Items 1, 2 and 4 are offline adaptations the user accepted (4 is the user's decision of 2026-12-07). Item 3 is kept for safety, since no switch may start a real purchase, and the user approved it on 2026-12-12. The launcher's Faithful note on the Gameplay screen lists all four.
 
 ## ISS-019 — Quest-reward patch references System.Private.CoreLib; SteamManager patch uses stsfld on an instance field
 
