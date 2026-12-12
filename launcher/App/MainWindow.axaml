@@ -3,7 +3,8 @@ FILE: launcher/App/MainWindow.axaml
 WHAT: Layout of the stage: the frameless window with the full-bleed art layer, the top bar (nav rail, platform switch, window controls), the Home screen, the one panel host (the Game files, Saves, Gameplay and graphics, Tools, Logs and Settings screens, a placeholder line for the screens not built yet), the confirmation sheet and the toast stack.
 ROLE: Screens
 TALKS TO: launcher/App/MainWindow.axaml.cs, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs
-EDIT HERE: geometry follows the concept: edge 28, top bar padding 16, rail 50 high, panel top 112, panel bottom 28; the panel width is set in code (min(1080, window - 56)).
+EDIT HERE: geometry follows the concept: edge 28, top bar padding 16, rail 50 high, panel top 112, panel bottom 28. The panel is centred in the window; its width is set in code
+(72 % of the window, at least 1080 and at most 1440, never closer than the edge to the window's sides). A maximised window keeps its content inside the screen (OffScreenMargin, in code).
 Child order is the concept's DOM order (top bar first, so the first Tab lands on the rail); ZIndex keeps the concept's stacking (art 0, Home 2, panel 5, top bar 10, sheet 20, toasts 30).
 -->
 <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
@@ -13,7 +14,7 @@ Child order is the concept's DOM order (top bar first, so the first Tab lands on
         xmlns:screens="using:EEH.Launcher.Screens"
         x:Class="EEH.Launcher.MainWindow"
         Title="EEH Restoration"
-        Width="1280" Height="800" MinWidth="960" MinHeight="640"
+        Width="1280" Height="800" MinWidth="880" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True"
         WindowDecorations="BorderOnly"
@@ -37,6 +38,9 @@ Child order is the concept's DOM order (top bar first, so the first Tab lands on
             <Button x:Name="MinimizeButton" Classes="window-control" AutomationProperties.Name="Minimize">
               <design:IconGlyph Data="{DynamicResource IconMinus}" StrokeThickness="2" Width="14" Height="14" />
             </Button>
+            <Button x:Name="MaximizeButton" Classes="window-control" AutomationProperties.Name="Maximize">
+              <design:IconGlyph x:Name="MaximizeGlyph" Data="{DynamicResource IconMaximize}" StrokeThickness="2" Width="14" Height="14" />
+            </Button>
             <Button x:Name="QuitButton" Classes="window-control" AutomationProperties.Name="Close the launcher">
               <design:IconGlyph Data="{DynamicResource IconClose}" StrokeThickness="2.6" Width="14" Height="14" />
             </Button>
@@ -48,10 +52,10 @@ Child order is the concept's DOM order (top bar first, so the first Tab lands on
     <!-- Home: the title lockup, the status sentence, Play and the offline patch chip, bottom left (launcher/App/Screens/HomeScreen.axaml) -->
     <screens:HomeScreen x:Name="Home" ZIndex="2" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="28" MaxWidth="640" />
 
-    <!-- The one panel host: opaque, anchored under the rail, opening downward from it. The outer border carries the shadow and the motion
+    <!-- The one panel host: opaque, centred under the top bar, opening downward from its top edge. The outer border carries the shadow and the motion
          (it must not clip, or its own shadow is clipped away); the inner border clips the content to the rounded corners. -->
-    <Border x:Name="ScreenPanel" Classes="panel" ZIndex="5" HorizontalAlignment="Left" Margin="28,112,0,28"
-            IsVisible="False" IsEnabled="False" Opacity="0" RenderTransformOrigin="20,-40">
+    <Border x:Name="ScreenPanel" Classes="panel" ZIndex="5" HorizontalAlignment="Center" Margin="0,112,0,28"
+            IsVisible="False" IsEnabled="False" Opacity="0" RenderTransformOrigin="50%,0%">
       <Border.RenderTransform>
         <TransformGroup>
           <ScaleTransform />

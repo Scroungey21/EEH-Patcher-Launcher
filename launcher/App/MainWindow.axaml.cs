@@ -2,10 +2,12 @@
 // WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files, Saves, Gameplay and graphics, Tools, Logs and Settings screens in it, runs patch-state in the background and hands the result to Home, Game files, Saves, Gameplay and graphics and Logs (again after every patch operation and after Home's Repair), shows the Saves screen's active profile and recovery state and the launch options' mode on Home, reads the saves again when a Play click ends (so a kept session record shows its note at once), hosts the one confirmation sheet (also the Android import's, handed to Home's Android cluster) and the toast stack and places them over the open panel, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and moves the frameless window.
 // ROLE: Screens
 // TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/GameplayWording.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs
+// WHY LONG: the stage owns the panel's motion, its geometry, the overlays placed over it and the frameless window's state as one thing; splitting them would pass the panel's state between files.
 // EDIT HERE: the panel motion values (the concept's setPanel) and the placeholder lines of the screens not built yet are in SETUP; a new screen is hosted in FillPanel; Ctrl+Shift+L flips Dark and Light for the demo.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -254,18 +256,25 @@ public partial class MainWindow : Window
         GameFiles.InstallChanged += async (_, install) => await RefreshInspectionAsync(install.Folder);
         GameFiles.PatchChanged += async (_, folder) => await RefreshInspectionAsync(folder, afterOperation: true);
         (GameFiles.PatchSection.ConfirmAction, GameFiles.PatchSection.ToastAction) = (ConfirmSheet.AskAsync, Toasts.Show);
-        MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
-        QuitButton.Click += (_, _) => Close();
         Settings.ThemeChosen += (_, key) => SetTheme(key);
         PlatformSwitch.SelectionChanged += (_, key) => SetPlatform(key);
         PanelScroll.ScrollChanged += (_, _) => headFade.To(PanelScroll.Offset.Y > 0 ? 1 : 0);
-        TopBar.PointerPressed += OnTopBarPressed;
-        Stage.SizeChanged += (_, _) => FitToWindow();
-        Opened += (_, _) => PrepareFirstOpen();
+        WireWindowFrame();
         if (Application.Current?.PlatformSettings is IPlatformSettings settings)
         {
             settings.ColorValuesChanged += (_, _) => FollowSystemTheme();
         }
+    }
+
+    // SPLIT: the frameless window's own controls (minimise, maximise, close, drag, resize, first open), apart from the screens' wiring above.
+    private void WireWindowFrame()
+    {
+        MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
+        MaximizeButton.Click += (_, _) => ToggleMaximized();
+        QuitButton.Click += (_, _) => Close();
+        TopBar.PointerPressed += OnTopBarPressed;
+        Stage.SizeChanged += (_, _) => FitToWindow();
+        Opened += (_, _) => PrepareFirstOpen();
     }
 
     private void FollowSystemTheme()
@@ -282,29 +291,48 @@ public partial class MainWindow : Window
         ShowScreen(NavRail.HomeKey);
     }
 
-    // Panel width min(1080, window - 2 * edge); Home fits its title to the width.
+    // The centred panel's width; Home fits its title to the width.
     private void FitToWindow()
     {
         double edge = this.FindResource("Edge") is double found ? found : 28;
-        double widest = this.FindResource("PanelWidth") is double cap ? cap : 1080;
         double width = Stage.Bounds.Width;
-        ScreenPanel.Width = Math.Max(0, Math.Min(widest, width - 2 * edge));
+        ScreenPanel.Width = PanelWidthFor(width, edge, Resource("PanelWidth", 1080), Resource("PanelWidthShare", 0.72), Resource("PanelWidthMax", 1440));
         PlaceOverlays();
         Home.FitTitle(width);
         // The panel title's tight line height (1.1) suits Lithos only; the system font's taller glyphs would be cut at the bottom.
         PanelTitle.LineHeight = DataFolderFonts.IsInUse(PanelTitle.FontFamily) ? PanelTitle.FontSize * PanelTitleLineHeight : double.NaN;
     }
 
+    // Width of the centred panel for a stage this wide: the share of the stage, at least the concept's base width and at most the cap,
+    // and never closer than the edge to either side. Public so a test can check it without a window.
+    public static double PanelWidthFor(double stageWidth, double edge, double baseWidth, double share, double cap) =>
+        Math.Max(0, Math.Min(stageWidth - 2 * edge, Math.Clamp(stageWidth * share, baseWidth, Math.Max(baseWidth, cap))));
+
+    private double Resource(string key, double fallback) => this.FindResource(key) is double found ? found : fallback;
+
     // The concept's sheet and toasts over an open panel: the sheet centred on the panel, the toasts inside its bottom edge; over Home, on the window.
+    // The panel is centred, so the space at its left equals the space at its right.
     private void PlaceOverlays()
     {
-        double edge = this.FindResource("Edge") is double found ? found : 28;
-        double top = this.FindResource("PanelTop") is double panelTop ? panelTop : 112;
-        double right = Math.Max(0, Stage.Bounds.Width - edge - (double.IsNaN(ScreenPanel.Width) ? 0 : ScreenPanel.Width));
-        ConfirmSheet.SetArea(IsPanelOpen ? new Thickness(edge, top, right, edge) : default);
+        double edge = Resource("Edge", 28);
+        double top = Resource("PanelTop", 112);
+        double side = Math.Max(0, (Stage.Bounds.Width - (double.IsNaN(ScreenPanel.Width) ? 0 : ScreenPanel.Width)) / 2);
+        ConfirmSheet.SetArea(IsPanelOpen ? new Thickness(side, top, side, edge) : default);
         Toasts.HorizontalAlignment = HorizontalAlignment.Stretch;
-        Toasts.Margin = IsPanelOpen ? new Thickness(edge, 0, right, edge + 16) : new Thickness(0, 0, 0, 24);
+        Toasts.Margin = IsPanelOpen ? new Thickness(side, 0, side, edge + 16) : new Thickness(0, 0, 0, 24);
     }
+
+    // A maximised frameless window reaches past the screen by the system's frame (OffScreenMargin); the stage stays inside the screen,
+    // and the Maximize button turns into Restore.
+    private void FitToWindowState()
+    {
+        bool maximized = WindowState == WindowState.Maximized;
+        Stage.Margin = maximized ? OffScreenMargin : default;
+        MaximizeGlyph.Data = this.FindResource(maximized ? "IconRestore" : "IconMaximize") as Geometry;
+        AutomationProperties.SetName(MaximizeButton, maximized ? "Restore" : "Maximize");
+    }
+
+    private void ToggleMaximized() => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     // The result of PatchActions.GetPatchState (install and patch, or the detect failure) goes to Home, Game files, Logs and Saves (its integrity rows).
     public void ShowInspection(ActionResult inspection)
@@ -366,7 +394,7 @@ public partial class MainWindow : Window
         }
         if (arguments.ClickCount == 2)
         {
-            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            ToggleMaximized();
             return;
         }
         BeginMoveDrag(arguments);
@@ -393,5 +421,15 @@ public partial class MainWindow : Window
             arguments.Handled = true;
         }
         base.OnKeyDown(arguments);
+    }
+
+    // Maximising, restoring or a new system frame size keeps the stage inside the screen and the Maximize button's icon current.
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == WindowStateProperty || change.Property == OffScreenMarginProperty)
+        {
+            FitToWindowState();
+        }
     }
 }

@@ -81,6 +81,9 @@ Alpha rule for rgba(): byte = floor(alpha * 255 + 0.5).
   <x:Double x:Key="RailButton">42</x:Double>
   <x:Double x:Key="PanelTop">112</x:Double>
   <x:Double x:Key="PanelWidth">1080</x:Double>
+  <!-- Not in the concept (its panel stopped at 1080): on a wide or maximised window the panel grows to this share of the window, up to PanelWidthMax -->
+  <x:Double x:Key="PanelWidthShare">0.72</x:Double>
+  <x:Double x:Key="PanelWidthMax">1440</x:Double>
 
   <!-- Component values written inline in the concept's rules (not :root tokens), kept here so screens hold no literal colour -->
   <SolidColorBrush x:Key="StageBackgroundBrush" Color="#FF15110C" />

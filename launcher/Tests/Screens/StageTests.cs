@@ -1,5 +1,5 @@
 // FILE: launcher/Tests/Screens/StageTests.cs
-// WHAT: Headless tests of the stage: the nav selection and its name tag, Tab order and the tag following keyboard focus, the panel opening and Escape closing it, and Home's sentence and patch chip from a handed-in patch-state with the files and logs panels hosting their screens; the Saves panel hosting its screen, Home's profile chip opening it, and a pending crash recovery taking over Home's sentence; the confirmation sheet over the open panel (Escape answers it, the panel stays) and the re-read of the patch state after a patch operation; Phase 4: Play's help following the install, the Gameplay and Settings panels hosting their screens, Gameplay's mode reaching Home's chip, the Force quit question on the stage's rust sheet with Cancel focused, and the summary with no recovery follow-up after a confirmed Force quit. The stage's look (theme, motion, focus ring, shadow, tokens) is tested in launcher/Tests/Screens/StageThemeTests.cs.
+// WHAT: Headless tests of the stage: the nav selection and its name tag, Tab order and the tag following keyboard focus, the panel's width for the window and the open panel centred at every window size with the sheet's area on it, the panel opening and Escape closing it, and Home's sentence and patch chip from a handed-in patch-state with the files and logs panels hosting their screens; the Saves panel hosting its screen, Home's profile chip opening it, and a pending crash recovery taking over Home's sentence; the confirmation sheet over the open panel (Escape answers it, the panel stays) and the re-read of the patch state after a patch operation; Phase 4: Play's help following the install, the Gameplay and Settings panels hosting their screens, Gameplay's mode reaching Home's chip, the Force quit question on the stage's rust sheet with Cancel focused, and the summary with no recovery follow-up after a confirmed Force quit. The stage's look (theme, motion, focus ring, shadow, tokens) is tested in launcher/Tests/Screens/StageThemeTests.cs.
 // ROLE: Tests
 // TALKS TO: launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Tests/Screens/SavesScreenTests.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Tests/Screens/HomeSessionTests.cs, launcher/Tests/Screens/GameplayScreenTests.cs, launcher/Tests/Screens/SettingsScreenTests.cs, launcher/App/Screens/HomeSessionWording.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/App/Screens/GameplayWording.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/Tests/Screens/ToolsScreenTests.cs
 // EDIT HERE: OpenStage (also used by launcher/Tests/Screens/StageThemeTests.cs) turns motion off (MainWindow.SetReducedMotion: every spring jumps), so the assertions see final values without driving frames.
@@ -106,6 +106,41 @@ public sealed class StageTests
         }
         Choose(window, HomeKey);
         Assert.True(rail.NameTagWidth < longWidth, $"the Home tag ({rail.NameTagWidth}) should be narrower than the Gameplay and graphics tag ({longWidth})");
+    }
+
+    // The centred panel's width: the concept's 1080 on a normal window, 72 % of a wide one up to 1440, and the window less both edges on a narrow one.
+    [Theory]
+    [InlineData(1280, 1080)]
+    [InlineData(1920, 1382.4)]
+    [InlineData(3840, 1440)]
+    [InlineData(1000, 944)]
+    [InlineData(40, 0)]
+    public void ThePanelWidthFollowsTheWindow(double stage, double expected) =>
+        Assert.Equal(expected, MainWindow.PanelWidthFor(stage, 28, 1080, 0.72, 1440), 3);
+
+    // The open panel sits in the middle of the window at every size (it was anchored left, leaving a wide gap on the right), and the sheet's area is the panel.
+    [AvaloniaTheory]
+    [InlineData(1280, 800)]
+    [InlineData(1296, 809)]
+    [InlineData(1920, 1040)]
+    [InlineData(880, 600)]
+    public void TheOpenPanelIsCentredAtEverySize(double width, double height)
+    {
+        var window = OpenStage();
+        window.Width = width;
+        window.Height = height;
+        Dispatcher.UIThread.RunJobs();
+        Choose(window, "tuning");
+        Dispatcher.UIThread.RunJobs();
+        var panel = window.PanelHost;
+        double left = panel.TranslatePoint(new Point(0, 0), window)!.Value.X;
+        double right = window.Bounds.Width - left - panel.Bounds.Width;
+        // Layout rounds a fractional width (1382.4 at 1920) to whole pixels, so the two sides may differ by one.
+        Assert.InRange(right - left, -1.01, 1.01);
+        Assert.True(left >= 28 - 1, $"the panel is {left} px from the side at {width} x {height}");
+        var area = window.ConfirmationSheet.FindControl<Panel>("Area")!.Margin;
+        Assert.InRange(area.Left - left, -1.01, 1.01);
+        Assert.InRange(area.Right - right, -1.01, 1.01);
     }
 
     [AvaloniaFact]
