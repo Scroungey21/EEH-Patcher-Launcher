@@ -395,7 +395,7 @@ What was built (files), checker result, tests run and their results, what was de
 **Version and test build at every stop (user, 2026-12-08).**
 - Version syntax `<full version>.<major stable update>.<minor update><bugfix>`. The bugfix is a letter after the minor number (`0.0.2a`) [DEFAULT, confirm]. Phases 0-4 and 9a are `v0.0.1`. Each later phase adds one minor update (`0.0.2`, `0.0.3`, …), fixes between phases add a bugfix letter, and finishing every phase of §11 makes `v0.1.0`.
 - The version lives in one place, `launcher/Directory.Build.props` (`<Version>`), and is stamped on `EEH.Launcher.exe` and `eeh-core.exe`.
-- At the end of every phase (after the commit), publish the app and the CLI from the committed sources, Release, `win-x64`, framework-dependent, into `launcher/releases/EEH-Launcher-v<version>/` (git-ignored), start it once to check it opens, and give the user the path.
+- At the end of every phase (after the commit), publish the app and the CLI from the committed sources (from the repository itself with a clean working tree, not an exported copy: the build embeds its source path, so a copy elsewhere ships an `EEHOffline.dll` whose hash differs from the deployed helper and the install reads as outdated), Release, `win-x64`, framework-dependent, into `launcher/releases/EEH-Launcher-v<version>/` (git-ignored), start it once to check it opens, and give the user the path.
 
 ## 14. Open questions for the user
 
