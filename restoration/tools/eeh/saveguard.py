@@ -19,14 +19,15 @@ save write while any epic.exe runs (GAME_RUNNING); import_save and the exit expo
 GAME_WAIT seconds for the test game a run has just stopped.
 Harness-only, and so still Python: the .guard_active sentinel and recover(), which kills the test
 game a hard-killed run left behind, removes <game>/eeh_test and puts a set-aside ReShade d3d9.dll
-back (the launcher never closes a process it did not start).
+back (the launcher never closes a process it did not start), and since Phase 5 puts back the
+eeh_flags.json a run replaced (eeh/flags.py recover()).
 """
 import os
 import shutil
 import time
 from pathlib import Path
 
-from . import core, paths
+from . import core, flags, paths
 
 HARNESS_DATA = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "EEHRestoration-harness"
 LAYOUT = ("save_registry.reg", "persistent", "had_key.txt")   # a folder holding none of these is no save
@@ -82,7 +83,10 @@ SENTINEL = paths.RUNS / ".guard_active"   # holds the save_before path while a g
 
 def recover():
     """If a previous harness was hard-killed mid-run (finally never ran), the sentinel is
-    still there: kill the test game it left behind and put the user's save back."""
+    still there: kill the test game it left behind and put the user's save back.
+    Phase 5: a runs/.flags_before.json left by eeh/flags.py is handled first, on its own (a run
+    writes eeh_flags.json inside the guard, so both are normally left together)."""
+    flags.recover()
     if not SENTINEL.exists():
         return False
     import psutil

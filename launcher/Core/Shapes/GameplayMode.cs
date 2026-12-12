@@ -8,8 +8,8 @@ using System.Text.Json.Serialization;
 
 namespace EEH.Core.Shapes;
 
-// Until runtime flags exist (BUILD_PROMPT 11 phase 5, ISS-005) every gameplay modification is built into the patch and locked on, so the mode is
-// always Custom and Faithful is shown but not choosable.
+// Derived from the gameplay rows (launcher/Core/Rules/GameplayRules.cs ModeOf): Custom while any gameplay modification is on, a locked-on one included
+// (a patch that cannot switch is not faithful); Faithful when every one is off. Choosing a mode is gameplay-set {"mode"} (Phase 5).
 [JsonConverter(typeof(JsonStringEnumConverter<GameplayMode>))]
 public enum GameplayMode
 {

@@ -62,3 +62,6 @@ restoration/runs/**/after_restore/
 
 # Launcher concept art: extracted from the user's own game copy by launcher/concept/extract_art.py (publisher material, never committed)
 launcher/concept/assets/
+
+# Per-phase test builds of the launcher (launcher/releases/EEH-Launcher-v<version>), never committed
+launcher/releases/

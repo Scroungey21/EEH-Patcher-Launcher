@@ -14,6 +14,8 @@ public static class SavesProfilesWording
 {
     public const string ActiveLine = "Active";
     public const string OtherLine = "Mods and settings of its own";
+    // Phase 5: the bundled "Faithful" profile (seeded once with every switch off and no stored save, so its first Play is a first launch).
+    public const string FaithfulLine = "The bundled faithful restoration, with a save of its own";
     public const string ActiveBadge = "Active";
     public const string SwitchFirstHelp = "Switch to another profile first";
     public const string LastProfileHelp = "The last profile cannot be deleted";
@@ -30,8 +32,9 @@ public static class SavesProfilesWording
     public const string DamagedHelp = "This final backup is damaged, so it cannot be restored. It can still be removed for good.";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
-    // The concept's row line: "Active" for the active profile, "Mods and settings of its own" for the others.
-    public static string RowLine(ProfileEntry profile) => profile.Active ? ActiveLine : OtherLine;
+    // The concept's row line: "Active" for the active profile, "Mods and settings of its own" for the others; the bundled Faithful profile (found by
+    // name, as the core's seed finds it) says what it is while it is not active.
+    public static string RowLine(ProfileEntry profile) => profile.Active ? ActiveLine : profile.Name == ProfilesActions.FaithfulName ? FaithfulLine : OtherLine;
 
     // The concept's aria-label of the Delete that is off: "Delete Main: switch to another profile first".
     public static string DeleteActiveName(string name) => $"Delete {name}: switch to another profile first";

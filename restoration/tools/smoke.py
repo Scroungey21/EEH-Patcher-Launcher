@@ -1,16 +1,18 @@
 ﻿"""Smoke test: boot the installed (patched) game with a test profile and check it reaches home.
 
-    python smoke.py [--profile clean|current|<fixture dir>] [--seconds 60]
+    python smoke.py [--profile clean|current|<fixture dir>] [--seconds 60] [--flags <spec>]
 
 Writes restoration/runs/<timestamp>_smoke_<profile>/result.json plus the log, screenshots,
 and the save the run produced. The user's real save is restored afterwards (SaveGuard).
+Phase 5: <game>/eeh_flags.json holds --flags (default custom: every switch on, as before Phase 5)
+while the game runs and is put back afterwards (eeh/flags.py); the helper's [EEHFlags] line is kept.
 """
 import argparse
 import json
 import time
 from pathlib import Path
 
-from eeh import game, ledger, logscan, paths
+from eeh import flags, game, ledger, logscan, paths
 from eeh.saveguard import SaveGuard
 
 
@@ -19,7 +21,9 @@ def main():
     ap.add_argument("--profile", default="clean")
     ap.add_argument("--seconds", type=int, default=60)
     ap.add_argument("--reshade", choices=("on", "off"), default="off")
+    ap.add_argument("--flags", default=flags.DEFAULT, help="eeh_flags.json for the run (see eeh/flags.py)")
     a = ap.parse_args()
+    wanted = flags.content(a.flags)
 
     profile = a.profile
     if profile not in ("clean", "current") and not Path(profile).exists():
@@ -28,7 +32,7 @@ def main():
     run_dir = paths.RUNS / f"{time.strftime('%Y%m%d_%H%M%S')}_smoke_{tag}"
     had_reshade = game.RESHADE.exists()
     try:
-        with SaveGuard(run_dir, profile):
+        with SaveGuard(run_dir, profile), flags.written(wanted) as used:
             game.set_reshade(a.reshade == "on")      # faithful baseline by default
             proc = game.run(run_dir, seconds=a.seconds, shots=(15, 30, a.seconds - 3))
             proc["reshade"] = game.RESHADE.exists()
@@ -53,7 +57,8 @@ def main():
         checks["reached_home_scene"] = scan.get("reached_home", False)
     result_extra = {"reshade_injected": "ReShade" in text or (paths.GAME / "d3d9.dll").exists()}
     result = {"test": "smoke.boot_to_home", "profile": a.profile, "passed": all(checks.values()),
-              "checks": checks, "process": proc, "environment": result_extra, "log": scan}
+              "checks": checks, "process": proc, "environment": result_extra, "log": scan,
+              "flags": dict(used, evidence_check=flags.matches(used, scan.get("flags", []))[1])}
     (run_dir / "result.json").write_text(json.dumps(result, indent=2))
     # Ledger: what this run proves. Boot-level evidence only.
     boot_item = "system:boot.first_launch" if a.profile == "clean" else "system:boot.returning"

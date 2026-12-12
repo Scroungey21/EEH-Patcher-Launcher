@@ -9,7 +9,8 @@ using System.Text.Json.Serialization;
 namespace EEH.Core.Shapes;
 
 // Id is the folder name under profiles\ (ProfileRules.NewId: "profile-yyyyMMdd-HHmmss[-n]"; the first profile adopted from the live save gets one too),
-// never shown. Name is what the user sees ("Main" for the adopted one). Mods is empty until Phase 6 and Flags until Phase 5 (BUILD_PROMPT 7.7).
+// never shown. Name is what the user sees ("Main" for the adopted one). Mods is empty until Phase 6. Flags (Phase 5, BUILD_PROMPT 7.7) holds every
+// catalogue key once the launcher wrote it; an empty map is a profile from before Phase 5 and means every switch on (launcher/DECISIONS.md, Phase 5).
 // Display and Reshade are the [DEFAULT]s logged in launcher/DECISIONS.md (1920 x 1080 fullscreen, ReShade on, as the concept shows them).
 // Unknown keys are refused on reading.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

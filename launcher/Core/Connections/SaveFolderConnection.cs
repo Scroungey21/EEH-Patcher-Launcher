@@ -19,7 +19,6 @@ public static class SaveFolderConnection
     public const string HadKeyFileName = "had_key.txt";
     public const string ManifestFileName = "backup.json";
     public const string ProfileFileName = "profile.json";
-    private const string WritingSuffix = ".writing";
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
@@ -152,9 +151,7 @@ public static class SaveFolderConnection
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllBytes(path + WritingSuffix, bytes);
-            File.Move(path + WritingSuffix, path, overwrite: true);
+            FileSystemConnection.WriteBytesAtomic(path, bytes);
             return true;
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)

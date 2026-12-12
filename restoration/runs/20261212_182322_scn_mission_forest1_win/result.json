@@ -1,0 +1,861 @@
+{
+  "test": "scenario.mission_forest1_win",
+  "scenario": "mission_forest1_win.txt",
+  "run": "20261212_182322_scn_mission_forest1_win",
+  "run_dir": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\restoration\\runs\\20261212_182322_scn_mission_forest1_win",
+  "profile": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\restoration\\fixtures\\returning_l14",
+  "passed": true,
+  "checks": {
+    "driver_started": true,
+    "completed": true,
+    "all_steps_ok": true,
+    "no_exceptions_during_scenario": true,
+    "flags_as_written": true,
+    "graceful_quit": true,
+    "expectations": true
+  },
+  "expectations": [
+    {
+      "expr": "S[\"home_before\"][\"scene\"] == \"HomeScene\"",
+      "ok": true
+    },
+    {
+      "expr": "S[\"in_mission\"][\"scene\"] == \"LevelForest1\"",
+      "ok": true
+    },
+    {
+      "expr": "S[\"home_after\"][\"scene\"] == \"HomeScene\"",
+      "ok": true
+    },
+    {
+      "expr": "S[\"home_after\"][\"gold\"] >= S[\"home_before\"][\"gold\"]",
+      "ok": true
+    },
+    {
+      "expr": "S[\"home_after\"][\"finished_level\"] >= S[\"home_before\"][\"finished_level\"]",
+      "ok": true
+    }
+  ],
+  "states": {
+    "home_before": {
+      "scene": "HomeScene",
+      "gold": 1644,
+      "crystal": 6,
+      "teeth": 0,
+      "finished_level": 10,
+      "common_items": 4,
+      "common_ids": [
+        150,
+        153,
+        153,
+        232
+      ],
+      "heroes": [
+        {
+          "id": 0,
+          "type": "AxeMan",
+          "exp": 66245,
+          "level": 12,
+          "items": 6,
+          "equipped_ids": [
+            45,
+            59
+          ]
+        },
+        {
+          "id": 1,
+          "type": "SwordsMan",
+          "exp": 113024,
+          "level": 14,
+          "items": 8,
+          "equipped_ids": [
+            34,
+            73,
+            87,
+            134
+          ]
+        },
+        {
+          "id": 2,
+          "type": "Archer",
+          "exp": 62797,
+          "level": 12,
+          "items": 6,
+          "equipped_ids": [
+            101,
+            117
+          ]
+        },
+        {
+          "id": 3,
+          "type": "Mage",
+          "exp": 62797,
+          "level": 12,
+          "items": 6,
+          "equipped_ids": [
+            440,
+            444
+          ]
+        },
+        {
+          "id": 4,
+          "type": "Pandaren",
+          "exp": 0,
+          "level": 1,
+          "items": 4,
+          "equipped_ids": []
+        },
+        {
+          "id": 5,
+          "type": "Duelist",
+          "exp": 0,
+          "level": 1,
+          "items": 4,
+          "equipped_ids": []
+        },
+        {
+          "id": 6,
+          "type": "Engineer",
+          "exp": 0,
+          "level": 1,
+          "items": 4,
+          "equipped_ids": []
+        }
+      ],
+      "flags": {
+        "source": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\eeh_flags.json",
+        "state": "loaded",
+        "on": [
+          "Patch_FinishLevelHelper_GetPartyExp_Rate",
+          "Patch_HeroType_IsAvailable_UnlockAll",
+          "Patch_FinishLevelHelper_GetFullExp_RepeatBonus",
+          "Patch_AccountState_AddExp_DeadGetExp",
+          "GrantAreaClearPotions",
+          "SwapResourcesForPackage",
+          "Patch_HomeTeleportArrive_SkipTutorial",
+          "Patch_HeroControl_NoLeftRoll",
+          "Patch_FollowFinger_MapDragSpeed",
+          "Patch_RaidIntroDelay_Halve"
+        ],
+        "off": [],
+        "ignored": []
+      },
+      "earned": [],
+      "hero_notice": null
+    },
+    "in_mission": {
+      "scene": "LevelForest1",
+      "gold": 1644,
+      "crystal": 6,
+      "teeth": 0,
+      "finished_level": 10,
+      "common_items": 4,
+      "common_ids": [
+        150,
+        153,
+        153,
+        232
+      ],
+      "heroes": [
+        {
+          "id": 0,
+          "type": "AxeMan",
+          "exp": 66245,
+          "level": 12,
+          "items": 6,
+          "equipped_ids": [
+            45,
+            59
+          ]
+        },
+        {
+          "id": 1,
+          "type": "SwordsMan",
+          "exp": 113024,
+          "level": 14,
+          "items": 8,
+          "equipped_ids": [
+            34,
+            73,
+            87,
+            134
+          ]
+        },
+        {
+          "id": 2,
+          "type": "Archer",
+          "exp": 62797,
+          "level": 12,
+          "items": 6,
+          "equipped_ids": [
+            101,
+            117
+          ]
+        },
+        {
+          "id": 3,
+          "type": "Mage",
+          "exp": 62797,
+          "level": 12,
+          "items": 6,
+          "equipped_ids": [
+            440,
+            444
+          ]
+        },
+        {
+          "id": 4,
+          "type": "Pandaren",
+          "exp": 0,
+          "level": 1,
+          "items": 4,
+          "equipped_ids": []
+        },
+        {
+          "id": 5,
+          "type": "Duelist",
+          "exp": 0,
+          "level": 1,
+          "items": 4,
+          "equipped_ids": []
+        },
+        {
+          "id": 6,
+          "type": "Engineer",
+          "exp": 0,
+          "level": 1,
+          "items": 4,
+          "equipped_ids": []
+        }
+      ],
+      "flags": {
+        "source": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\eeh_flags.json",
+        "state": "loaded",
+        "on": [
+          "Patch_FinishLevelHelper_GetPartyExp_Rate",
+          "Patch_HeroType_IsAvailable_UnlockAll",
+          "Patch_FinishLevelHelper_GetFullExp_RepeatBonus",
+          "Patch_AccountState_AddExp_DeadGetExp",
+          "GrantAreaClearPotions",
+          "SwapResourcesForPackage",
+          "Patch_HomeTeleportArrive_SkipTutorial",
+          "Patch_HeroControl_NoLeftRoll",
+          "Patch_FollowFinger_MapDragSpeed",
+          "Patch_RaidIntroDelay_Halve"
+        ],
+        "off": [],
+        "ignored": []
+      },
+      "earned": [],
+      "hero_notice": null
+    },
+    "home_after": {
+      "scene": "HomeScene",
+      "gold": 1644,
+      "crystal": 6,
+      "teeth": 0,
+      "finished_level": 10,
+      "common_items": 4,
+      "common_ids": [
+        150,
+        153,
+        153,
+        232
+      ],
+      "heroes": [
+        {
+          "id": 0,
+          "type": "AxeMan",
+          "exp": 66245,
+          "level": 12,
+          "items": 6,
+          "equipped_ids": [
+            45,
+            59
+          ]
+        },
+        {
+          "id": 1,
+          "type": "SwordsMan",
+          "exp": 113024,
+          "level": 14,
+          "items": 8,
+          "equipped_ids": [
+            34,
+            73,
+            87,
+            134
+          ]
+        },
+        {
+          "id": 2,
+          "type": "Archer",
+          "exp": 62797,
+          "level": 12,
+          "items": 6,
+          "equipped_ids": [
+            101,
+            117
+          ]
+        },
+        {
+          "id": 3,
+          "type": "Mage",
+          "exp": 62797,
+          "level": 12,
+          "items": 6,
+          "equipped_ids": [
+            440,
+            444
+          ]
+        },
+        {
+          "id": 4,
+          "type": "Pandaren",
+          "exp": 0,
+          "level": 1,
+          "items": 4,
+          "equipped_ids": []
+        },
+        {
+          "id": 5,
+          "type": "Duelist",
+          "exp": 0,
+          "level": 1,
+          "items": 4,
+          "equipped_ids": []
+        },
+        {
+          "id": 6,
+          "type": "Engineer",
+          "exp": 0,
+          "level": 1,
+          "items": 4,
+          "equipped_ids": []
+        }
+      ],
+      "flags": {
+        "source": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\eeh_flags.json",
+        "state": "loaded",
+        "on": [
+          "Patch_FinishLevelHelper_GetPartyExp_Rate",
+          "Patch_HeroType_IsAvailable_UnlockAll",
+          "Patch_FinishLevelHelper_GetFullExp_RepeatBonus",
+          "Patch_AccountState_AddExp_DeadGetExp",
+          "GrantAreaClearPotions",
+          "SwapResourcesForPackage",
+          "Patch_HomeTeleportArrive_SkipTutorial",
+          "Patch_HeroControl_NoLeftRoll",
+          "Patch_FollowFinger_MapDragSpeed",
+          "Patch_RaidIntroDelay_Halve"
+        ],
+        "off": [],
+        "ignored": []
+      },
+      "earned": [],
+      "hero_notice": null
+    }
+  },
+  "exceptions": [],
+  "shutdown_exceptions": [],
+  "flags": {
+    "spec": "custom",
+    "source": "preset:custom",
+    "sha256": "252EEEBC378F69C3093C38FD0F50D027D40DA10BF9E9E8E2F294F7D90A875E84",
+    "flags": {
+      "Patch_FinishLevelHelper_GetPartyExp_Rate": true,
+      "Patch_HeroType_IsAvailable_UnlockAll": true,
+      "Patch_FinishLevelHelper_GetFullExp_RepeatBonus": true,
+      "Patch_AccountState_AddExp_DeadGetExp": true,
+      "GrantAreaClearPotions": true,
+      "SwapResourcesForPackage": true,
+      "Patch_HomeTeleportArrive_SkipTutorial": true,
+      "Patch_HeroControl_NoLeftRoll": true,
+      "Patch_FollowFinger_MapDragSpeed": true,
+      "Patch_RaidIntroDelay_Halve": true
+    },
+    "prior": "252EEEBC378F69C3093C38FD0F50D027D40DA10BF9E9E8E2F294F7D90A875E84",
+    "restored": true,
+    "evidence": [
+      {
+        "source": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\eeh_flags.json",
+        "state": "loaded",
+        "on": [
+          "Patch_FinishLevelHelper_GetPartyExp_Rate",
+          "Patch_HeroType_IsAvailable_UnlockAll",
+          "Patch_FinishLevelHelper_GetFullExp_RepeatBonus",
+          "Patch_AccountState_AddExp_DeadGetExp",
+          "GrantAreaClearPotions",
+          "SwapResourcesForPackage",
+          "Patch_HomeTeleportArrive_SkipTutorial",
+          "Patch_HeroControl_NoLeftRoll",
+          "Patch_FollowFinger_MapDragSpeed",
+          "Patch_RaidIntroDelay_Halve"
+        ],
+        "off": [],
+        "ignored": []
+      }
+    ],
+    "evidence_check": "state loaded, on 10/10, off 0/0, ignored []"
+  },
+  "steps": [
+    {
+      "n": 1,
+      "cmd": "wait_scene HomeScene 120",
+      "ok": true,
+      "detail": "scene HomeScene",
+      "seconds": 1.08
+    },
+    {
+      "n": 2,
+      "cmd": "state home_before",
+      "ok": true,
+      "detail": "",
+      "seconds": 0.01,
+      "label": "home_before",
+      "state": {
+        "scene": "HomeScene",
+        "gold": 1644,
+        "crystal": 6,
+        "teeth": 0,
+        "finished_level": 10,
+        "common_items": 4,
+        "common_ids": [
+          150,
+          153,
+          153,
+          232
+        ],
+        "heroes": [
+          {
+            "id": 0,
+            "type": "AxeMan",
+            "exp": 66245,
+            "level": 12,
+            "items": 6,
+            "equipped_ids": [
+              45,
+              59
+            ]
+          },
+          {
+            "id": 1,
+            "type": "SwordsMan",
+            "exp": 113024,
+            "level": 14,
+            "items": 8,
+            "equipped_ids": [
+              34,
+              73,
+              87,
+              134
+            ]
+          },
+          {
+            "id": 2,
+            "type": "Archer",
+            "exp": 62797,
+            "level": 12,
+            "items": 6,
+            "equipped_ids": [
+              101,
+              117
+            ]
+          },
+          {
+            "id": 3,
+            "type": "Mage",
+            "exp": 62797,
+            "level": 12,
+            "items": 6,
+            "equipped_ids": [
+              440,
+              444
+            ]
+          },
+          {
+            "id": 4,
+            "type": "Pandaren",
+            "exp": 0,
+            "level": 1,
+            "items": 4,
+            "equipped_ids": []
+          },
+          {
+            "id": 5,
+            "type": "Duelist",
+            "exp": 0,
+            "level": 1,
+            "items": 4,
+            "equipped_ids": []
+          },
+          {
+            "id": 6,
+            "type": "Engineer",
+            "exp": 0,
+            "level": 1,
+            "items": 4,
+            "equipped_ids": []
+          }
+        ],
+        "flags": {
+          "source": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\eeh_flags.json",
+          "state": "loaded",
+          "on": [
+            "Patch_FinishLevelHelper_GetPartyExp_Rate",
+            "Patch_HeroType_IsAvailable_UnlockAll",
+            "Patch_FinishLevelHelper_GetFullExp_RepeatBonus",
+            "Patch_AccountState_AddExp_DeadGetExp",
+            "GrantAreaClearPotions",
+            "SwapResourcesForPackage",
+            "Patch_HomeTeleportArrive_SkipTutorial",
+            "Patch_HeroControl_NoLeftRoll",
+            "Patch_FollowFinger_MapDragSpeed",
+            "Patch_RaidIntroDelay_Halve"
+          ],
+          "off": [],
+          "ignored": []
+        },
+        "earned": [],
+        "hero_notice": null
+      }
+    },
+    {
+      "n": 3,
+      "cmd": "load MapScene",
+      "ok": true,
+      "detail": "SceneLoader.LoadScene(MapScene)",
+      "seconds": 0.0
+    },
+    {
+      "n": 4,
+      "cmd": "wait_scene MapScene 90",
+      "ok": true,
+      "detail": "scene MapScene",
+      "seconds": 2.7
+    },
+    {
+      "n": 5,
+      "cmd": "screenshot map",
+      "ok": true,
+      "detail": "",
+      "seconds": 0.0
+    },
+    {
+      "n": 6,
+      "cmd": "map_start LevelForest1",
+      "ok": true,
+      "detail": "LevelForest1 (LevelForest1) flagType=Feet",
+      "seconds": 0.01
+    },
+    {
+      "n": 7,
+      "cmd": "wait_scene LevelForest1 120",
+      "ok": true,
+      "detail": "scene LevelForest1",
+      "seconds": 2.92
+    },
+    {
+      "n": 8,
+      "cmd": "wait 5",
+      "ok": true,
+      "detail": "",
+      "seconds": 5.01
+    },
+    {
+      "n": 9,
+      "cmd": "state in_mission",
+      "ok": true,
+      "detail": "",
+      "seconds": 0.0,
+      "label": "in_mission",
+      "state": {
+        "scene": "LevelForest1",
+        "gold": 1644,
+        "crystal": 6,
+        "teeth": 0,
+        "finished_level": 10,
+        "common_items": 4,
+        "common_ids": [
+          150,
+          153,
+          153,
+          232
+        ],
+        "heroes": [
+          {
+            "id": 0,
+            "type": "AxeMan",
+            "exp": 66245,
+            "level": 12,
+            "items": 6,
+            "equipped_ids": [
+              45,
+              59
+            ]
+          },
+          {
+            "id": 1,
+            "type": "SwordsMan",
+            "exp": 113024,
+            "level": 14,
+            "items": 8,
+            "equipped_ids": [
+              34,
+              73,
+              87,
+              134
+            ]
+          },
+          {
+            "id": 2,
+            "type": "Archer",
+            "exp": 62797,
+            "level": 12,
+            "items": 6,
+            "equipped_ids": [
+              101,
+              117
+            ]
+          },
+          {
+            "id": 3,
+            "type": "Mage",
+            "exp": 62797,
+            "level": 12,
+            "items": 6,
+            "equipped_ids": [
+              440,
+              444
+            ]
+          },
+          {
+            "id": 4,
+            "type": "Pandaren",
+            "exp": 0,
+            "level": 1,
+            "items": 4,
+            "equipped_ids": []
+          },
+          {
+            "id": 5,
+            "type": "Duelist",
+            "exp": 0,
+            "level": 1,
+            "items": 4,
+            "equipped_ids": []
+          },
+          {
+            "id": 6,
+            "type": "Engineer",
+            "exp": 0,
+            "level": 1,
+            "items": 4,
+            "equipped_ids": []
+          }
+        ],
+        "flags": {
+          "source": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\eeh_flags.json",
+          "state": "loaded",
+          "on": [
+            "Patch_FinishLevelHelper_GetPartyExp_Rate",
+            "Patch_HeroType_IsAvailable_UnlockAll",
+            "Patch_FinishLevelHelper_GetFullExp_RepeatBonus",
+            "Patch_AccountState_AddExp_DeadGetExp",
+            "GrantAreaClearPotions",
+            "SwapResourcesForPackage",
+            "Patch_HomeTeleportArrive_SkipTutorial",
+            "Patch_HeroControl_NoLeftRoll",
+            "Patch_FollowFinger_MapDragSpeed",
+            "Patch_RaidIntroDelay_Halve"
+          ],
+          "off": [],
+          "ignored": []
+        },
+        "earned": [],
+        "hero_notice": null
+      }
+    },
+    {
+      "n": 10,
+      "cmd": "screenshot mission",
+      "ok": true,
+      "detail": "",
+      "seconds": 0.0
+    },
+    {
+      "n": 11,
+      "cmd": "victory",
+      "ok": true,
+      "detail": "Forest1GameManager.ShowVictory()",
+      "seconds": 0.1
+    },
+    {
+      "n": 12,
+      "cmd": "wait 4",
+      "ok": true,
+      "detail": "",
+      "seconds": 3.89
+    },
+    {
+      "n": 13,
+      "cmd": "screenshot result",
+      "ok": true,
+      "detail": "",
+      "seconds": 0.0
+    },
+    {
+      "n": 14,
+      "cmd": "invoke UIFightResult FinishLevel",
+      "ok": true,
+      "detail": "UIFightResult.FinishLevel()",
+      "seconds": 0.0
+    },
+    {
+      "n": 15,
+      "cmd": "wait_scene HomeScene 120",
+      "ok": true,
+      "detail": "scene HomeScene",
+      "seconds": 3.19
+    },
+    {
+      "n": 16,
+      "cmd": "wait 3",
+      "ok": true,
+      "detail": "",
+      "seconds": 3.01
+    },
+    {
+      "n": 17,
+      "cmd": "state home_after",
+      "ok": true,
+      "detail": "",
+      "seconds": 0.0,
+      "label": "home_after",
+      "state": {
+        "scene": "HomeScene",
+        "gold": 1644,
+        "crystal": 6,
+        "teeth": 0,
+        "finished_level": 10,
+        "common_items": 4,
+        "common_ids": [
+          150,
+          153,
+          153,
+          232
+        ],
+        "heroes": [
+          {
+            "id": 0,
+            "type": "AxeMan",
+            "exp": 66245,
+            "level": 12,
+            "items": 6,
+            "equipped_ids": [
+              45,
+              59
+            ]
+          },
+          {
+            "id": 1,
+            "type": "SwordsMan",
+            "exp": 113024,
+            "level": 14,
+            "items": 8,
+            "equipped_ids": [
+              34,
+              73,
+              87,
+              134
+            ]
+          },
+          {
+            "id": 2,
+            "type": "Archer",
+            "exp": 62797,
+            "level": 12,
+            "items": 6,
+            "equipped_ids": [
+              101,
+              117
+            ]
+          },
+          {
+            "id": 3,
+            "type": "Mage",
+            "exp": 62797,
+            "level": 12,
+            "items": 6,
+            "equipped_ids": [
+              440,
+              444
+            ]
+          },
+          {
+            "id": 4,
+            "type": "Pandaren",
+            "exp": 0,
+            "level": 1,
+            "items": 4,
+            "equipped_ids": []
+          },
+          {
+            "id": 5,
+            "type": "Duelist",
+            "exp": 0,
+            "level": 1,
+            "items": 4,
+            "equipped_ids": []
+          },
+          {
+            "id": 6,
+            "type": "Engineer",
+            "exp": 0,
+            "level": 1,
+            "items": 4,
+            "equipped_ids": []
+          }
+        ],
+        "flags": {
+          "source": "H:\\Projects\\Elements Epic Heroes - Steam Copy\\eeh_flags.json",
+          "state": "loaded",
+          "on": [
+            "Patch_FinishLevelHelper_GetPartyExp_Rate",
+            "Patch_HeroType_IsAvailable_UnlockAll",
+            "Patch_FinishLevelHelper_GetFullExp_RepeatBonus",
+            "Patch_AccountState_AddExp_DeadGetExp",
+            "GrantAreaClearPotions",
+            "SwapResourcesForPackage",
+            "Patch_HomeTeleportArrive_SkipTutorial",
+            "Patch_HeroControl_NoLeftRoll",
+            "Patch_FollowFinger_MapDragSpeed",
+            "Patch_RaidIntroDelay_Halve"
+          ],
+          "off": [],
+          "ignored": []
+        },
+        "earned": [],
+        "hero_notice": null
+      }
+    },
+    {
+      "n": 18,
+      "cmd": "quit",
+      "ok": true,
+      "detail": "",
+      "seconds": 0.0
+    }
+  ],
+  "process": {
+    "elapsed_s": 30.7,
+    "exited_early": true,
+    "config_dialog_dismissed": true,
+    "exit_code": 0,
+    "screenshots": [],
+    "steam_running": false,
+    "remote_connections": [],
+    "exited_by_itself_after_done_s": 0.1,
+    "reshade": false
+  }
+}

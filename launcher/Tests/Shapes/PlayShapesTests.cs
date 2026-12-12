@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Shapes/PlayShapesTests.cs
 // WHAT: Locks the JSON wire shapes of the Phase 4 play loop records (session lines, the session summary, the Play sentinel fields, the recovery report's gameRunning, the launch options and graphics records and arguments), which the CLI prints, the data folder stores and the smoke reads.
 // ROLE: Tests
-// TALKS TO: launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/SessionState.cs, launcher/Core/Shapes/SessionEnding.cs, launcher/Core/Shapes/DialogOutcome.cs, launcher/Core/Shapes/SessionLine.cs, launcher/Core/Shapes/SessionSummary.cs, launcher/Core/Shapes/SessionSentinel.cs, launcher/Core/Shapes/SessionKind.cs, launcher/Core/Shapes/SaveOperation.cs, launcher/Core/Shapes/ProfileDisplay.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Core/Shapes/LauncherSettings.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Shapes/GameplayMode.cs, launcher/Core/Shapes/PatchClassEntry.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/GraphicsArguments.cs
+// TALKS TO: launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/SessionState.cs, launcher/Core/Shapes/SessionEnding.cs, launcher/Core/Shapes/DialogOutcome.cs, launcher/Core/Shapes/SessionLine.cs, launcher/Core/Shapes/SessionSummary.cs, launcher/Core/Shapes/SessionSentinel.cs, launcher/Core/Shapes/SessionKind.cs, launcher/Core/Shapes/SaveOperation.cs, launcher/Core/Shapes/ProfileDisplay.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Core/Shapes/LauncherSettings.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Shapes/GameplayMode.cs, launcher/Core/Shapes/PatchClassEntry.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/GameplayArguments.cs, launcher/Core/Shapes/FlagFileArguments.cs, launcher/Core/Shapes/FlagFileContent.cs, launcher/Core/Shapes/SeededProfilesRecord.cs
 
 using System.Text.Json;
 using EEH.Core.Shapes;
@@ -111,11 +111,11 @@ public class PlayShapesTests
         string json = JsonSerializer.Serialize(options);
 
         Assert.Equal(
-            "{\"profileId\":\"p\",\"mode\":\"custom\",\"faithfulAvailable\":false,\"gameplay\":[{\"patch\":\"Patch_HeroType_IsAvailable_UnlockAll\"," +
+            "{\"profileId\":\"p\",\"mode\":\"custom\",\"modeChoosable\":false,\"gameplay\":[{\"patch\":\"Patch_HeroType_IsAvailable_UnlockAll\"," +
             "\"class\":\"gameplay_modification\",\"title\":\"All heroes available\",\"on\":true,\"locked\":true,\"why\":\"why\"}],\"comfort\":[]," +
             "\"reshade\":\"on\",\"profileReshade\":true,\"display\":{\"width\":1920,\"height\":1080,\"windowed\":false}," +
             "\"resolutions\":[{\"width\":1280,\"height\":720}]," +
-            "\"arguments\":[\"-screen-fullscreen\",\"1\",\"-screen-width\",\"1920\",\"-screen-height\",\"1080\"]}",
+            "\"arguments\":[\"-screen-fullscreen\",\"1\",\"-screen-width\",\"1920\",\"-screen-height\",\"1080\"],\"flagsSupported\":false,\"flagsReason\":null}",
             json);
     }
 
@@ -139,5 +139,22 @@ public class PlayShapesTests
             JsonSerializer.Deserialize<GraphicsArguments>("{\"path\":\"C:/G\",\"reshade\":false,\"width\":1280,\"height\":720,\"windowed\":true}"));
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<PlayArguments>("{\"dismissDialogs\":false}"));
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<GraphicsArguments>("{\"resolution\":1}"));
+    }
+
+    // Phase 5: the switch shapes' wire names and order; unknown keys are refused.
+    [Fact]
+    public void TheSwitchShapesWriteTheirFieldsAndRefuseUnknownKeys()
+    {
+        Assert.Equal("{\"path\":\"C:/G\",\"profile\":null,\"key\":\"K\",\"on\":true,\"mode\":null}", JsonSerializer.Serialize(new GameplayArguments("C:/G", Key: "K", On: true)));
+        Assert.Equal(new GameplayArguments(Mode: "faithful", ProfileId: "p"), JsonSerializer.Deserialize<GameplayArguments>("{\"mode\":\"faithful\",\"profile\":\"p\"}"));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<GameplayArguments>("{\"mode\":\"faithful\",\"extra\":1}"));
+        Assert.Equal(new FlagFileArguments(Preset: "qol-off"), JsonSerializer.Deserialize<FlagFileArguments>("{\"preset\":\"qol-off\"}"));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<FlagFileArguments>("{\"presets\":\"qol-off\"}"));
+        var content = new FlagFileContent("preset:custom", new Dictionary<string, bool> { ["A"] = true }, "{\n  \"A\": true\n}\n", "AB");
+        Assert.Equal("{\"source\":\"preset:custom\",\"flags\":{\"A\":true},\"content\":\"{\\n  \\u0022A\\u0022: true\\n}\\n\",\"sha256\":\"AB\"}", JsonSerializer.Serialize(content));
+        var seeded = new SeededProfilesRecord(new DateTimeOffset(2026, 12, 8, 10, 0, 0, TimeSpan.Zero));
+        Assert.Equal("{\"faithful\":\"2026-12-08T10:00:00+00:00\"}", JsonSerializer.Serialize(seeded));
+        Assert.Null(JsonSerializer.Deserialize<SeededProfilesRecord>("{\"faithful\":null}")!.Faithful);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<SeededProfilesRecord>("{\"faithful\":null,\"other\":1}"));
     }
 }

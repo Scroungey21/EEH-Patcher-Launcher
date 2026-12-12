@@ -347,7 +347,7 @@ public sealed class StageTests
         GameFilesScreenTests.Wait(window.GameplayView.Loading);
         Assert.Equal("C:\\eeh-no-such-install", asked);
         Assert.True(window.HomeView.ModeChipVisible);
-        Assert.Equal(GameplayWording.FaithfulWords, window.HomeView.ModeChipText);
+        Assert.Equal(GameplayWording.CustomWords, window.HomeView.ModeChipText);
         window.HomeView.FindControl<Button>("ModeChip")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("tuning", window.CurrentScreen);

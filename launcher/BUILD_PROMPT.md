@@ -31,7 +31,7 @@ Anything untagged is a requirement.
 | Deploy and rollback | `restoration/tools/deploy.py` | Backs up live DLLs to `restoration/backups/live_<timestamp>/`, copies the staged build, `--rollback <dir>`. |
 | Build verification | `restoration/tools/verify_build.py` | Rebuilds patcher + helper, re-patches into staging, proves byte-identity with the live DLLs. |
 | Evidence ledger | `restoration/data/results.jsonl`, `restoration/tools/eeh/ledger.py` | Append-only test results. Inventory and benchmark are derived from it only. |
-| Patch classes | `restoration/data/patch_classes.json` | Class, reason and `toggle` per patch. Gameplay modifications are `toggle: false` today (ISS-005). |
+| Patch classes | `restoration/data/patch_classes.json` | Class, reason and `toggle` per patch. Since §11 phase 5 the gameplay modifications and comfort patches are runtime switches (§7.7); the launcher's list of switches is the catalogue `Patcher\flags.json`, and this file gives their titles. |
 | Baseline | `restoration/backups/baseline_*/game_files_manifest.json` | SHA-256 of the 156 files of the game folder as it was when the restoration started (2026-12-05). Not the pristine Steam install: its `Assembly-CSharp.dll` is an earlier patched build (`722341E5...`) and `mainData` was already altered (ISS-007). The pristine assembly is `Assembly-CSharp.dll.orig` (`B1FE16AB...`). |
 | Concept GUI | `launcher/concept/launcher-concept.html` | The literal visual and interaction reference (§4.1). |
 
@@ -181,7 +181,7 @@ How it behaves:
 
 ### 5.5 Gameplay and graphics
 - **Mode:** Faithful restoration (the game as shipped, only made to work offline) or Custom.
-- **Gameplay changes** and **Comfort** lists come from `patch_classes.json` (classes `gameplay_modification` and `qol`). Today these patches are baked in (`toggle: false`), so they show as "Locked on" exactly as in the concept, with the ISS-005 note. When §11 phase 5 lands they become real switches and Faithful mode turns every gameplay modification off.
+- **Gameplay changes** and **Comfort** lists come from `patch_classes.json` (classes `gameplay_modification` and `qol`). Since §11 phase 5 they are real switches (§7.7) while the patch can switch (patched and verified by this launcher; otherwise they show "Locked on" with the reason, Repair); Faithful mode turns every gameplay modification off and leaves the comfort switches as they are. A bundled "Faithful" profile (every switch off, a save of its own) is seeded once at the app's first start after adoption; "Main" keeps every change on. Faithful is still not the exact original in the ways §7.7 lists.
 - **Graphics:** ReShade on/off (rename `d3d9.dll` to `d3d9.dll.eeh-disabled` and back, the method the harness uses), resolution and window mode as launch arguments, texture packs via Mods.
 
 ### 5.6 Tools
@@ -260,7 +260,7 @@ Read `restoration/data/results.jsonl` (format in `restoration/tools/eeh/ledger.p
 `%LOCALAPPDATA%\EEHRestoration\` [DEFAULT]: `profiles/`, `mods/<id>/<version>/`, `mods/deployed.json` (§5.4), `backups/saves/<profile>/<timestamp>/` (same layout as SaveGuard: `save_registry.reg`, `persistent/eeh_local.db`, `had_key.txt`), `backups/deleted-profiles/<profile id>/<timestamp>/` (§5.3, never pruned automatically), `backups/game/<timestamp>/`, `session.sentinel`, `launcher.log`.
 
 ### 7.7 Flag set (ISS-005)
-One patched DLL for everyone; behaviour is switched at runtime, the way `skip_tutorial.flag` already works (the plan recorded in ISS-005). Each `gameplay_modification` and `qol` patch is changed to branch on `EEHOffline.Flags.On("<patch name>")`, defaulting to the original game's behaviour when the flag is absent. The launcher writes the profile's flags to `<game>/eeh_flags.json` before launch: `{ "<patch name>": true|false }`, nothing else. Core offline patches are not switchable. Faithful mode = every gameplay modification false. Unlocking premium heroes needs a decision on how they become obtainable offline [ASK].
+One patched DLL for everyone; behaviour is switched at runtime, the way `skip_tutorial.flag` already works (the plan recorded in ISS-005). Each `gameplay_modification` and `qol` patch is changed to branch on `EEHOffline.Flags.On("<key>")`, defaulting to the original game's behaviour when the flag is absent, not a bool, or the file is absent or malformed. The keys are the patch names, with three departures the user chose on 2026-12-07: the two former hidden core changes are switches under their helper names, `GrantAreaClearPotions` (+5 flasks of each kind per cleared area) and `SwapResourcesForPackage` (the gold and gem exchange in the resource shop), and the two raid-intro entries share one key, `Patch_RaidIntroDelay_Halve`. The catalogue of keys is written by the patcher at build (`Patcher\flags.json`); the launcher never invents a key. Play writes the active profile's flags to `<game>/eeh_flags.json` before launch (`{ "<key>": true|false }` for every key, nothing else) and leaves it after the session; remove-patch deletes it. Core offline patches are not switchable. Faithful mode = every gameplay modification false. Switch-off is the original game except in two listed places: with "All heroes available" off the three unreleased heroes (placeholders in the original, never obtainable) are earned by clearing campaign areas, the Monk at Desert level 14, the Duelist at Swamp level 23 and the Engineer at Winter level 32 (the user's decision); with the exchange off the resource shop shows "Shop unavailable" and buys nothing, because the original body starts a real-money purchase (kept for safety, awaiting the user's approval). Faithful also keeps what offline play always needed: the Wizard is present from the start, and companions get 30% of the leader's real experience (the restored party fix).
 
 ## 8. Architecture contract (code-discipline)
 
@@ -391,6 +391,11 @@ Do not build everything at once. Finish a phase, run the checker and its tests, 
 ## 13. Report at the end of every phase
 
 What was built (files), checker result, tests run and their results, what was deferred and why, every deviation from the concept or from a [DEFAULT], and new open questions. Keep `DECISIONS.md` in step.
+
+**Version and test build at every stop (user, 2026-12-08).**
+- Version syntax `<full version>.<major stable update>.<minor update><bugfix>`. The bugfix is a letter after the minor number (`0.0.2a`) [DEFAULT, confirm]. Phases 0-4 and 9a are `v0.0.1`. Each later phase adds one minor update (`0.0.2`, `0.0.3`, …), fixes between phases add a bugfix letter, and finishing every phase of §11 makes `v0.1.0`.
+- The version lives in one place, `launcher/Directory.Build.props` (`<Version>`), and is stamped on `EEH.Launcher.exe` and `eeh-core.exe`.
+- At the end of every phase (after the commit), publish the app and the CLI from the committed sources, Release, `win-x64`, framework-dependent, into `launcher/releases/EEH-Launcher-v<version>/` (git-ignored), start it once to check it opens, and give the user the path.
 
 ## 14. Open questions for the user
 

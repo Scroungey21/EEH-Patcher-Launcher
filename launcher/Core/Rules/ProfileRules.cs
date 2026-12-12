@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Rules/ProfileRules.cs
-// WHAT: Pure decisions about profiles (BUILD_PROMPT 5.3, 7.3; launcher/ARCHITECTURE.md section 7, Phase 3 profile store): new profile ids, the adopted and default names, the name check, the names of a duplicate and of a restored deleted profile, a new profile's defaults, which profile is active, and the refusals of delete and switch in their order.
+// WHAT: Pure decisions about profiles (BUILD_PROMPT 5.3, 7.3; launcher/ARCHITECTURE.md section 7, Phase 3 profile store): new profile ids, the adopted and default names, the name check, the names of a duplicate and of a restored deleted profile, a new profile's defaults (Phase 5: every switch written off), the adopted Main's (every switch on), the migration of a profile from before Phase 5, the once-only seed of the bundled Faithful profile, which profile is active, and the refusals of delete and switch in their order.
 // ROLE: Rules
-// TALKS TO: launcher/Core/Shapes/ActiveProfileRecord.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProfileDisplay.cs
+// TALKS TO: launcher/Core/Shapes/ActiveProfileRecord.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/FlagCatalogue.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProfileDisplay.cs, launcher/Core/Rules/FlagFileRules.cs
 // EDIT HERE: the name limits and the default display are the constants in SETUP; the sentences of the refusals are there too.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -14,6 +14,7 @@ namespace EEH.Core.Rules;
 public static class ProfileRules
 {
     public const string AdoptedName = "Main";
+    public const string FaithfulName = "Faithful";
     public const int MaximumNameLength = 40;
     private const string IdPrefix = "profile-";
     private const string StampFormat = "yyyyMMdd-HHmmss";
@@ -138,10 +139,38 @@ public static class ProfileRules
         return names.Any(other => string.Equals(other, name, StringComparison.OrdinalIgnoreCase));
     }
 
-    // A new profile's defaults (launcher/DECISIONS.md, Phase 3 design): no mods, no flags, 1920 x 1080 fullscreen, ReShade on.
-    public static Profile NewProfile(string id, string name, DateTimeOffset created)
+    // A new profile's defaults (launcher/DECISIONS.md, Phase 3 design and Phase 5 new profiles): no mods, 1920 x 1080 fullscreen, ReShade on, and every
+    // switch of the catalogue written explicitly off (the game as shipped). Without a catalogue the map stays empty, which reads as a profile from before
+    // Phase 5 (every switch on): only adoption builds on that; profile-create refuses without a catalogue (FlagFileRules.NewProfileRefusal).
+    public static Profile NewProfile(string id, string name, DateTimeOffset created, FlagCatalogue? catalogue = null)
     {
-        return new Profile(id, name, created, [], new Dictionary<string, bool>(), new ProfileDisplay(DefaultWidth, DefaultHeight, false), true);
+        IReadOnlyDictionary<string, bool> flags = catalogue is null ? new Dictionary<string, bool>() : FlagFileRules.Uniform(catalogue, _ => false);
+        return new Profile(id, name, created, [], flags, new ProfileDisplay(DefaultWidth, DefaultHeight, false), true);
+    }
+
+    // The adopted "Main" (Phase 5): the live save was played with every change built in, so every switch is written on.
+    public static Profile AdoptedProfile(string id, DateTimeOffset created, FlagCatalogue? catalogue)
+    {
+        Profile profile = NewProfile(id, AdoptedName, created);
+        return catalogue is null ? profile : profile with { Flags = FlagFileRules.Uniform(catalogue, _ => true) };
+    }
+
+    // A profile from before Phase 5 (an empty flags map) with every switch written on, which is what it played with; null when it needs no
+    // migration (flags already written, or no catalogue to write).
+    public static Profile? Migrated(Profile profile, FlagCatalogue? catalogue)
+    {
+        return profile.Flags.Count == 0 && catalogue is not null ? profile with { Flags = FlagFileRules.Uniform(catalogue, _ => true) } : null;
+    }
+
+    // The bundled Faithful profile (Phase 5) is decided once, only on a store that adopted the live save (an active profile exists): Decided says to
+    // write seeded.json now, Create to write the Faithful profile first (not when a profile is already called "Faithful", case ignored).
+    public static (bool Decided, bool Create) FaithfulSeed(bool seededBefore, IReadOnlyList<Profile> profiles, string? activeId)
+    {
+        if (seededBefore || activeId is null || profiles.All(profile => profile.Id != activeId))
+        {
+            return (false, false);
+        }
+        return (true, !IsTaken(FaithfulName, profiles.Select(profile => profile.Name).ToList()));
     }
 
     // The active profile: the one active.json names when it exists; else (active.json missing or naming no profile) the oldest profile without a stored

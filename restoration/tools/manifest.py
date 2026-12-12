@@ -20,9 +20,13 @@ def patch_manifest():
         if len(p["changedMethods"]) > 4:
             methods += f" (+{len(p['changedMethods']) - 4})"
         toggle = {True: "optional (flag)", False: "always on"}.get(c.get("toggle"), "core")
-        res = latest.get(f"patch:{p['name']}")
+        if c.get("switch"):
+            toggle += f" (hosts switch {c['switch']})"
         rows.append(f"| {p['name']} | {c['class']}{' (review)' if c.get('review') else ''} | {p['status']} | "
                     f"{toggle} | `{methods}` | {c['why']} |")
+    reported = {p["name"] for p in report["patches"]}
+    switches = [f"| {name} | {c['class']} | {'optional (flag)' if c.get('toggle') else 'always on'} | {c['why']} |"
+                for name, c in classes.items() if name != "_comment" and name not in reported]
     L = ["# Patch manifest (generated)", "",
          f"Source assembly SHA-256 `{report['sourceSha256']}` (Steam build, `Assembly-CSharp.dll.orig`).",
          "Generated from the patcher's own report (`IlPatcher ... --report`) and `data/patch_classes.json`.",
@@ -30,6 +34,11 @@ def patch_manifest():
          "tracked per feature in INVENTORY.md / BENCHMARK.md.", "",
          "Classes: " + ", ".join(f"{k} {v}" for k, v in counts.most_common()), "",
          "| Patch | Class | Static | Toggle | Methods changed | Why |", "|---|---|---|---|---|---|", *rows]
+    if switches:   # Phase 5: runtime switches that are not patch names (the user's decision of 2026-12-07), checked inside the helper
+        L += ["", "## Helper switches (not patches)", "",
+              "Runtime switches of `eeh_flags.json` that live inside EEHOffline, not in a patch of their own; "
+              "the core patch that hosts each one says so in its Toggle column.", "",
+              "| Switch | Class | Toggle | Why |", "|---|---|---|---|", *switches]
     (paths.DOCS / "PATCH_MANIFEST.md").write_text("\n".join(L) + "\n", encoding="utf-8")
 
 
@@ -52,6 +61,7 @@ def issues():
 
 
 if __name__ == "__main__":
+    paths.DOCS.mkdir(parents=True, exist_ok=True)   # EEH_DOCS_DIR may name a new scratch folder
     patch_manifest()
     issues()
     print("wrote PATCH_MANIFEST.md, ISSUES.md")

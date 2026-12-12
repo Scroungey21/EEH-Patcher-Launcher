@@ -1,0 +1,30 @@
+{
+  "patcher_build": true,
+  "helper_build": true,
+  "patcher_ran": true,
+  "il_valid": true,
+  "patched_matches_live": true,
+  "helper_matches_live": true,
+  "flag_sites": true,
+  "patches": {
+    "applied": 81,
+    "no-op": 1,
+    "failed": 0
+  },
+  "flag_site_patches": [
+    "Patch_AccountState_AddExp_DeadGetExp",
+    "Patch_BaseGameManager_Awake_RestoreHeroExp",
+    "Patch_FinishLevelHelper_GetFullExp_RepeatBonus",
+    "Patch_FinishLevelHelper_GetPartyExp_Rate",
+    "Patch_FollowFinger_MapDragSpeed",
+    "Patch_HeroControl_NoLeftRoll",
+    "Patch_HeroType_IsAvailable_UnlockAll",
+    "Patch_HomeTeleportArrive_SkipTutorial",
+    "Patch_RaidIntroDelay_Halve(BossRaidGameManager)",
+    "Patch_RaidIntroDelay_Halve(DarkTowerRaidGameManager)",
+    "Patch_ResourcesShopItem_ButtonClicked",
+    "Patch_ResourcesShopItem_SetProductInfo_ShowAmount",
+    "Patch_ResourcesShopItem_SetProduct_ShowAmount"
+  ],
+  "ledger": "recorded"
+}

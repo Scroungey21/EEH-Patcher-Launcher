@@ -47,6 +47,15 @@ public class PlayRulesTests
         Assert.Contains("did not finish", interrupted.Value.Message);
     }
 
+    // Phase 5: the Superseded row's reason already says "Repair puts the current patch in place", so the gate does not add its own Repair sentence.
+    [Fact]
+    public void TheGateSaysRepairOnce()
+    {
+        var superseded = PlayRules.GateRefusal(Status(PatchState.PatchedOutdated, "The live helper is older. Repair puts the current patch in place."));
+        Assert.Equal("Play needs the offline patch applied and verified. The live helper is older. Repair puts the current patch in place.", superseded!.Value.Message);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(superseded.Value.Message, "Repair"));
+    }
+
     [Fact]
     public void EndingsAndTheSentinel()
     {

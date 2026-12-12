@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/IlPatcherConnection.cs
-// WHAT: The repository's IlPatcher (BUILD_PROMPT 3, 5.2): where the shipped patcher and helper are (Patcher\ and Patcher\Helper\ next to the program), which patcher build a program is (the SHA-256 of its IlPatcher.dll), and one patcher run out of process (Assembly-CSharp.dll.orig into an output folder) with its report, output hash, IL check and patcher.log. Stops only the process it started.
+// WHAT: The repository's IlPatcher (BUILD_PROMPT 3, 5.2): where the shipped patcher, helper and switch catalogue are (Patcher\, Patcher\Helper\ and Patcher\flags.json next to the program), which patcher build a program is (the SHA-256 of its IlPatcher.dll), and one patcher run out of process (Assembly-CSharp.dll.orig into an output folder, checked against the helper it will run with) with its report, output hash, IL check and patcher.log. Stops only the process it started.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Shapes/PatcherRun.cs, launcher/Core/Shapes/PatchOutcome.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/ProcessJobConnection.cs
 // EDIT HERE: the folder and file names, the validation line and the time limit are the constants in SETUP. IlPatcher runs out of process because its
@@ -26,6 +26,7 @@ public static class IlPatcherConnection
     private const string PatcherProgramName = "IlPatcher.exe";
     private const string PatcherLibraryName = "IlPatcher.dll";
     private const string HelperName = "EEHOffline.dll";
+    private const string CatalogueName = "flags.json";
     private const string ValidationMarker = "[validate] all branch/switch/handler targets present";
     private static readonly TimeSpan RunLimit = TimeSpan.FromSeconds(300);
 
@@ -33,6 +34,11 @@ public static class IlPatcherConnection
     public static string ShippedPatcherPath => Path.Combine(AppContext.BaseDirectory, PatcherFolderName, PatcherProgramName);
 
     public static string ShippedHelperPath => Path.Combine(AppContext.BaseDirectory, PatcherFolderName, HelperFolderName, HelperName);
+
+    // Phase 5: the switch catalogue the build wrote next to the shipped patcher (Patcher\flags.json); its text, or null when missing or unreadable.
+    public static string ShippedCataloguePath => Path.Combine(AppContext.BaseDirectory, PatcherFolderName, CatalogueName);
+
+    public static string? ReadCatalogueText() => FileSystemConnection.ReadSharedText(ShippedCataloguePath);
 
     // The Assembly-CSharp.dll a run writes into its output folder.
     public static string OutputAssemblyPath(string outputFolder) => Path.Combine(outputFolder, OutputAssemblyName);
@@ -66,9 +72,11 @@ public static class IlPatcherConnection
         }
     }
 
-    // Runs "<patcher> <original> <output>\Assembly-CSharp.dll --report <output>\patch_report.json" and reads what it left. The three output files are
-    // deleted first, so a stale file never passes as fresh; nothing is written next to the original. After RunLimit only this process (and its children) is stopped.
-    public static PatcherRun Run(string patcherProgram, string originalPath, string outputFolder)
+    // Runs "<patcher> <original> <output>\Assembly-CSharp.dll --report <output>\patch_report.json [--helper <helper>]" and reads what it left. The three
+    // output files are deleted first, so a stale file never passes as fresh; nothing is written next to the original. With a helper (Phase 5) the patcher
+    // proves every EEHOffline member the patched IL calls exists in that helper and its switch catalogue matches, before it writes (a patcher from before
+    // Phase 5 does not know --helper and exits with its usage line). After RunLimit only this process (and its children) is stopped.
+    public static PatcherRun Run(string patcherProgram, string originalPath, string outputFolder, string? helper = null)
     {
         string output = OutputAssemblyPath(outputFolder);
         string report = Path.Combine(outputFolder, ReportName);
@@ -78,7 +86,8 @@ public static class IlPatcherConnection
             return NotStarted($"The old patcher output could not be removed: {stale}");
         }
         var clock = Stopwatch.StartNew();
-        (int? exitCode, string text, string? problem) = Execute(patcherProgram, [originalPath, output, "--report", report]);
+        string[] arguments = helper is null ? [originalPath, output, "--report", report] : [originalPath, output, "--report", report, "--helper", helper];
+        (int? exitCode, string text, string? problem) = Execute(patcherProgram, arguments);
         WriteLog(Path.Combine(outputFolder, LogName), text);
         (IReadOnlyList<PatchOutcome>? patches, string? source) = ReadReport(report);
         var run = new PatcherRun(

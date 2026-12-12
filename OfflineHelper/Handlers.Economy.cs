@@ -137,12 +137,26 @@ namespace EEHOffline
             if (!GameTypes.FundsHas(have, price))
                 return new HandlerResult { ReturnCode = 32609, Params = new Dictionary<byte, object>() }; // CustomErrorCode.UnlockHeroFailed
 
+            // Phase 5: the Mage and the premium heroes get their FIXED ids (CampaignRules: Mage 3,
+            // Pandaren 4, Duelist 5, Engineer 6), the ids CreateAllHeroesOffline and the exp/party/
+            // inventory keys use; max+1 could collide with them. A fixed id already taken means the
+            // hero is owned (or the id is held) -> UnlockHeroFailed, nothing charged. Other types
+            // keep the old max+1 rule.
             var heroes = GameTypes.HeroesDict();
-            long newId = 0;
-            foreach (var k in heroes.Keys) { long id = Convert.ToInt64(k); if (id >= newId) newId = id + 1; }
+            long newId = CampaignRules.FixedHeroId(heroTypeByte);
+            if (newId >= 0 && SaveManager.HeroById(newId) != null)
+                return new HandlerResult { ReturnCode = 32609, Params = new Dictionary<byte, object>() }; // CustomErrorCode.UnlockHeroFailed
+            if (newId < 0)
+            {
+                newId = 0;
+                foreach (var k in heroes.Keys) { long id = Convert.ToInt64(k); if (id >= newId) newId = id + 1; }
+            }
             long[] partyIds = new long[0];
             object newHero = GameTypes.CreateNewHero((int)newId, heroTypeBoxed, partyIds); // also seeds CommonItems with default gear
             GameTypes.UpdateHero(newHero);
+            // A paid unlock of a premium hero counts as earned, so it survives a restart while
+            // "All heroes available" is off (CreateAllHeroesOffline recreates earned heroes).
+            if (CampaignRules.IsPremiumType(heroTypeByte)) GameTypes.KeysSetInt(CampaignRules.EarnedKey(heroTypeByte), 1);
 
             var resp = new Dictionary<byte, object>
             {

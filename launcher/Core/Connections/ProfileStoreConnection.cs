@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Connections/ProfileStoreConnection.cs
-// WHAT: The data folder's profiles\ store (BUILD_PROMPT 7.3, 7.6): profiles\<id>\profile.json, profiles\active.json, and profiles\<id>\save\ (the stored slot of an inactive profile, SaveGuard layout plus backup.json). Reads and writes them through .writing folders and files and a rename, and removes a profile through <id>.deleting.
+// WHAT: The data folder's profiles\ store (BUILD_PROMPT 7.3, 7.6): profiles\<id>\profile.json, profiles\active.json, profiles\seeded.json (Phase 5: the bundled Faithful profile was seeded), and profiles\<id>\save\ (the stored slot of an inactive profile, SaveGuard layout plus backup.json). Reads and writes them through .writing folders and files and a rename, and removes a profile through <id>.deleting.
 // ROLE: Connections
-// TALKS TO: launcher/Core/Shapes/ActiveProfileRecord.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/SaveFolderConnection.cs
+// TALKS TO: launcher/Core/Shapes/ActiveProfileRecord.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/SeededProfilesRecord.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/SaveFolderConnection.cs
 // EDIT HERE: the folder and file names are the constants in SETUP.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -15,6 +15,7 @@ public static class ProfileStoreConnection
 {
     private const string FolderName = "profiles";
     private const string ActiveFileName = "active.json";
+    private const string SeededFileName = "seeded.json";
     private const string SlotFolderName = "save";
     private const string WritingSuffix = ".writing";
     private const string DeletingSuffix = ".deleting";
@@ -62,6 +63,48 @@ public static class ProfileStoreConnection
         {
             DataFolderConnection.AppendLogLine($"ProfileStoreConnection.ReadActive: could not read {path}: {problem.Message}");
             return null;
+        }
+    }
+
+    // Phase 5: profiles\seeded.json. Null when there is no file; a file that does not read counts as seeded (logged), so Faithful is never
+    // seeded twice.
+    public static SeededProfilesRecord? ReadSeeded()
+    {
+        string path = Path.Combine(Root, SeededFileName);
+        string? text = FileSystemConnection.ReadSharedText(path);
+        if (text is null)
+        {
+            return FileSystemConnection.Exists(path) ? Unreadable(path, "it is there but cannot be read (another program may hold it)") : null;
+        }
+        try
+        {
+            return JsonSerializer.Deserialize<SeededProfilesRecord>(text) ?? new SeededProfilesRecord(DateTimeOffset.MinValue);
+        }
+        catch (JsonException problem)
+        {
+            return Unreadable(path, problem.Message);
+        }
+    }
+
+    // seeded.json that is there but cannot be read or parsed counts as seeded (never a second Faithful profile), logged; nothing rewrites it.
+    private static SeededProfilesRecord Unreadable(string path, string why)
+    {
+        DataFolderConnection.AppendLogLine($"ProfileStoreConnection.ReadSeeded: could not read {path}, taken as seeded: {why}");
+        return new SeededProfilesRecord(DateTimeOffset.MinValue);
+    }
+
+    public static bool WriteSeeded(SeededProfilesRecord record)
+    {
+        string path = Path.Combine(Root, SeededFileName);
+        try
+        {
+            FileSystemConnection.WriteTextAtomic(path, JsonSerializer.Serialize(record, Indented));
+            return true;
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            DataFolderConnection.AppendLogLine($"ProfileStoreConnection.WriteSeeded: could not write {path}: {problem.Message}");
+            return false;
         }
     }
 

@@ -1,8 +1,8 @@
 // FILE: launcher/Core/Rules/GameplayRules.cs
-// WHAT: Pure decisions of the Gameplay and graphics panel's lists (BUILD_PROMPT 5.5): restoration/data/patch_classes.json read entry by entry (its "_comment" string skipped), the Gameplay changes and Comfort rows of one class with the concept's titles (the two raid entries as one row), locked on while a patch has no runtime toggle (ISS-005), and the mode they add up to.
+// WHAT: Pure decisions of the Gameplay and graphics panel's lists (BUILD_PROMPT 5.5, Phase 5): the Gameplay changes and Comfort rows from the shipped switch catalogue (one row per flag key, in its order, with the concept's titles and patch_classes.json's reason when the install has one), switchable only while the capability guard passes and "Locked on" otherwise; without a catalogue the rows of restoration/data/patch_classes.json (read entry by entry, its "_comment" string skipped, the two raid entries as one row), all locked on; and the mode they add up to.
 // ROLE: Rules
-// TALKS TO: launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/GameplayMode.cs, launcher/Core/Shapes/PatchClassEntry.cs
-// EDIT HERE: the class names are the constants in SETUP and the titles are TitleOf; a patch without a title shows its own name.
+// TALKS TO: launcher/Core/Shapes/FlagCatalogue.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/GameplayMode.cs, launcher/Core/Shapes/PatchClassEntry.cs, launcher/Core/Rules/FlagFileRules.cs
+// EDIT HERE: the class names are the constants in SETUP and the titles are TitleOf; a key without a title shows its own name. patch_classes.json's "toggle" gates nothing here (Phase 5): it feeds restoration/tools/manifest.py only.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.Text.Json;
@@ -61,31 +61,45 @@ public static class GameplayRules
         }
     }
 
-    // The rows of one class in file order: Locked while the patch has no runtime toggle (shown "Locked on"), On the profile's flag for a switchable one
-    // (off when the profile has none). Entries with the same title ("Patch_RaidIntroDelay_Halve(...)" twice) become one row.
-    public static IReadOnlyList<GameplayEntry> EntriesOf(IReadOnlyDictionary<string, PatchClassEntry> classes, string wantedClass, IReadOnlyDictionary<string, bool> profileFlags)
+    // The rows of one class. With a catalogue: its keys of that class (gameplay keys for gameplay_modification, the rest for qol) in catalogue order;
+    // switchable (the guard passes): On is the profile's effective flag; otherwise Locked and On (the patch runs every change). Without one: Phase 4's
+    // patch_classes.json rows, all locked on (nothing can switch).
+    public static IReadOnlyList<GameplayEntry> EntriesOf(FlagCatalogue? catalogue, IReadOnlyDictionary<string, PatchClassEntry> classes, string wantedClass,
+        IReadOnlyDictionary<string, bool> effective, bool switchable)
+    {
+        if (catalogue is null)
+        {
+            return ClassRows(classes, wantedClass);
+        }
+        bool gameplay = wantedClass == GameplayClass;
+        return catalogue.Keys
+            .Where(key => FlagFileRules.IsGameplay(catalogue, key) == gameplay)
+            .Select(key => new GameplayEntry(key, wantedClass, TitleOf(key), !switchable || effective.GetValueOrDefault(key), !switchable, WhyOf(classes, key)))
+            .ToList();
+    }
+
+    // patch_classes.json's reason for a flag key: the first entry whose name, without a "(...)" suffix, is the key.
+    private static string? WhyOf(IReadOnlyDictionary<string, PatchClassEntry> classes, string key)
+    {
+        return classes.FirstOrDefault(pair => BaseName(pair.Key) == key).Value?.Why;
+    }
+
+    // Without a catalogue: the entries of one class in file order, entries with the same base name ("Patch_RaidIntroDelay_Halve(...)" twice) as one row.
+    private static IReadOnlyList<GameplayEntry> ClassRows(IReadOnlyDictionary<string, PatchClassEntry> classes, string wantedClass)
     {
         var rows = new List<GameplayEntry>();
         foreach ((string name, PatchClassEntry entry) in classes.Where(pair => pair.Value.Class == wantedClass))
         {
             string patch = BaseName(name);
-            bool locked = entry.Toggle != true;
-            bool on = locked || (profileFlags.TryGetValue(patch, out bool flag) && flag);
-            var row = new GameplayEntry(patch, entry.Class, TitleOf(patch), on, locked, entry.Why);
-            int same = rows.FindIndex(existing => existing.Patch == patch);
-            if (same < 0)
+            if (rows.All(existing => existing.Patch != patch))
             {
-                rows.Add(row);
-            }
-            else
-            {
-                rows[same] = rows[same] with { Locked = rows[same].Locked || locked, On = rows[same].On || on };
+                rows.Add(new GameplayEntry(patch, entry.Class, TitleOf(patch), true, true, entry.Why));
             }
         }
         return rows;
     }
 
-    // The concept's plain title of a patch; a patch without one shows its own name.
+    // The concept's plain title of a switch; a key without one shows its own name.
     private static string TitleOf(string patch)
     {
         return patch switch
@@ -94,6 +108,8 @@ public static class GameplayRules
             "Patch_HeroType_IsAvailable_UnlockAll" => "All heroes available",
             "Patch_FinishLevelHelper_GetFullExp_RepeatBonus" => "Three times the experience on replayed missions",
             "Patch_AccountState_AddExp_DeadGetExp" => "Fallen party members still earn experience",
+            "GrantAreaClearPotions" => "Five health and five mana flasks for each cleared area",
+            "SwapResourcesForPackage" => "Gold and crystal exchange in the resource shop",
             "Patch_HomeTeleportArrive_SkipTutorial" => "Skip the home tutorial",
             "Patch_RaidIntroDelay_Halve" => "Raid intro shortened from 10 to 5 seconds",
             "Patch_HeroControl_NoLeftRoll" => "No roll on left double-click",
@@ -109,14 +125,14 @@ public static class GameplayRules
         return open > 0 ? name[..open] : name;
     }
 
-    // Faithful unless the profile switched on a gameplay change it may choose; a locked row is built into the patch, not a choice (ISS-005), so it does not make the mode Custom.
+    // Custom while any gameplay change is on, a locked-on one included (a patch that cannot switch is not faithful); Faithful when every one is off.
     public static GameplayMode ModeOf(IReadOnlyList<GameplayEntry> gameplay)
     {
-        return gameplay.Any(entry => entry.On && !entry.Locked) ? GameplayMode.Custom : GameplayMode.Faithful;
+        return gameplay.Any(entry => entry.On) ? GameplayMode.Custom : GameplayMode.Faithful;
     }
 
-    // Faithful is fully faithful only when no gameplay row is locked on; false shows the ISS-005 note beside the Faithful mode.
-    public static bool FaithfulAvailable(IReadOnlyList<GameplayEntry> gameplay) => !gameplay.Any(entry => entry.Locked);
+    // The mode can be chosen only when no gameplay row is locked on.
+    public static bool ModeChoosable(IReadOnlyList<GameplayEntry> gameplay) => !gameplay.Any(entry => entry.Locked);
 
     // ===== 3. RUN: what executes when this file is used =====
     // (none: called by launcher/Core/Actions/LaunchOptionsActions.cs and launcher/Tests/Rules/GameplayRulesTests.cs)

@@ -1,6 +1,6 @@
 <!--
 FILE: launcher/Tests/EEH.Tests.csproj
-WHAT: Builds the test program: xUnit rule tests and Avalonia headless screen tests.
+WHAT: Builds the test program: xUnit rule tests and Avalonia headless screen tests (Phase 5: with the helper's pure files OfflineHelper/FlagsFile.cs, the eeh_flags.json reader, and OfflineHelper/CampaignRules.cs, the area and earn-route table, compiled in as linked files).
 ROLE: build
 TALKS TO: launcher/Core/EEH.Core.csproj, launcher/Cli/EEH.Cli.csproj, launcher/App/EEH.Launcher.csproj, launcher/Tests/FakeGame/EEH.FakeGame.csproj, launcher/Tests/FakeAndroidDebugBridge/EEH.FakeAndroidDebugBridge.csproj
 -->
@@ -32,6 +32,13 @@ TALKS TO: launcher/Core/EEH.Core.csproj, launcher/Cli/EEH.Cli.csproj, launcher/A
     <ProjectReference Include="..\Cli\EEH.Cli.csproj" />
     <ProjectReference Include="..\App\EEH.Launcher.csproj" />
   </ItemGroup>
+  <!-- Phase 5 (plan B7): the helper's strict eeh_flags.json reader, compiled into the tests from its one source, so FlagFileRulesTests proves the launcher's
+       bytes parse to the same map in the helper. Pure System code (no Unity), C# 7.3; never edited here. -->
+  <ItemGroup>
+    <Compile Include="..\..\OfflineHelper\FlagsFile.cs" Link="Linked\FlagsFile.cs" />
+    <Compile Include="..\..\OfflineHelper\CampaignRules.cs" Link="Linked\CampaignRules.cs" />
+  </ItemGroup>
+
   <!-- Phase 4: the fake test game is its own program (launcher/Tests/FakeGame/EEH.FakeGame.csproj). Its sources are not compiled into the tests; the
        reference only builds it first. Tests find it with FakeGameFixture (launcher/Tests/FakeGame/bin/<configuration>/net10.0/eeh-fake-game.exe). -->
   <ItemGroup>

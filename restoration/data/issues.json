@@ -39,11 +39,12 @@
     {
       "id": "ISS-005",
       "severity": "high",
-      "state": "open",
+      "state": "resolved",
       "area": "fidelity",
       "title": "Gameplay modifications and QoL are baked into the core patch with no toggle",
       "evidence": "patch_classes.json: 4 gameplay_modification patches (unlock all heroes, 60% party exp, x3 replay exp, dead members get exp) and 4 qol patches (no left-click roll, map drag speed, raid intro halved x2) have toggle=false. The spec requires the faithful restoration to be playable without optional changes.",
-      "plan": "Move each one behind a config flag that EEHOffline reads at runtime, the same way skip_tutorial.flag works, with defaults matching the original game. Unlocking premium heroes needs a decision: those heroes were real-money content, so the offline economy has to make them obtainable somehow. Mechanism and the launcher side are specified in launcher/BUILD_PROMPT.md 7.7 (EEHOffline.Flags, eeh_flags.json written per profile at launch) and phase 5, marked required."
+      "plan": "Move each one behind a config flag that EEHOffline reads at runtime, the same way skip_tutorial.flag works, with defaults matching the original game. The premium heroes (the Monk, the Duelist, the Engineer) were unreleased placeholders in the original client, never obtainable, so with unlock-all off they need an offline route (decided by the user on 2026-12-07: earned by clearing campaign areas). Mechanism and the launcher side: launcher/BUILD_PROMPT.md 7.7 and phase 5.",
+      "resolution": "Phase 5 (2026-12-12): every gameplay_modification and qol patch, plus the two former hidden core changes (GrantAreaClearPotions, SwapResourcesForPackage), branches at run time on EEHOffline.Flags, read once per process from <game>/eeh_flags.json; an absent file, key, non-bool value or malformed file is the original game. The launcher writes the active profile's file before every Play (Patcher/flags.json is the catalogue; Faithful sets the six gameplay keys false; a bundled Faithful profile is seeded). Evidence: ledger rows launcher.phase5.flags_deploy (2026-12-12T18:24:23, the real deploy), scenario.faithful_flags, scenario.custom_all_on, scenario.qol_off_flags and save.premium_earn (2026-12-12, each with the helper's [EEHFlags] line matching the written map). What Faithful still does not restore exactly is ISS-017."
     },
     {
       "id": "ISS-006",
@@ -144,6 +145,33 @@
       "title": "Gameplay coverage needs an in-process test driver",
       "evidence": "The smoke tests cover boot only. 390+ inventory items are untested.",
       "plan": "Add a scenario runner inside EEHOffline.dll, active only when a test scenario file exists. It loads scenes, calls game APIs, asserts state, and writes JSON results the ledger can read."
+    },
+    {
+      "id": "ISS-017",
+      "severity": "low",
+      "state": "open",
+      "area": "fidelity",
+      "title": "Faithful mode still differs from the original game in four known ways",
+      "evidence": "Phase 5 review (2026-12-12) of the Faithful map (every gameplay switch off): 1) the Wizard is present from the start, as offline play always gave it (the original unlocked it through the server); 2) companions get 30% of the leader's real experience, the restored party fix (FixPartyExp), not the original's server share; 3) with SwapResourcesForPackage off the resource shop shows 'Shop unavailable' and buys nothing, where the original ButtonClicked body starts PurchasesTool.BuyProduct, a real-money Steam purchase; 4) with Patch_HeroType_IsAvailable_UnlockAll off the three unreleased heroes are earned by clearing Desert (14), Swamp (23) and Winter (32), where the original never offered them.",
+      "plan": "Items 1, 2 and 4 are offline adaptations the user accepted (4 is the user's decision of 2026-12-07). Item 3 is kept for safety, since no switch may start a real purchase, and awaits the user's approval or another off behaviour. The launcher's Faithful note on the Gameplay screen lists all four."
+    },
+    {
+      "id": "ISS-018",
+      "severity": "medium",
+      "state": "open",
+      "area": "patch",
+      "title": "Inventory persist appended to AccountState.AddGeneratedItems never runs",
+      "evidence": "Phase 5 review (2026-12-12, static, not proven at run time; the pre-Phase-5 build 7DEA... has it too): AppendCallBeforeLastRet inserts the PersistInventory call before the method's last ret, but that ret is both the finally handler's end and the target of the leave, so the call sits inside the finally range after endfinally and is unreachable. ValidateAllMethods does not catch it.",
+      "plan": "Insert the call at the leave target and retarget the leave (or append it after the handler and move HandlerEnd), add a validator rule against instructions after endfinally or endfilter inside a handler range, then prove with a scenario that generated items persist. Deferred from the Phase 5 fix stage: core IL that Phase 5 did not touch."
+    },
+    {
+      "id": "ISS-019",
+      "severity": "low",
+      "state": "open",
+      "area": "patch",
+      "title": "Quest-reward patch references System.Private.CoreLib; SteamManager patch uses stsfld on an instance field",
+      "evidence": "Phase 5 review (2026-12-12, static, PEVerify; present in the pre-Phase-5 build 7DEA... too): Patch_UIQuestDetails_OnCompleteQuest_GrantReward imports typeof(List<>) from the patcher's own runtime, so the patched assembly gains a System.Private.CoreLib 10.0.0.0 reference that Unity 4.6 Mono does not have ('Unable to resolve token' at castclass List`1<InvGameItem>); SteamManager::Awake carries stsfld to the instance field m_bInitialized ('Expected static field').",
+      "plan": "Import List<> through the module's own mscorlib reference, use ldarg.0 + stfld in the SteamManager patch, and add a check that the patch adds no assembly reference outside the game's own set. Deferred from the Phase 5 fix stage: core IL that Phase 5 did not touch; prove at run time when fixed."
     }
   ]
 }

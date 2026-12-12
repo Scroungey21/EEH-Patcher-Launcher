@@ -64,6 +64,8 @@ public class ErrorCodeTests
     [InlineData(ErrorCode.AdbDeviceOffline, "ADB_DEVICE_OFFLINE")]
     [InlineData(ErrorCode.AdbPackageNotInstalled, "ADB_PACKAGE_NOT_INSTALLED")]
     [InlineData(ErrorCode.AdbFailed, "ADB_FAILED")]
+    [InlineData(ErrorCode.FlagsUnsupported, "FLAGS_UNSUPPORTED")]
+    [InlineData(ErrorCode.FlagsWriteFailed, "FLAGS_WRITE_FAILED")]
     public void EachCodeWritesAndReadsItsWireName(ErrorCode code, string wireName)
     {
         string json = JsonSerializer.Serialize(code);

@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Rules/ProfileRulesTests.cs
-// WHAT: Tests the profile rules: new ids and their "-n" suffix, which texts are ids (never a path), the name check (empty, too long, control characters, taken, renaming in another case), the default, duplicate and restored names, a new profile's defaults, which profile is active, and the delete and switch refusals in their order.
+// WHAT: Tests the profile rules: new ids and their "-n" suffix, which texts are ids (never a path), the name check (empty, too long, control characters, taken, renaming in another case), the default, duplicate and restored names, a new profile's defaults, the Phase 5 switch maps of new, adopted and migrated profiles and the once-only Faithful seed, which profile is active, and the delete and switch refusals in their order.
 // ROLE: Tests
-// TALKS TO: launcher/Core/Rules/ProfileRules.cs, launcher/Core/Shapes/ActiveProfileRecord.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProfileDisplay.cs
+// TALKS TO: launcher/Core/Rules/ProfileRules.cs, launcher/Core/Shapes/ActiveProfileRecord.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProfileDisplay.cs, launcher/Core/Shapes/FlagCatalogue.cs, launcher/Tests/Rules/GameplayRulesTests.cs
 
 using EEH.Core.Rules;
 using EEH.Core.Shapes;
@@ -117,6 +117,40 @@ public class ProfileRulesTests
         Assert.Empty(profile.Flags);
         Assert.Equal(new ProfileDisplay(1920, 1080, false), profile.Display);
         Assert.True(profile.Reshade);
+    }
+
+    // Phase 5: a new profile has every catalogue switch written off, the adopted Main every one on, a profile from before Phase 5 is
+    // migrated to every switch on (once: a written map is left alone), and the Faithful seed is decided once, only with an active profile.
+    [Fact]
+    public void PhaseFiveFlagsOfNewAdoptedAndMigratedProfiles()
+    {
+        FlagCatalogue catalogue = GameplayRulesTests.PhaseFiveCatalogue;
+        Profile created = ProfileRules.NewProfile("profile-20261206-213005", "Profile 2", Early, catalogue);
+        Assert.Equal(catalogue.Keys, created.Flags.Keys);
+        Assert.All(created.Flags.Values, Assert.False);
+        Profile main = ProfileRules.AdoptedProfile("profile-20261206-213005", Early, catalogue);
+        Assert.Equal((ProfileRules.AdoptedName, 10), (main.Name, main.Flags.Count));
+        Assert.All(main.Flags.Values, Assert.True);
+        Assert.Empty(ProfileRules.AdoptedProfile("profile-20261206-213005", Early, null).Flags);
+        Profile old = ProfileRules.NewProfile("profile-20261206-213005", "Old", Early);
+        Profile migrated = ProfileRules.Migrated(old, catalogue)!;
+        Assert.All(migrated.Flags.Values, Assert.True);
+        Assert.Equal(catalogue.Keys, migrated.Flags.Keys);
+        Assert.Null(ProfileRules.Migrated(created, catalogue));
+        Assert.Null(ProfileRules.Migrated(old, null));
+    }
+
+    [Fact]
+    public void TheFaithfulSeedIsDecidedOnceAfterAdoption()
+    {
+        Profile main = Make("profile-20260101-000000", "Main", 0);
+        Assert.Equal((false, false), ProfileRules.FaithfulSeed(false, [], null));
+        Assert.Equal((false, false), ProfileRules.FaithfulSeed(false, [main], null));
+        Assert.Equal((false, false), ProfileRules.FaithfulSeed(false, [main], "profile-20990101-000000"));
+        Assert.Equal((true, true), ProfileRules.FaithfulSeed(false, [main], main.Id));
+        Assert.Equal((false, false), ProfileRules.FaithfulSeed(true, [main], main.Id));
+        Profile named = Make("profile-20260102-000000", "faithFUL", 1);
+        Assert.Equal((true, false), ProfileRules.FaithfulSeed(false, [main, named], main.Id));
     }
 
     [Fact]

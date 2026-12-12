@@ -1,0 +1,19 @@
+<!--
+FILE: launcher/Directory.Build.props
+WHAT: Sets the launcher's one version number (the app, eeh-core and every assembly under launcher/); MSBuild reads it for every project under launcher/.
+ROLE: build
+TALKS TO: nothing
+EDIT HERE: the Version line, at every phase stop (BUILD_PROMPT section 13): <full version>.<major stable update>.<minor update><bugfix letter>; v0.1.0 when every phase is done.
+-->
+<Project>
+  <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+  <PropertyGroup>
+    <Version>0.0.2</Version>
+  </PropertyGroup>
+
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: a property file) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <!-- (none: MSBuild imports it) -->
+</Project>

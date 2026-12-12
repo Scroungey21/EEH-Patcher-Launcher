@@ -1,8 +1,8 @@
 // FILE: launcher/Core/Actions/ProfileStoreActions.cs
-// WHAT: The profile store as the save and profile actions read it (BUILD_PROMPT 7.3), internal with no CLI command of its own: the live profiles, the active one, a profile's list row, and adoption: the first save or profile command on a data folder without profiles makes "Main" for the live save (writing nothing in the save), and a missing or wrong active.json is written again from the profiles. A profile whose profile.json cannot be read is never replaced: no "Main" is adopted over it and an active.json naming it is not rewritten; the caller answers PROFILE_NOT_FOUND naming it.
+// WHAT: The profile store as the save and profile actions read it (BUILD_PROMPT 7.3), internal with no CLI command of its own: the live profiles, the active one, a profile's list row, and adoption: the first save or profile command on a data folder without profiles makes "Main" for the live save (writing nothing in the save), and a missing or wrong active.json is written again from the profiles. Phase 5: the adopted "Main" has every switch on; at the app's start (only) the profiles from before Phase 5 are written with every switch on and the bundled "Faithful" profile (every switch off, its own first-launch save) is seeded once, after adoption. A profile whose profile.json cannot be read is never replaced: no "Main" is adopted over it and an active.json naming it is not rewritten; the caller answers PROFILE_NOT_FOUND naming it.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Shapes/ActiveProfileRecord.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProfileEntry.cs, launcher/Core/Rules/ProfileRules.cs, launcher/Core/Rules/SaveBackupRules.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/ProfileStoreConnection.cs, launcher/Core/Connections/SaveBackupConnection.cs, launcher/Core/Connections/SaveFolderConnection.cs, launcher/Core/Connections/SessionConnection.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs
-// EDIT HERE: adoption is EnsureAdopted (called under session.lock by every write, and by TryAdopt for reads).
+// TALKS TO: launcher/Core/Shapes/ActiveProfileRecord.cs, launcher/Core/Shapes/FlagCatalogue.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/SeededProfilesRecord.cs, launcher/Core/Shapes/ProfileEntry.cs, launcher/Core/Rules/ProfileRules.cs, launcher/Core/Rules/SaveBackupRules.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/ProfileStoreConnection.cs, launcher/Core/Connections/SaveBackupConnection.cs, launcher/Core/Connections/SaveFolderConnection.cs, launcher/Core/Connections/SessionConnection.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Actions/FlagFileActions.cs
+// EDIT HERE: adoption is EnsureAdopted (called under session.lock by every write, and by TryAdopt for reads); the Phase 5 migration and the Faithful seed are EnsureBundled (the app's start only).
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using EEH.Core.Connections;
@@ -77,9 +77,7 @@ internal static class ProfileStoreActions
             return;
         }
         string id = ProfileRules.NewId(ProfileStoreConnection.TakenIds(), now);
-        string? writing = ProfileStoreConnection.BeginProfile(id);
-        Profile profile = ProfileRules.NewProfile(id, ProfileRules.AdoptedName, new DateTimeOffset(now));
-        bool written = writing is not null && SaveFolderConnection.WriteProfile(writing, profile) && ProfileStoreConnection.FinishProfile(writing, id);
+        bool written = WriteStoreProfile(ProfileRules.AdoptedProfile(id, new DateTimeOffset(now), FlagFileActions.Catalogue()));
         if (written && ProfileStoreConnection.WriteActive(new ActiveProfileRecord(id, DateTimeOffset.UtcNow)))
         {
             DataFolderConnection.AppendLogLine($"ProfileStoreActions.EnsureAdopted: the live save is now the profile \"{ProfileRules.AdoptedName}\" ({id})");
@@ -107,6 +105,47 @@ internal static class ProfileStoreActions
         }
     }
 
+    // Phase 5, at the app's start only, under session.lock and after EnsureAdopted: the profiles from before Phase 5 (empty flags) written
+    // with every switch on (what they played with), then the bundled "Faithful" profile seeded once on a store with an active profile: every switch off,
+    // no stored save (a first launch, so the live save and Main's are never touched), not active. profiles\seeded.json records the decision, so a deleted
+    // Faithful profile is not seeded again; a failed write leaves it undecided for the next start. Without a catalogue nothing happens.
+    internal static void EnsureBundled(DateTime now)
+    {
+        FlagCatalogue? catalogue = FlagFileActions.Catalogue();
+        if (catalogue is null)
+        {
+            DataFolderConnection.AppendLogLine("ProfileStoreActions.EnsureBundled: no switch catalogue; profiles left as they are, nothing seeded");
+            return;
+        }
+        foreach (Profile migrated in Profiles().Select(profile => ProfileRules.Migrated(profile, catalogue)).OfType<Profile>())
+        {
+            bool written = ProfileStoreConnection.WriteProfile(migrated);
+            DataFolderConnection.AppendLogLine($"ProfileStoreActions.EnsureBundled: {migrated.Id} from before Phase 5 {(written ? "now has every switch written on" : "could NOT be written")}");
+        }
+        IReadOnlyList<Profile> profiles = Profiles();
+        (bool decided, bool create) = ProfileRules.FaithfulSeed(ProfileStoreConnection.ReadSeeded()?.Faithful is not null, profiles, ActiveId(profiles));
+        Profile faithful = ProfileRules.NewProfile(ProfileRules.NewId(ProfileStoreConnection.TakenIds(), now), ProfileRules.FaithfulName, new DateTimeOffset(now), catalogue);
+        if (decided && (!create || WriteStoreProfile(faithful)))
+        {
+            bool recorded = ProfileStoreConnection.WriteSeeded(new SeededProfilesRecord(DateTimeOffset.UtcNow));
+            DataFolderConnection.AppendLogLine($"ProfileStoreActions.EnsureBundled: Faithful {(create ? "seeded" : "already there by name, not seeded")}; seeded.json {(recorded ? "written" : "NOT written")}");
+        }
+    }
+
+    // A profile the store makes itself (the adopted "Main", the bundled "Faithful"), with no stored save: profiles\<id>.writing, profile.json, the
+    // rename; false (the .writing removed, logged) when it could not be written. profile-create's own write with a slot is ProfilesActions.WriteNewProfile.
+    private static bool WriteStoreProfile(Profile profile)
+    {
+        string? writing = ProfileStoreConnection.BeginProfile(profile.Id);
+        bool written = writing is not null && SaveFolderConnection.WriteProfile(writing, profile) && ProfileStoreConnection.FinishProfile(writing, profile.Id);
+        if (!written && writing is not null)
+        {
+            ProfileStoreConnection.RemoveWriting(writing);
+        }
+        DataFolderConnection.AppendLogLine($"ProfileStoreActions.WriteStoreProfile: \"{profile.Name}\" ({profile.Id}) {(written ? "written" : "could NOT be written")}");
+        return written;
+    }
+
     // For read commands: adoption under session.lock when it is free; when another process holds it, nothing is written (the caller answers from
     // what is on disk).
     internal static void TryAdopt()
@@ -119,5 +158,5 @@ internal static class ProfileStoreActions
     }
 
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: called by launcher/Core/Actions/SaveWriteActions.cs, launcher/Core/Actions/SavesActions.cs and launcher/Core/Actions/ProfilesActions.cs)
+    // (none: called by launcher/Core/Actions/SaveWriteActions.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfilesActions.cs and the other actions that read the active profile)
 }

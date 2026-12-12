@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/ProfilesActions.cs
-// WHAT: The Profiles action group (BUILD_PROMPT 5.3, 7.1, 7.3): profile-list (profiles, the active one, the deleted ones), profile-create (a first launch, not active), profile-rename, profile-duplicate (its save copied and checked), profile-switch (the live save stored as the old profile's slot and the new profile's slot written into the live save, under the sentinel), profile-delete (a final backup written and read back before the profile goes), profile-restore (a deleted profile back from its kept backup) and profile-purge (a kept backup removed for good).
+// WHAT: The Profiles action group (BUILD_PROMPT 5.3, 7.1, 7.3): profile-list (profiles, the active one, the deleted ones), profile-create (a first launch, not active; FLAGS_UNSUPPORTED without the switch catalogue), profile-rename, profile-duplicate (its save copied and checked), profile-switch (the live save stored as the old profile's slot and the new profile's slot written into the live save, under the sentinel), profile-delete (a final backup written and read back before the profile goes), profile-restore (a deleted profile back from its kept backup) and profile-purge (a kept backup removed for good). Also the app's start (Phase 5): adoption, the migration of profiles from before Phase 5 and the once-only Faithful seed.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ActiveProfileRecord.cs, launcher/Core/Shapes/DeletedProfileArguments.cs, launcher/Core/Shapes/DeletedProfileEntry.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProfileArguments.cs, launcher/Core/Shapes/ProfileNameArguments.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/SaveBackupEntry.cs, launcher/Core/Shapes/SaveBackupManifest.cs, launcher/Core/Shapes/SaveBackupReason.cs, launcher/Core/Shapes/SaveSource.cs, launcher/Core/Shapes/SaveFingerprint.cs, launcher/Core/Shapes/SaveLocation.cs, launcher/Core/Shapes/SaveOperation.cs, launcher/Core/Shapes/SaveOperationResult.cs, launcher/Core/Rules/ProfileRules.cs, launcher/Core/Rules/SaveBackupRules.cs, launcher/Core/Rules/SaveRules.cs, launcher/Core/Connections/ProfileStoreConnection.cs, launcher/Core/Connections/SaveBackupConnection.cs, launcher/Core/Connections/SaveFolderConnection.cs, launcher/Core/Actions/ProfileStoreActions.cs, launcher/Core/Actions/SaveExportActions.cs, launcher/Core/Actions/SaveWriteActions.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Shapes/ProfileEntry.cs
+// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ActiveProfileRecord.cs, launcher/Core/Shapes/DeletedProfileArguments.cs, launcher/Core/Shapes/DeletedProfileEntry.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProfileArguments.cs, launcher/Core/Shapes/ProfileNameArguments.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/SaveBackupEntry.cs, launcher/Core/Shapes/SaveBackupManifest.cs, launcher/Core/Shapes/SaveBackupReason.cs, launcher/Core/Shapes/SaveSource.cs, launcher/Core/Shapes/SaveFingerprint.cs, launcher/Core/Shapes/SaveLocation.cs, launcher/Core/Shapes/SaveOperation.cs, launcher/Core/Shapes/SaveOperationResult.cs, launcher/Core/Shapes/FlagCatalogue.cs, launcher/Core/Rules/FlagFileRules.cs, launcher/Core/Rules/ProfileRules.cs, launcher/Core/Rules/SaveBackupRules.cs, launcher/Core/Rules/SaveRules.cs, launcher/Core/Connections/ProfileStoreConnection.cs, launcher/Core/Connections/SaveBackupConnection.cs, launcher/Core/Connections/SaveFolderConnection.cs, launcher/Core/Actions/ProfileStoreActions.cs, launcher/Core/Actions/SaveExportActions.cs, launcher/Core/Actions/SaveWriteActions.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Shapes/ProfileEntry.cs, launcher/Core/Connections/SessionConnection.cs, launcher/Core/Actions/FlagFileActions.cs
 // EDIT HERE: the refusal orders are at the top of each action (launcher/ARCHITECTURE.md section 7); the sentences are the constants in SETUP; the shared write sequence is launcher/Core/Actions/SaveWriteActions.cs.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -19,6 +19,8 @@ public static class ProfilesActions
     public const string ProfileKey = SavesActions.ProfileKey;
     public const string OperationKey = SavesActions.OperationKey;
     public const string PurgedKey = "purged";
+    // The bundled profile's name (Phase 5), for the Saves screen's row line (Screens may not import Rules).
+    public const string FaithfulName = ProfileRules.FaithfulName;
     private const string NeedsIdMessage = "Name the profile by its id (\"profile\"). Nothing was changed.";
     private const string CreateTakesNoIdMessage = "profile-create makes a new profile and takes no \"profile\". Nothing was changed.";
     private const string NotFoundMessage = "There is no profile {0}. Nothing was changed.";
@@ -37,6 +39,20 @@ public static class ProfilesActions
     // The name profile-duplicate gives when none is named ("<name> (2)", then (3)...), so the screen's Duplicate sheet starts from the same one.
     public static string DuplicateNameFor(string name, IReadOnlyList<string> names) => ProfileRules.DuplicateName(name, names);
 
+    // The app's start (no CLI command, so an eeh-core run never seeds and the harness's commands leave the store as they find it): under session.lock
+    // when it is free (a running Play or save write keeps it; the next start does it), adoption of "Main" first, then ProfileStoreActions.EnsureBundled
+    // (profiles from before Phase 5 written with every switch on, the bundled Faithful profile seeded once).
+    public static void PrepareStore()
+    {
+        using IDisposable? held = SessionConnection.LockSession();
+        if (held is null)
+        {
+            return;
+        }
+        ProfileStoreActions.EnsureAdopted(DateTime.Now);
+        ProfileStoreActions.EnsureBundled(DateTime.Now);
+    }
+
     // profile-list: every profile (oldest first) with the active one, and every deleted profile's kept backup (newest first). Reads only.
     public static ActionResult List()
     {
@@ -51,19 +67,26 @@ public static class ProfilesActions
         });
     }
 
-    // profile-create: "Profile N" or the given name; a first launch (no stored save until it is first switched away from), not active.
+    // profile-create: "Profile N" or the given name; a first launch (no stored save until it is first switched away from), not active; every switch of
+    // the shipped catalogue written off (Phase 5: the game as shipped). FLAGS_UNSUPPORTED without the catalogue (a broken launcher install): an empty
+    // map would later read as a profile from before Phase 5, every switch on.
     public static ActionResult Create(ProfileNameArguments arguments, IProgress<ProgressLine>? progress = null, SaveLocation? location = null, Func<bool>? gameRunning = null, SavesActions.SaveTestHooks? hooks = null)
     {
         if (arguments.ProfileId is not null)
         {
             return ActionResult.Failure(ErrorCode.InvalidArgument, CreateTakesNoIdMessage);
         }
+        FlagCatalogue? catalogue = FlagFileActions.Catalogue();
+        if (FlagFileRules.NewProfileRefusal(catalogue) is { } noCatalogue)
+        {
+            return ActionResult.Failure(noCatalogue.Code, noCatalogue.Message);
+        }
         (SaveWriteActions.SaveContext? context, ActionResult? failure) = SaveWriteActions.ContextOf(location, gameRunning, progress, hooks);
         return context is null ? failure! : SaveWriteActions.Guarded(context, false, true, "profile-create", work =>
         {
             IReadOnlyList<Profile> profiles = ProfileStoreActions.Profiles();
             (string? name, ActionResult? refused) = NameFor(arguments.Name, profiles, null, ProfileRules.DefaultName);
-            return name is null ? refused! : WriteNewProfile(work, ProfileRules.NewProfile(NewProfileId(), name, DateTimeOffset.Now), null);
+            return name is null ? refused! : WriteNewProfile(work, ProfileRules.NewProfile(NewProfileId(), name, DateTimeOffset.Now, catalogue), null);
         });
     }
 

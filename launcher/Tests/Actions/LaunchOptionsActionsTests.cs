@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Actions/LaunchOptionsActionsTests.cs
 // WHAT: Tests launch-options and graphics-set on scratch fake installs and a scratch save (never the real game folder): the options of the active profile (lists from a patch_classes.json in the fake restoration folder, mode, ReShade state, display and arguments), DISPLAY_INVALID, RESHADE_NOT_INSTALLED, RESHADE_CONFLICT and GAME_RUNNING leaving the folder as it was, the save guards' OPERATION_IN_PROGRESS and a failed rename leaving the folder and the profile's wish as they were, a ReShade off/on round trip with its kept copy, and the display and window mode stored in the profile.
 // ROLE: Tests
-// TALKS TO: launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Connections/ReshadeConnection.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/GameplayMode.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/ProfileDisplay.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Tests/Actions/GameFolderFixture.cs, launcher/Tests/Actions/SavesCollection.cs, launcher/Tests/Actions/ScratchSaveFixture.cs, launcher/Core/Connections/SessionConnection.cs
+// TALKS TO: launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Connections/ReshadeConnection.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/GameplayMode.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/ProfileDisplay.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Tests/Actions/GameFolderFixture.cs, launcher/Tests/Actions/SavesCollection.cs, launcher/Tests/Actions/ScratchSaveFixture.cs, launcher/Core/Connections/SessionConnection.cs, launcher/Tests/Rules/GameplayRulesTests.cs
 
 using System.Security.Cryptography;
 using EEH.Core.Actions;
@@ -30,14 +30,18 @@ public class LaunchOptionsActionsTests
         game.WriteGameFile("restoration/data/patch_classes.json",
             "{\"_comment\": \"x\", \"G\": {\"class\": \"gameplay_modification\", \"toggle\": false}, \"Q\": {\"class\": \"qol\", \"toggle\": true}}"u8.ToArray());
         LaunchOptions options = Options(LaunchOptionsActions.Read(game.Folder));
-        Assert.Equal((GameplayMode.Faithful, false, ReshadeState.NotInstalled, true), (options.Mode, options.FaithfulAvailable, options.Reshade, options.ProfileReshade));
-        Assert.Equal("G", Assert.Single(options.Gameplay).Patch);
-        Assert.False(Assert.Single(options.Comfort).Locked);
+        // Phase 5: the rows are the shipped catalogue's; a patch this launcher did not verify cannot switch, so every row is locked on with the reason.
+        Assert.Equal((GameplayMode.Custom, false, ReshadeState.NotInstalled, true), (options.Mode, options.ModeChoosable, options.Reshade, options.ProfileReshade));
+        Assert.Equal(GameplayRulesTests.PhaseFiveCatalogue.Gameplay, options.Gameplay.Select(entry => entry.Patch));
+        Assert.Equal(4, options.Comfort.Count);
+        Assert.All(options.Gameplay.Concat(options.Comfort), entry => Assert.True(entry.Locked && entry.On));
+        Assert.False(options.FlagsSupported);
+        Assert.StartsWith("Repair to use the gameplay switches", options.FlagsReason);
         Assert.Equal(new ProfileDisplay(1920, 1080, false), options.Display);
         Assert.Contains(options.Resolutions, size => size.Width == 1920 && size.Height == 1080);
         Assert.Equal(["-screen-fullscreen", "1", "-screen-width", "1920", "-screen-height", "1080"], options.Arguments);
         using var plain = new GameFolderFixture(withRestoration: false);
-        Assert.Empty(Options(LaunchOptionsActions.Read(plain.Folder)).Gameplay);
+        Assert.Equal(6, Options(LaunchOptionsActions.Read(plain.Folder)).Gameplay.Count);
     }
 
     [Fact]

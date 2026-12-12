@@ -235,4 +235,14 @@ public enum ErrorCode
     // message carries adb's own error line. Nothing was stored.
     [JsonStringEnumMemberName("ADB_FAILED")]
     AdbFailed,
+
+    // Phase 5 (runtime flags, BUILD_PROMPT 7.7). The patch in the game folder cannot switch gameplay changes off (it was not made by this launcher's
+    // patcher, or the launcher ships no switch catalogue), and the asked change or the active profile needs a change off. Repair first. Nothing was changed.
+    [JsonStringEnumMemberName("FLAGS_UNSUPPORTED")]
+    FlagsUnsupported,
+
+    // Phase 5. <game>\eeh_flags.json could not be written, or did not read back as written, so the game was not started (Play) or the file was left as it
+    // was (flags-write); the session record was removed. The message names the file and why.
+    [JsonStringEnumMemberName("FLAGS_WRITE_FAILED")]
+    FlagsWriteFailed,
 }

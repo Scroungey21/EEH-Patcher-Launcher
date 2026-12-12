@@ -1,9 +1,10 @@
 // FILE: launcher/Tests/Actions/PatchActionsTests.cs
 // WHAT: Tests patch-state end to end on fake installs: original, patched and verified, an outdated build with a failing run, modified, not found, an install without a restoration folder, a plain install without .orig or helper, a missing or foreign helper, a staged build written after the run, and a deploy backup that counts as a known build only when it is a whole .NET assembly.
 // ROLE: Tests
-// TALKS TO: launcher/Core/Actions/PatchActions.cs, launcher/Core/Rules/PatchStateRules.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Tests/Actions/GameFolderFixture.cs
+// TALKS TO: launcher/Core/Actions/PatchActions.cs, launcher/Core/Rules/PatchStateRules.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Tests/Actions/GameFolderFixture.cs, launcher/Core/Connections/IlPatcherConnection.cs
 
 using EEH.Core.Actions;
+using EEH.Core.Connections;
 using EEH.Core.Rules;
 using EEH.Core.Shapes;
 using Xunit;
@@ -29,8 +30,9 @@ public class PatchActionsTests
         Assert.Equal(PatchState.Original, StatusOf(game).State);
     }
 
+    // Phase 5: an earlier proved build whose helper is not the one this launcher ships reads patched_outdated until Repair (PatchStateRules Superseded).
     [Fact]
-    public void TheProvedStagedBuildIsPatchedVerified()
+    public void TheProvedStagedBuildWithAnEarlierHelperIsOutdated()
     {
         using var game = new GameFolderFixture();
         game.WriteGameFile(GameFolderFixture.LivePath, GameFolderFixture.CurrentBuild);
@@ -39,11 +41,29 @@ public class PatchActionsTests
 
         PatchStatus status = StatusOf(game);
 
+        Assert.Equal(PatchState.PatchedOutdated, status.State);
+        Assert.Contains("Repair puts the current patch in place", status.Reason);
+        Assert.Null(status.VerifiedSha256);
+        Assert.Null(status.ProofRun);
+    }
+
+    [Fact]
+    public void TheProvedStagedBuildIsPatchedVerified()
+    {
+        using var game = new GameFolderFixture();
+        byte[] shipped = File.ReadAllBytes(IlPatcherConnection.ShippedHelperPath);
+        game.WriteGameFile(GameFolderFixture.LivePath, GameFolderFixture.CurrentBuild);
+        game.WriteGameFile(GameFolderFixture.HelperPath, shipped);
+        game.WriteDeployBackup("20261205_193835", GameFolderFixture.CurrentBuild);
+        game.WriteVerifyRun(GameFolderFixture.CurrentBuild, stagedHelper: shipped);
+
+        PatchStatus status = StatusOf(game);
+
         Assert.Equal(PatchState.PatchedVerified, status.State);
         Assert.Equal(GameFolderFixture.RunName, status.ProofRun);
         Assert.Equal(GameFolderFixture.Hash(GameFolderFixture.CurrentBuild), status.VerifiedSha256);
         Assert.Equal(GameFolderFixture.Hash(GameFolderFixture.OriginalBuild), status.OriginalSha256);
-        Assert.Equal(GameFolderFixture.Hash(GameFolderFixture.HelperBuild), status.HelperSha256);
+        Assert.Equal(GameFolderFixture.Hash(shipped), status.HelperSha256);
         Assert.Equal(new PatchCounts(4, 3, 1, 0), status.Counts);
     }
 

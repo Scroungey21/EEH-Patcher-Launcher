@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Cli/PlayCommandsTests.cs
-// WHAT: Tests play, launch-options and graphics-set through Program.Run on the run's default scratch save: unknown keys are refused, the standard input listener cancels play only on the force-quit line (not on android-import's cancel line), a play on a patched_verified fake install prints progress, then session starting, running and exited, then the result with the summary, and a force-quit line on the input ends the held fake (skipped while any other epic.exe runs, since the CLI uses the real game check).
+// WHAT: Tests play, launch-options, graphics-set and the Phase 5 commands (gameplay-set, flag-file, flags-write) through Program.Run on the run's default scratch save: unknown keys are refused, flag-file prints a preset's exact content, the standard input listener cancels play only on the force-quit line (not on android-import's cancel line), a play on a patched_verified fake install prints progress, then session starting, running and exited, then the result with the summary, and a force-quit line on the input ends the held fake (skipped while any other epic.exe runs, since the CLI uses the real game check).
 // ROLE: Tests
-// TALKS TO: launcher/Cli/Program.cs, launcher/Cli/StandardInputListener.cs, launcher/Core/Connections/GameProcessConnection.cs, launcher/Core/Connections/SessionConnection.cs, launcher/Tests/Actions/FakeGameFixture.cs, launcher/Tests/Actions/GameFolderFixture.cs, launcher/Tests/Actions/SavesCollection.cs, launcher/Tests/Actions/ScratchSaveFixture.cs, launcher/Tests/BlockingReader.cs
+// TALKS TO: launcher/Cli/Program.cs, launcher/Cli/StandardInputListener.cs, launcher/Core/Connections/GameProcessConnection.cs, launcher/Core/Connections/SessionConnection.cs, launcher/Tests/Actions/FakeGameFixture.cs, launcher/Tests/Actions/GameFolderFixture.cs, launcher/Tests/Actions/SavesCollection.cs, launcher/Tests/Actions/ScratchSaveFixture.cs, launcher/Tests/BlockingReader.cs, launcher/Core/Connections/IlPatcherConnection.cs
 
 using System.Text.Json;
 using EEH.Cli;
@@ -36,7 +36,10 @@ public sealed class PlayCommandsTests : IDisposable
         var fake = new FakeGameFixture(control, withRestoration: true);
         fake.Install.WriteGameFile(GameFolderFixture.LivePath, GameFolderFixture.CurrentBuild);
         fake.Install.WriteDeployBackup("20261205_193835", GameFolderFixture.CurrentBuild);
-        fake.Install.WriteVerifyRun(GameFolderFixture.CurrentBuild);
+        // Phase 5: the live helper is the shipped one, else the earlier build reads patched_outdated (PatchStateRules Superseded).
+        byte[] shipped = File.ReadAllBytes(IlPatcherConnection.ShippedHelperPath);
+        fake.Install.WriteGameFile(GameFolderFixture.HelperPath, shipped);
+        fake.Install.WriteVerifyRun(GameFolderFixture.CurrentBuild, stagedHelper: shipped);
         return fake;
     }
 
@@ -46,10 +49,26 @@ public sealed class PlayCommandsTests : IDisposable
     [InlineData("play", "{\"dismissDialog\":true,\"bogus\":1}")]
     [InlineData("launch-options", "{\"extra\":true}")]
     [InlineData("graphics-set", "{\"reshade\":true,\"colour\":\"red\"}")]
+    [InlineData("gameplay-set", "{\"mode\":\"faithful\",\"colour\":\"red\"}")]
+    [InlineData("flag-file", "{\"preset\":\"faithful\",\"colour\":\"red\"}")]
+    [InlineData("flags-write", "{\"path\":null,\"colour\":\"red\"}")]
     public void UnknownArgumentsAreRefused(string command, string json)
     {
         JsonElement result = Invoke(null, command, "--json-args", json)[^1];
         Assert.Equal("INVALID_ARGUMENT", result.GetProperty("error").GetProperty("code").GetString());
+    }
+
+    // Phase 5: flag-file prints the exact file of a preset, the same bytes Play would write.
+    [Fact]
+    public void FlagFilePrintsAPresetsExactContent()
+    {
+        JsonElement result = Invoke(null, "flag-file", "--json-args", "{\"preset\":\"faithful\"}")[^1];
+        Assert.True(result.GetProperty("ok").GetBoolean(), result.ToString());
+        JsonElement content = result.GetProperty("data").GetProperty("flagFile");
+        Assert.Equal("preset:faithful", content.GetProperty("source").GetString());
+        Assert.StartsWith("{\n  \"Patch_FinishLevelHelper_GetPartyExp_Rate\": false,", content.GetProperty("content").GetString());
+        Assert.Equal(10, content.GetProperty("flags").EnumerateObject().Count());
+        Assert.Equal("INVALID_ARGUMENT", Invoke(null, "flag-file", "--json-args", "{\"preset\":\"nope\"}")[^1].GetProperty("error").GetProperty("code").GetString());
     }
 
     [Fact]

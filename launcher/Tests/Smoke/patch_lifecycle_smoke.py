@@ -1,5 +1,5 @@
 # FILE: launcher/Tests/Smoke/patch_lifecycle_smoke.py
-# WHAT: The Phase 2 smoke script: drives the patch lifecycle through eeh-core on one install (remove-patch, repair, rollback to the original, rollback to the pre-run files, verify, list-backups and error paths, with patch-state between the steps), checks every JSON line and every hash itself, proves the run ends byte-identical to a before copy and patched_verified with nothing else in the game folder changed, puts the files back on any failure, then records one row in the test ledger.
+# WHAT: The Phase 2 smoke script: drives the patch lifecycle through eeh-core on one install (remove-patch, repair, rollback to the original, rollback to the pre-run files, verify, list-backups and error paths, with patch-state between the steps), checks every JSON line and every hash itself, proves the run ends byte-identical to a before copy and patched_verified with nothing else in the game folder changed (Phase 5: the launcher-owned eeh_flags.json, which remove-patch deletes, is put back with the bytes found), puts the files back on any failure, then records one row in the test ledger.
 # ROLE: smoke
 # TALKS TO: launcher/Tests/Smoke/inspection_smoke.py, launcher/Cli/Program.cs, restoration/tools/eeh/ledger.py
 # EDIT HERE: TEST_ID, COVERS and EXPECTED_COUNTS; the step list in lifecycle_steps.
@@ -29,6 +29,7 @@ COVERS = ["system:modding.patch_install", "system:modding.patch_uninstall"]
 MANAGED = Path("epic_Data") / "Managed"
 PATCH_NAMES = ["Assembly-CSharp.dll", "EEHOffline.dll"]
 ORIGINAL_NAME = "Assembly-CSharp.dll.orig"
+FLAGS_NAME = "eeh_flags.json"
 EXPECTED_COUNTS = {"total": 82, "applied": 81, "noOp": 1, "failed": 0}
 VERIFIED, ORIGINAL = "patched_verified", "original"
 REFUSED_EXIT = 2
@@ -177,6 +178,17 @@ def restore(context):
     return inspection.say("put the files back after a failure", notes)
 
 
+def put_flags_back(context):
+    # Phase 5: remove-patch deletes the launcher-owned eeh_flags.json (its bytes kept in the data folder's backups\flags) and rollback leaves it,
+    # so the run puts the bytes (and write time) it found back; the end check then compares the folder byte for byte as before.
+    path, found = context["install"] / FLAGS_NAME, context.get("flags_before")
+    if found is None or (path.is_file() and path.read_bytes() == found):
+        return []
+    path.write_bytes(found)
+    os.utime(path, ns=context["flags_times"])
+    return inspection.say(f"end: {FLAGS_NAME} put back as found (remove-patch deletes it)", [] if path.read_bytes() == found else [f"{FLAGS_NAME} could not be put back"])
+
+
 def guarded_run(context):
     problems = ["the run did not finish"]
     try:
@@ -184,7 +196,7 @@ def guarded_run(context):
     except Exception as problem:
         problems = [f"the run stopped: {problem!r}"]
     finally:
-        restored = restore(context)
+        restored = restore(context) + put_flags_back(context)
     return problems + restored
 
 
@@ -294,7 +306,10 @@ def main():
     prove_start(context)
     context["before"] = take_before_copy(options)
     before = snapshot(options.install)
-    print(f"snapshot before: {len(before['files'])} files, registry {before['registry']}")
+    flags = options.install / FLAGS_NAME
+    context["flags_before"] = flags.read_bytes() if flags.is_file() else None
+    context["flags_times"] = (flags.stat().st_atime_ns, flags.stat().st_mtime_ns) if flags.is_file() else None
+    print(f"snapshot before: {len(before['files'])} files, registry {before['registry']}; {FLAGS_NAME} {'present' if context['flags_before'] is not None else 'absent'}")
     problems = guarded_run(context)
     problems += end_problems(context, before, snapshot(options.install))
     return finish(options, context, before, problems)

@@ -15,6 +15,16 @@ LS_INSTALL = "[LocalServer] Install: RequestAction -> LocalServer.Dispatch"
 LS_DISPATCH = re.compile(r"\[LocalServer\] >> dispatch op=(?P<op>\d+) \((?P<name>\w+)\)")
 LS_RESULT = re.compile(r"\[LocalServer\] << op=(?P<op>\d+) \((?P<name>\w+)\) -> (?P<how>\w+)")
 TRACE = re.compile(r"\[trace\] (?P<method>[\w.]+) \|")
+# Phase 5: EEHOffline.Flags logs exactly one evidence line per process (OfflineHelper/Flags.cs)
+FLAGS = re.compile(r"\[EEHFlags\] source=(?P<source>.*?) state=(?P<state>.*?) on=\[(?P<on>[^\]]*)\] "
+                   r"off=\[(?P<off>[^\]]*)\] ignored=\[(?P<ignored>[^\]]*)\]")
+
+
+def flags_lines(text: str) -> list:
+    """Every [EEHFlags] evidence line: {"source", "state", "on": [...], "off": [...], "ignored": [...]}."""
+    split = lambda s: [part for part in s.split(",") if part]
+    return [{"source": m["source"], "state": m["state"], "on": split(m["on"]), "off": split(m["off"]),
+             "ignored": split(m["ignored"])} for m in FLAGS.finditer(text)]
 
 
 def scan_text(text: str) -> dict:
@@ -55,6 +65,7 @@ def scan_text(text: str) -> dict:
         "ops_dispatched": dict(ops),
         "op_results": dict(op_results),
         "trace_counts": dict(traces),
+        "flags": flags_lines(text),
     }
 
 

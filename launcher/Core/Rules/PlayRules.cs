@@ -21,7 +21,9 @@ public static class PlayRules
     private const string FullscreenFlag = "-screen-fullscreen";
     private const string WidthFlag = "-screen-width";
     private const string HeightFlag = "-screen-height";
-    private const string GateMessage = "Play needs the offline patch applied and verified. {0} Repair puts it right.";
+    private const string GateMessage = "Play needs the offline patch applied and verified. {0}";
+    private const string RepairSentence = "Repair puts it right.";
+    private const string RepairWord = "Repair";
     private const string InterruptedMessage = "An earlier repair, remove patch or roll back did not finish.";
     private const string NormalSentence = "Welcome back. The session ended normally and the save was kept.";
     private const string ForceQuitSentence = "The game was force quit. The backup from before the session is in Saves.";
@@ -63,7 +65,10 @@ public static class PlayRules
             return null;
         }
         string why = status.State == PatchState.PatchedVerified ? InterruptedMessage : status.Reason;
-        return (ErrorCode.PatchNotReady, string.Format(GateMessage, why.Trim()));
+        // The reason may already say what Repair does (patched_outdated's "Repair puts the current patch in place."); the sentence is added only when it does not.
+        string reason = why.Trim();
+        string advice = reason.Contains(RepairWord, StringComparison.Ordinal) ? reason : $"{reason} {RepairSentence}";
+        return (ErrorCode.PatchNotReady, string.Format(GateMessage, advice));
     }
 
     // ForceQuit when the launcher's own kill ended the game; Normal for exit code 0; anything else is an error ending.

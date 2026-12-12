@@ -1,6 +1,6 @@
 """Save/load integrity tests: does what the game saved come back after a restart?
 
-    python saveload.py restart | kill | reset | all
+    python saveload.py restart | kill | reset | all | premium
 
 restart  run scenarios/save_progress.txt (purchase + first mission finish, graceful quit), then
          boot a second game from exactly the save that run left behind (its save_after) and
@@ -8,10 +8,17 @@ restart  run scenarios/save_progress.txt (purchase + first mission finish, grace
 kill     the same, but the first run is hard-killed (no quit, no flush) after its last step.
 reset    eeh.saveguard.reset_save on a returning profile: backup made, save gone, the game boots
          like a first launch, and restoring the backup gives back the exact same save.
+premium  (Phase 5, not part of "all") the premium earn route across a restart, with "All heroes
+         available" off: scenarios/premium_earn.txt earns the Monk and gives it exp, then
+         scenarios/premium_probe.txt boots run 1's save_after with the same flags: the Monk must
+         be back at its fixed id 4 with run 1's exp; the Duelist and the Engineer (not earned)
+         must still be absent. Two game launches.
 
 Each compared group must have CHANGED during the first run (otherwise the restart proves
 nothing and the group fails as inconclusive). Every run is under SaveGuard: the user's own
 save is put back afterwards. Results go to the ledger (data/results.jsonl).
+Phase 5: every run writes <game>/eeh_flags.json for its duration (eeh/flags.py; scenario runs take
+their # flags: header, default custom = every switch on, as before Phase 5) and puts it back.
 """
 import argparse
 import json
@@ -20,7 +27,7 @@ import time
 from pathlib import Path
 
 import scenario
-from eeh import game, ledger, logscan, paths, saveguard
+from eeh import flags, game, ledger, logscan, paths, saveguard
 from eeh.saveguard import SaveGuard
 
 # inventory item -> what of the snapshot it is about
@@ -103,6 +110,59 @@ def kill() -> bool:
     return ok
 
 
+# ===================================================================== premium (Phase 5) ==
+PREMIUM_TYPES = ("Pandaren", "Duelist", "Engineer")
+PREMIUM_COVERS = ["system:hero.unlock_premium", "hero:Pandaren"]   # Duelist/Engineer: EarnedNow unit tests only
+
+
+def hero_of(state: dict, hero_type: str):
+    found = [h for h in state.get("heroes", []) if isinstance(h, dict) and h.get("type") == hero_type]
+    return found[0] if len(found) == 1 else None
+
+
+def premium_compare(first_states: dict, reloaded: dict) -> dict:
+    """Run 1 (before, grant_exp, end) against run 2's boot: the Monk was absent before and present at id 4 at the end
+    (changed during run 1), its exp changed in run 1, and the reload shows the same id and exp; the Duelist and the
+    Engineer are absent after the reload. The level is reported, not gated (HeroData may compute it lazily)."""
+    before, end, grant = first_states.get("before", {}), first_states.get("end", {}), first_states.get("grant_exp", {})
+    saved, back = hero_of(end, "Pandaren"), hero_of(reloaded, "Pandaren")
+    checks = {
+        "absent_before_run_1": hero_of(before, "Pandaren") is None,
+        "present_at_id_4_after_run_1": bool(saved) and saved.get("id") == 4,
+        "exp_changed_during_run_1": isinstance(grant.get("after"), int) and grant.get("after") != grant.get("before"),
+        "reloaded_same_id_and_exp": bool(saved and back) and (back.get("id"), back.get("exp")) == (saved.get("id"), saved.get("exp")),
+        "duelist_engineer_absent_after_reload": all(hero_of(reloaded, t) is None for t in PREMIUM_TYPES[1:])
+                                                and not [h for h in reloaded.get("heroes", []) if h.get("type") in PREMIUM_TYPES[1:]],
+        "earned_record_reloaded": reloaded.get("earned") == [5],
+    }
+    return {"passed": all(checks.values()), "checks": checks, "saved": saved, "reloaded": back,
+            "level_matches": bool(saved and back) and saved.get("level") == back.get("level")}
+
+
+def premium() -> bool:
+    first = scenario.run(scenario.find("premium_earn"))
+    print(json.dumps(scenario.summary(first), indent=2))
+    if not first["passed"]:
+        ledger.record("save.premium_earn", False, PREMIUM_COVERS, Path(first["run_dir"]),
+                      notes=f"run 1 {first['run']} failed ({scenario.flags_note(first)}); nothing to reload")
+        return False
+    probe = scenario.run(scenario.find("premium_probe"), profile=str(Path(first["run_dir"]) / "save_after"),
+                         flags_spec=first["flags"]["spec"])
+    print(json.dumps(scenario.summary(probe), indent=2))
+    report = premium_compare(first["states"], probe["states"].get("boot", {}))
+    report.update({"first_run": first["run"], "reload_run": probe["run"], "probe_passed": probe["passed"],
+                   "flags": first["flags"]["spec"], "hero_notice": first["states"].get("end", {}).get("hero_notice")})
+    run_dir = Path(probe["run_dir"])
+    (run_dir / "premium.json").write_text(json.dumps(report, indent=2))
+    print(json.dumps(report, indent=2))
+    ok = probe["passed"] and report["passed"]
+    ledger.record("save.premium_earn", ok, PREMIUM_COVERS, run_dir,
+                  notes=f"after {first['run']} ({scenario.flags_note(first)}): "
+                        + ", ".join(k for k, v in report["checks"].items() if not v)
+                        + f"; level matches {report['level_matches']}; notice {str(report['hero_notice'])[:80]}")
+    return ok
+
+
 def _reg_lines(folder: Path):
     reg = folder / "save_registry.reg"
     return sorted(l for l in reg.read_text(encoding="utf-16", errors="replace").splitlines()[1:] if l.strip()) \
@@ -116,7 +176,8 @@ def _db_bytes(folder: Path):
 
 def reset() -> bool:
     run_dir = paths.RUNS / f"{time.strftime('%Y%m%d_%H%M%S')}_saveload_reset"
-    with SaveGuard(run_dir, str(paths.FIXTURES / "returning_l14")):
+    wanted = flags.content(flags.DEFAULT)
+    with SaveGuard(run_dir, str(paths.FIXTURES / "returning_l14")), flags.written(wanted):
         saveguard.export_save(run_dir / "before_reset")
         saveguard.reset_save(run_dir / "reset_backup")
         gone = {"registry_key_removed": not saveguard.key_exists(),
@@ -154,10 +215,10 @@ def reset() -> bool:
 # ============================================================================= main ==
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("test", choices=("restart", "kill", "reset", "all"))
+    ap.add_argument("test", choices=("restart", "kill", "reset", "all", "premium"))
     a = ap.parse_args()
-    tests = {"restart": restart, "kill": kill, "reset": reset}
-    names = list(tests) if a.test == "all" else [a.test]
+    tests = {"restart": restart, "kill": kill, "reset": reset, "premium": premium}
+    names = ["restart", "kill", "reset"] if a.test == "all" else [a.test]
     results = {n: tests[n]() for n in names}
     print(json.dumps(results))
     return 0 if all(results.values()) else 1

@@ -11,7 +11,9 @@ namespace EEHOffline
     // Reflection-based offline helpers injected into Assembly-CSharp via Mono.Cecil.
     // Reflection is used deliberately: it lets us touch the game's generic collections,
     // Obscured* value types and Funds math in ordinary C# instead of hand-written CIL.
-    public static class SaveManager
+    // Partial: the Phase 5 premium-hero code (earn route, fixed ids, exp for ids 4-6) lives in
+    // SaveManager.PremiumHeroes.cs. Every member the patcher injects keeps its name and signature.
+    public static partial class SaveManager
     {
         private static Assembly _asm;
         private static Assembly Asm
@@ -811,26 +813,31 @@ namespace EEHOffline
                 var userInfoT = asm.GetType("UserInfo");
 
                 var setIntM = keysT.GetMethod("SetInt", BindingFlags.Static | BindingFlags.Public, null, new Type[] { typeof(string), typeof(int) }, null);
-                var getHeroView = accountStateT.GetMethod("GetHeroView", BindingFlags.Static | BindingFlags.Public);
                 var partyIdsF = heroDataT.GetField("partyIds", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
                 object ui = accountStateT.GetField("UserInfo", BindingFlags.Static | BindingFlags.Public).GetValue(null);
                 long leaderHeroId = (long)userInfoT.GetProperty("HeroId").GetValue(ui, null);
                 setIntM.Invoke(null, new object[] { "offline_leader", (int)leaderHeroId });
 
-                for (int hid = 0; hid < 4; hid++)
+                // Ids 0-6 (Phase 5: the premium heroes 4-6 too). Existence is checked on the heroes
+                // dict, NOT with GetHeroView: GetHeroView returns CurrentHero for a missing id, which
+                // would save the leader's party under an absent hero's keys. An absent hero's keys
+                // are left as they are, so its choices come back with it.
+                int saved = 0;
+                for (int hid = 0; hid <= CampaignRules.LastHeroId; hid++)
                 {
-                    object hero = getHeroView.Invoke(null, new object[] { (long)hid });
+                    object hero = HeroById(hid);
                     if (hero == null) continue;
                     var pids = partyIdsF.GetValue(hero) as Array;
                     int p0 = (pids != null && pids.Length > 0) ? Convert.ToInt32(pids.GetValue(0)) : -1;
                     int p1 = (pids != null && pids.Length > 1) ? Convert.ToInt32(pids.GetValue(1)) : -1;
                     setIntM.Invoke(null, new object[] { "offline_party_" + hid + "_0", p0 });
                     setIntM.Invoke(null, new object[] { "offline_party_" + hid + "_1", p1 });
+                    saved++;
                 }
                 setIntM.Invoke(null, new object[] { "offline_party_saved", 1 });
                 asm.GetType("CodeStage.AntiCheat.ObscuredTypes.ObscuredPrefs").GetMethod("Save").Invoke(null, null);
-                Debug.Log("[OfflinePatch] PersistPartyLeader: leader=" + leaderHeroId + " + 4 heroes' partyIds saved");
+                Debug.Log("[OfflinePatch] PersistPartyLeader: leader=" + leaderHeroId + " + " + saved + " heroes' partyIds saved");
             }
             catch (Exception ex) { Debug.Log("[OfflinePatch] PersistPartyLeader error: " + ex); }
         }
@@ -848,24 +855,32 @@ namespace EEHOffline
                 var getIntM = keysT.GetMethod("GetInt", BindingFlags.Static | BindingFlags.Public, null, new Type[] { typeof(string), typeof(int) }, null);
                 if ((int)getIntM.Invoke(null, new object[] { "offline_party_saved", 0 }) != 1) return; // nothing saved yet
 
-                var getHeroView = accountStateT.GetMethod("GetHeroView", BindingFlags.Static | BindingFlags.Public);
                 var changeParty = heroDataT.GetMethod("ChangeParty", BindingFlags.Instance | BindingFlags.Public);
 
+                // Ids 0-6 (Phase 5). A hero, a party target or a leader that does not exist in the
+                // heroes dict (an unearned premium hero, or UnlockAll switched off) is skipped, so
+                // Awake's default stays; GetHeroView is not used for the check (it returns
+                // CurrentHero for a missing id).
                 _partyRestoreInProgress = true;
-                for (int hid = 0; hid < 4; hid++)
+                var skipped = new System.Text.StringBuilder();
+                for (int hid = 0; hid <= CampaignRules.LastHeroId; hid++)
                 {
-                    object hero = getHeroView.Invoke(null, new object[] { (long)hid });
+                    object hero = HeroById(hid);
                     if (hero == null) continue;
                     int p0 = (int)getIntM.Invoke(null, new object[] { "offline_party_" + hid + "_0", -1 });
                     int p1 = (int)getIntM.Invoke(null, new object[] { "offline_party_" + hid + "_1", -1 });
-                    if (p0 >= 0) changeParty.Invoke(hero, new object[] { 0, (long)p0 });
-                    if (p1 >= 0) changeParty.Invoke(hero, new object[] { 1, (long)p1 });
+                    if (p0 >= 0 && HeroById(p0) != null) changeParty.Invoke(hero, new object[] { 0, (long)p0 });
+                    else if (p0 >= 0) skipped.Append(" h").Append(hid).Append(".0->").Append(p0);
+                    if (p1 >= 0 && HeroById(p1) != null) changeParty.Invoke(hero, new object[] { 1, (long)p1 });
+                    else if (p1 >= 0) skipped.Append(" h").Append(hid).Append(".1->").Append(p1);
                 }
 
                 int leader = (int)getIntM.Invoke(null, new object[] { "offline_leader", -1 });
-                if (leader >= 0 && leader < 4)
+                bool leaderOk = leader >= 0 && leader <= CampaignRules.LastHeroId && HeroById(leader) != null;
+                if (leaderOk)
                     accountStateT.GetMethod("SetLeader", BindingFlags.Static | BindingFlags.Public).Invoke(null, new object[] { (long)leader });
-                Debug.Log("[OfflinePatch] RestorePartyLeader: leader=" + leader + " + party restored from registry");
+                Debug.Log("[OfflinePatch] RestorePartyLeader: leader=" + leader + (leaderOk ? "" : " (absent: Awake default kept)")
+                    + " + party restored from registry" + (skipped.Length > 0 ? "; skipped absent targets:" + skipped : ""));
             }
             catch (Exception ex) { Debug.Log("[OfflinePatch] RestorePartyLeader error: " + ex); }
             finally { _partyRestoreInProgress = false; }
@@ -917,7 +932,6 @@ namespace EEHOffline
                 // Invoke the exact patched private method directly (no UpdateExp UI side effects).
                 var addExp = accountStateT.GetMethod("AddExp", BindingFlags.Static | BindingFlags.NonPublic);
                 if (addExp == null) { Debug.Log("[ExpSelfTest] AddExp not found"); return true; }
-                var fakeExpF = heroT.GetField("FakeExp");
                 try
                 {
                     addExp.Invoke(null, new object[] { 100, expType, null }); // ref int amount, ExperienceType, out HeroData
@@ -930,13 +944,7 @@ namespace EEHOffline
                     // isn't undone), so reset the FakeExp field directly on leader + party -- else the
                     // in-memory +100 would be banked on the next real level (ShowTeleport: LootedExp -
                     // FakeExp; PersistHeroExp then saves it).
-                    try
-                    {
-                        if (fakeExpF != null) fakeExpF.SetValue(curHero, 0);
-                        var party = partyProp != null ? partyProp.GetValue(curHero, null) as System.Collections.IEnumerable : null;
-                        if (party != null) foreach (var hv in party) if (hv != null) hv.GetType().GetField("FakeExp").SetValue(hv, 0);
-                    }
-                    catch { }
+                    ResetFakeExpOf(curHero);
                 }
                 int lr = leaderExp();
 
@@ -1157,6 +1165,12 @@ namespace EEHOffline
                     var equiped = inv.GetType().GetProperty("Equiped").GetValue(inv, null) as System.Collections.IEnumerable;
                     setStringM.Invoke(null, new object[] { "offline_inv_hero_" + hid, SerializeItems(equiped, ref maxUid) });
                 }
+                // Never lower the uid counter (Phase 5): the stored items of a premium hero that is
+                // absent this session (offline_inv_hero_4..6, untouched above) still hold their uids,
+                // and RestoreInventory only ever RAISES InvGameItem.lastUid to this value.
+                var getIntM = keysT.GetMethod("GetInt", BindingFlags.Static | BindingFlags.Public, null, new Type[] { typeof(string), typeof(int) }, null);
+                long storedUid = (int)getIntM.Invoke(null, new object[] { "offline_inv_uid", 0 });
+                maxUid = CampaignRules.RaisedUid(storedUid, maxUid);
                 setIntM.Invoke(null, new object[] { "offline_inv_uid", (int)maxUid });
                 setStringM.Invoke(null, new object[] { "offline_inv_saved", "1" });
                 asm.GetType("CodeStage.AntiCheat.ObscuredTypes.ObscuredPrefs").GetMethod("Save").Invoke(null, null);
@@ -1197,14 +1211,7 @@ namespace EEHOffline
                 foreach (var hero in myHeroes)
                 {
                     if (hero == null) continue;
-                    long hid = Convert.ToInt64(hero.GetType().GetProperty("Id").GetValue(hero, null));
-                    object inv = hero.GetType().GetProperty("HeroInventory").GetValue(hero, null);
-                    if (inv == null) continue;
-                    string hs = (string)getStringM.Invoke(null, new object[] { "offline_inv_hero_" + hid, "" });
-                    if (string.IsNullOrEmpty(hs)) continue;
-                    object gi = deserToItems.Invoke(null, new object[] { ParseItems(hs) });
-                    var itemsF = inv.GetType().GetField("items", BindingFlags.Instance | BindingFlags.NonPublic);
-                    if (itemsF != null) itemsF.SetValue(inv, gi);
+                    RestoreHeroItems(hero, getStringM, deserToItems);
                 }
 
                 // advance the uid counter past every restored uid so freshly-bought items
@@ -1216,6 +1223,22 @@ namespace EEHOffline
             }
             catch (Exception ex) { Debug.Log("[OfflinePatch] RestoreInventory error: " + ex); }
             finally { _inventoryReady = true; }
+        }
+
+        // One hero's equipped/hero-specific items from offline_inv_hero_<id>: swaps the
+        // Inventory.items list wholesale (CreateNewHero already re-added the defaults; the saved
+        // list supersedes them). Nothing saved for that id -> the hero keeps what it has. Used by
+        // RestoreInventory for every hero, and by EnsurePremiumHero for a hero created mid-session.
+        private static void RestoreHeroItems(object hero, MethodInfo getStringM, MethodInfo deserToItems)
+        {
+            long hid = Convert.ToInt64(hero.GetType().GetProperty("Id").GetValue(hero, null));
+            object inv = hero.GetType().GetProperty("HeroInventory").GetValue(hero, null);
+            if (inv == null) return;
+            string hs = (string)getStringM.Invoke(null, new object[] { "offline_inv_hero_" + hid, "" });
+            if (string.IsNullOrEmpty(hs)) return;
+            object gi = deserToItems.Invoke(null, new object[] { ParseItems(hs) });
+            var itemsF = inv.GetType().GetField("items", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (itemsF != null) itemsF.SetValue(inv, gi);
         }
 
         // ===========================================================================
@@ -1292,11 +1315,14 @@ namespace EEHOffline
         // ===========================================================================
         // Item 4 -- repeated-mission exp. FinishLevelHelper.GetFullExp gives a first-clear
         // bonus (isFirstTime); a REPLAY (isFirstTime==false) gets only base mob exp, which
-        // scales down as the hero out-levels the mission. Triple the repeat exp.
+        // scales down as the hero out-levels the mission. Triple the repeat exp -- only while the
+        // Phase 5 switch Flags.RepeatExpBonusKey is on (IL unchanged, pattern D); off = x1, the
+        // original. Called from GetFullExp's injected tail, so it never throws.
         // ===========================================================================
         public static int RepeatExpBonus(int exp, bool isFirstTime)
         {
-            return isFirstTime ? exp : (exp * 3);
+            try { return (!isFirstTime && Flags.On(Flags.RepeatExpBonusKey)) ? exp * 3 : exp; }
+            catch { return exp; }
         }
 
         // ===========================================================================
@@ -1481,7 +1507,7 @@ namespace EEHOffline
                 object ui = GameTypes.GetUserInfo();
                 object cur = GameTypes.GetFunds(ui);
                 int gold = GameTypes.FundsGold(cur), crystal = GameTypes.FundsCrystal(cur), teeth = GameTypes.FundsTeeth(cur);
-                if (crystal < cost) { SwapAlert("Not enough gems", "You need " + cost + " gems for this package."); return; }
+                if (crystal < cost) { GameAlert("Not enough gems", "You need " + cost + " gems for this package."); return; }
 
                 object nf = GameTypes.NewFunds(gold, crystal - cost, teeth);
                 GameTypes.SetFunds(ui, nf);
@@ -1504,7 +1530,7 @@ namespace EEHOffline
                 }
                 catch { }
 
-                SwapAlert("Package purchased", "Paid " + cost + " gems. Items added to your inventory.");
+                GameAlert("Package purchased", "Paid " + cost + " gems. Items added to your inventory.");
                 Debug.Log("[OfflinePatch] BuyPackageWithGems: -" + cost + " gems, granted package items");
 
                 try
@@ -1650,75 +1676,30 @@ namespace EEHOffline
             catch (Exception ex) { Debug.Log("[OfflinePatch] ResolveQuestReward error: " + ex); return currentObj; }
         }
 
-        // ===========================================================================
-        // Unlock all heroes offline. BaseGameManager.Awake creates only the 4 base heroes;
-        // create the 3 premium ones (Pandaren=5, Duelist=6, Engineer=7) too so they can be
-        // selected/led. HeroType.IsAvailable is separately patched to stop excluding them,
-        // and HeroData.AddDefaultItem is null-guarded (their DefaultWeapon/Armor return 0).
-        // Best-effort equips a type-matching weapon+armor from InvDatabase.
-        // ===========================================================================
-        public static void CreateAllHeroesOffline()
-        {
-            try
-            {
-                var heroTypeT = GameTypes.T("HeroType");
-                int[] premium = { 5, 6, 7 };
-                int nextId = 4;
-                foreach (int tv in premium)
-                {
-                    object typeBoxed = Enum.ToObject(heroTypeT, (byte)tv);
-                    if (GameTypes.GetHeroIdByType(typeBoxed) != -1) { nextId++; continue; }
-                    object hero = GameTypes.CreateNewHero(nextId, typeBoxed, new long[] { 0L, 1L });
-                    if (hero != null) { GameTypes.UpdateHero(hero); GiveStarterGear(hero, typeBoxed); }
-                    nextId++;
-                }
-                Debug.Log("[OfflinePatch] CreateAllHeroesOffline: ensured Pandaren/Duelist/Engineer");
-            }
-            catch (Exception ex) { Debug.Log("[OfflinePatch] CreateAllHeroesOffline error: " + ex); }
-        }
-
-        private static void GiveStarterGear(object hero, object heroTypeBoxed)
-        {
-            try
-            {
-                object inv = GameTypes.HeroInventory(hero);
-                if (inv == null) return;
-                object invDb = GameTypes.InvDbInstance;
-                if (invDb == null) return;
-                var items = Reflect.Field(GameTypes.InvDatabaseT, "items").GetValue(invDb) as System.Collections.IEnumerable;
-                if (items == null) return;
-                var invBaseItemT = GameTypes.InvBaseItemT;
-                var eqSlotT = GameTypes.T("EquippedSlotType");
-                int wantType = Convert.ToInt32(heroTypeBoxed);
-                for (int slot = 1; slot <= 2; slot++) // 1=Weapon, 2=Armor
-                {
-                    object best = null;
-                    foreach (var it in items)
-                    {
-                        if (it == null) continue;
-                        int itType = Convert.ToInt32(Reflect.Prop(invBaseItemT, "Type").GetValue(it, null));
-                        int itSlot = Convert.ToInt32(Reflect.Field(invBaseItemT, "slot").GetValue(it));
-                        if (itType == wantType && itSlot == slot) { best = it; break; }
-                    }
-                    if (best == null) continue;
-                    object gi = Activator.CreateInstance(GameTypes.InvGameItemT, new object[] { best });
-                    GameTypes.InventoryAddItem(inv, gi);
-                    GameTypes.InventoryEquipItem(inv, gi, Enum.ToObject(eqSlotT, (byte)slot));
-                }
-            }
-            catch (Exception ex) { Debug.Log("[OfflinePatch] GiveStarterGear error: " + ex); }
-        }
+        // (CreateAllHeroesOffline and GiveStarterGear moved to SaveManager.PremiumHeroes.cs in Phase 5.)
 
         // ===========================================================================
         // Free +5 health flask + +5 mana flask each time an entire campaign area/zone is
         // cleared (Forest end=lvl6, Desert=14, Swamp=23, Winter=32). Called from the Awake
         // restore hook (runs on home-arrival after a mission); a persistent once-flag per
         // boundary makes each area reward exactly once. UserInfo potions persist natively.
+        // Phase 5 (a former hidden core change, now a switch): Flags.AreaClearFlasksKey. Off (absent = the
+        // original, which had no such reward) grants nothing and writes no offline_areapot_*
+        // marker, so turning it on later still pays every area already cleared. The premium-hero
+        // earn route is a SEPARATE injected call (GrantEarnedPremiumHeroes), so it fires on an
+        // area clear whatever this switch says. Boundaries: CampaignRules.AreaClearLevels().
         // ===========================================================================
+        private static bool _areaFlasksOffLogged;
+
         public static void GrantAreaClearPotions()
         {
             try
             {
+                if (!Flags.On(Flags.AreaClearFlasksKey))
+                {
+                    if (!_areaFlasksOffLogged) { _areaFlasksOffLogged = true; Debug.Log("[OfflinePatch] GrantAreaClearPotions: switch off (original: no area-clear flasks)"); }
+                    return;
+                }
                 var asm = Asm;
                 if (asm == null) return;
                 var accountStateT = asm.GetType("AccountState");
@@ -1726,17 +1707,14 @@ namespace EEHOffline
                 var keysT = asm.GetType("Keys");
                 object ui = accountStateT.GetField("UserInfo", BindingFlags.Static | BindingFlags.Public).GetValue(null);
                 if (ui == null) return;
-                object finishedObj = userInfoT.GetProperty("FinishedLevel").GetValue(ui, null);
-                if (finishedObj == null) return;
-                var ft = finishedObj.GetType();
-                var opImp = ft.GetMethod("op_Implicit", new Type[] { ft });
-                int finished = (opImp != null) ? Convert.ToInt32(opImp.Invoke(null, new object[] { finishedObj })) : Convert.ToInt32(finishedObj);
+                int finished = ReadFinishedLevel();
+                if (finished < 0) return;
 
                 var getIntM = keysT.GetMethod("GetInt", BindingFlags.Static | BindingFlags.Public, null, new Type[] { typeof(string), typeof(int) }, null);
                 var setIntM = keysT.GetMethod("SetInt", BindingFlags.Static | BindingFlags.Public, null, new Type[] { typeof(string), typeof(int) }, null);
                 var addHeal = accountStateT.GetMethod("AddHealPotion", BindingFlags.Static | BindingFlags.Public);
                 var addMana = accountStateT.GetMethod("AddManaPotion", BindingFlags.Static | BindingFlags.Public);
-                int[] boundaries = { 6, 14, 23, 32 };
+                int[] boundaries = CampaignRules.AreaClearLevels();
                 bool granted = false;
                 foreach (int b in boundaries)
                 {
@@ -1763,6 +1741,12 @@ namespace EEHOffline
         // gold (50 gold = 1 gem), buying a gold package costs gems (1 gem = 50 gold), scaled
         // by each package's amount. Pure-local Funds math; no IAP/server round-trip.
         // `shopItem` is the ResourcesShopItem whose Buy button was clicked.
+        // Phase 5 (a former hidden core change, now a switch): Flags.ResourceSwapKey (the swap and its gold->gem->
+        // gold loop). Off does NOT run the original ButtonClicked body: that is
+        // PurchasesTool.BuyProduct, a real-money Steam microtransaction (SteamHelper.StartBuyItem)
+        // or a dead server request, which no switch may start. Off = no exchange and no funds
+        // change, with one plain alert, i.e. the original shop's offline result (nothing bought).
+        // This is the second listed exception to "off = the original" (launcher/DECISIONS.md).
         // ===========================================================================
         public static void SwapResourcesForPackage(object shopItem)
         {
@@ -1772,6 +1756,12 @@ namespace EEHOffline
                 var iapF = shopItem.GetType().GetField("iapProduct", BindingFlags.Instance | BindingFlags.NonPublic);
                 object iap = (iapF != null) ? iapF.GetValue(shopItem) : null;
                 if (iap == null) return; // FreeCrystals / unset -> ignore
+                if (!Flags.On(Flags.ResourceSwapKey))
+                {
+                    GameAlert("Shop unavailable", "Gold and gems cannot be bought here. The gold and gem exchange is switched off for this profile.");
+                    Debug.Log("[OfflinePatch] SwapResourcesForPackage: switch off -> no exchange, no purchase started");
+                    return;
+                }
                 int ti = Convert.ToInt32(iap.GetType().GetProperty("ItemType").GetValue(iap, null));
                 int pkgGold, pkgCrystal;
                 ResolvePkg(ti, out pkgGold, out pkgCrystal);
@@ -1785,13 +1775,13 @@ namespace EEHOffline
                 PackageCost(ti, out gemCost, out goldCost);
                 if (pkgCrystal > 0)
                 {
-                    if (gold < goldCost) { SwapAlert("Not enough gold", "You need " + goldCost + " gold to get " + pkgCrystal + " gems."); return; }
+                    if (gold < goldCost) { GameAlert("Not enough gold", "You need " + goldCost + " gold to get " + pkgCrystal + " gems."); return; }
                     newGold = gold - goldCost; newCrystal = crystal + pkgCrystal;
                     msg = "Exchanged " + goldCost + " gold for " + pkgCrystal + " gems.";
                 }
                 else if (pkgGold > 0)
                 {
-                    if (crystal < gemCost) { SwapAlert("Not enough gems", "You need " + gemCost + " gems to get " + pkgGold + " gold."); return; }
+                    if (crystal < gemCost) { GameAlert("Not enough gems", "You need " + gemCost + " gems to get " + pkgGold + " gold."); return; }
                     newCrystal = crystal - gemCost; newGold = gold + pkgGold;
                     msg = "Exchanged " + gemCost + " gems for " + pkgGold + " gold.";
                 }
@@ -1800,7 +1790,7 @@ namespace EEHOffline
                 object nf = GameTypes.NewFunds(newGold, newCrystal, teeth);
                 GameTypes.SetFunds(ui, nf);
                 GameTypes.PersistFunds(nf);
-                SwapAlert("Exchange complete", msg);
+                GameAlert("Exchange complete", msg);
                 Debug.Log("[OfflinePatch] SwapResourcesForPackage: " + msg + " -> " + newGold + "g/" + newCrystal + "c");
             }
             catch (Exception ex) { Debug.Log("[OfflinePatch] SwapResourcesForPackage error: " + ex); }
@@ -1875,13 +1865,49 @@ namespace EEHOffline
             return "";
         }
 
-        private static void SwapAlert(string title, string message)
+        // Phase 5 label filters for the resource shop (the patcher calls them in place of the int-only
+        // PackageCostText/PackageAmountText calls, passing the label text the original code built):
+        // with the exchange on they show the exchange cost / amount exactly as today; with it off
+        // they return the original text unchanged (the original store price and amount strings).
+        public static string PriceLabel(string original, int ti)
+        {
+            try { return Flags.On(Flags.ResourceSwapKey) ? PackageCostText(ti) : original; }
+            catch { return original; }
+        }
+
+        public static string AmountLabel(string original, int ti)
+        {
+            try { return Flags.On(Flags.ResourceSwapKey) ? PackageAmountText(ti) : original; }
+            catch { return original; }
+        }
+
+        // A plain one-button game alert (AlertManager.ShowAlert(title, message)); never throws.
+        // True when ShowAlert was found and returned without an exception (it may still be
+        // queued or suppressed by AlertManager itself, e.g. while it is locked).
+        private static bool GameAlert(string title, string message)
         {
             try
             {
                 var alertT = Asm.GetType("AlertManager");
                 var m = alertT.GetMethod("ShowAlert", BindingFlags.Static | BindingFlags.Public, null, new Type[] { typeof(string), typeof(string) }, null);
-                if (m != null) m.Invoke(null, new object[] { title, message });
+                if (m == null) return false;
+                m.Invoke(null, new object[] { title, message });
+                return true;
+            }
+            catch (Exception ex) { Debug.Log("[OfflinePatch] GameAlert '" + title + "' failed: " + (ex.InnerException ?? ex).GetType().Name); return false; }
+        }
+
+        // FakeExp = 0 on the hero and its party (the undo of a test AddExp: RollbackExp is a no-op
+        // offline). Used by ExpSelfTest and the TestDriver's jit_selftest. Never throws.
+        internal static void ResetFakeExpOf(object hero)
+        {
+            try
+            {
+                FieldInfo fake = hero.GetType().GetField("FakeExp");
+                if (fake != null) fake.SetValue(hero, 0);
+                PropertyInfo partyProp = hero.GetType().GetProperty("Party");
+                var party = partyProp != null ? partyProp.GetValue(hero, null) as System.Collections.IEnumerable : null;
+                if (party != null) foreach (object member in party) if (member != null) member.GetType().GetField("FakeExp").SetValue(member, 0);
             }
             catch { }
         }
@@ -1909,8 +1935,11 @@ namespace EEHOffline
                 var levelProp = heroDataT.GetProperty("Level");
                 var sb = new System.Text.StringBuilder();
                 sb.Append("[OfflinePatch] HeroExp(").Append(tag).Append("): leader=").Append(leaderHeroId);
-                for (long hid = 0; hid < 4; hid++)
+                // Ids 0-6 (Phase 5). The premium ids 4-6 are listed only when that hero exists
+                // (checked on the heroes dict: GetHeroView would return CurrentHero for a missing id).
+                for (long hid = 0; hid <= CampaignRules.LastHeroId; hid++)
                 {
+                    if (hid >= CampaignRules.FirstPremiumHeroId && HeroById(hid) == null) continue;
                     object hero = getHeroView.Invoke(null, new object[] { hid });
                     if (hero == null) { sb.Append(" | h").Append(hid).Append("=null"); continue; }
                     int fake = (int)fakeExpFld.GetValue(hero);
@@ -1922,19 +1951,27 @@ namespace EEHOffline
             catch (Exception ex) { Debug.Log("[OfflinePatch] LogHeroExp error: " + ex); }
         }
 
-        // Optional full tutorial skip. If a `skip_tutorial.flag` marker file exists in the game
-        // root (created by skip_tutorial.bat), invoke the game's OWN HomeTutorialScript.Skip(),
-        // which sets every HomeTutorial progress flag and syncs to disk. Injected at the start of
+        // Optional full tutorial skip: invoke the game's OWN HomeTutorialScript.Skip(), which sets
+        // every HomeTutorial progress flag and syncs to disk. Injected at the start of
         // HomeTeleportArrive.PlayScript(), which runs on home arrival BEFORE the tutorial-spawn
         // gate in TeleportFinished -- so the initially-inactive tutorial object is never activated
         // and the player lands directly in the playable village. Reflection-only, idempotent.
+        // Phase 5: the switch Flags.SkipTutorialKey decides when eeh_flags.json carries it
+        // (the launcher always writes it, so the profile decides); only when the key is absent does
+        // the old marker file `skip_tutorial.flag` in the game root (skip_tutorial.bat) decide.
+        // Off means "not force-skipped": a save whose tutorial was skipped once stays skipped.
+        // This home-arrival hook also shows any queued "New character unlocked" notice (premium
+        // earn route), in the finally block so no early return of the skip decision can swallow it.
         public static void SkipTutorialIfRequested()
         {
             try
             {
                 string root = Path.GetDirectoryName(Application.dataPath);   // parent of epic_Data
                 string marker = Path.Combine(root ?? Application.dataPath, "skip_tutorial.flag");
-                if (!File.Exists(marker)) return;
+                bool? switched = Flags.Get(Flags.SkipTutorialKey);
+                bool skipIt = switched.HasValue ? switched.Value : File.Exists(marker);
+                if (!skipIt) return;
+                string why = switched.HasValue ? "switch on" : "skip_tutorial.flag";
 
                 var asm = Asm;
                 if (asm == null) { Debug.Log("[OfflinePatch] SkipTutorial: Assembly-CSharp not found"); return; }
@@ -1943,11 +1980,15 @@ namespace EEHOffline
                 var skip = tutT.GetMethod("Skip", BindingFlags.Static | BindingFlags.Public);
                 if (skip == null) { Debug.Log("[OfflinePatch] SkipTutorial: Skip() not found"); return; }
                 skip.Invoke(null, null);
-                Debug.Log("[OfflinePatch] SkipTutorial: HomeTutorialScript.Skip() invoked (tutorial skipped)");
+                Debug.Log("[OfflinePatch] SkipTutorial: HomeTutorialScript.Skip() invoked (tutorial skipped, " + why + ")");
             }
             catch (Exception ex)
             {
                 Debug.Log("[OfflinePatch] SkipTutorial error: " + ex);
+            }
+            finally
+            {
+                ShowPendingHeroNotices();
             }
         }
 

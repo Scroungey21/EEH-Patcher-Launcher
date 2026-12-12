@@ -1,0 +1,289 @@
+Initialize engine version: 4.6.3f1 (4753d8b6ef2b)
+GfxDevice: creating device client; threaded=1
+Direct3D:
+    Version:  Direct3D 9.0c [nvldumd.dll 32.0.16.1742]
+    Renderer: NVIDIA GeForce RTX 5060 Ti
+    Vendor:   NVIDIA
+    VRAM:     3072 MB (via DXGI)
+    Caps:     Shader=30 DepthRT=1 NativeDepth=1 NativeShadow=1 DF16=0 INTZ=1 RAWZ=0 NULL=1 RESZ=0 SlowINTZ=0
+Begin MonoManager ReloadAssembly
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\UnityEngine.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\UnityEngine.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Assembly-CSharp-firstpass.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Assembly-CSharp-firstpass.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Assembly-CSharp.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Assembly-CSharp.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Assembly-UnityScript.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Assembly-UnityScript.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\UnityEngine.UI.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\UnityEngine.UI.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Zadzen.ByteParser.Unity3d.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Zadzen.ByteParser.Unity3d.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Zadzen.Common.Unity3d.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Zadzen.Common.Unity3d.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Zadzen.Extentions.Unity3d.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Zadzen.Extentions.Unity3d.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Zadzen.Logger.Unity3d.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Zadzen.Logger.Unity3d.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Zadzen.Operations.Unity3d.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Zadzen.Operations.Unity3d.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Zadzen.Storage.Unity3d.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Zadzen.Storage.Unity3d.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\PlayMaker.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\PlayMaker.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\P31RestKit.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\P31RestKit.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Photon3Unity3D.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Photon3Unity3D.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\WindowsUnityInterface.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\WindowsUnityInterface.dll into Unity Child Domain
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\FlurryAnalyticsLib.dll (this message is harmless)
+Loading H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\FlurryAnalyticsLib.dll into Unity Child Domain
+- Completed reload, in  0.055 seconds
+desktop: 2560x1440 360Hz; virtual: 3640x1920 at -1080,-203
+<RI> Initializing input.
+<RI> Input initialized.
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\System.Core.dll (this message is harmless)
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\System.dll (this message is harmless)
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\EEHOffline.dll (this message is harmless)
+[NetGuard] blocked https://s3-us-west-1.amazonaws.com/com.zadzen.cdn/android-banner.png (caller ZadzenBanner+<ShowBannersFirst>c__IteratorA0.MoveNext)
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+Unsupported platform: WindowsPlayer
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0 / Dirty serialized files: 0)
+
+Unloading 29 unused Assets to reduce memory usage. Loaded Objects now: 2614.
+Total: 1.679200 ms (FindLiveObjects: 0.101200 ms CreateObjectMapping: 0.159900 ms MarkObjects: 0.856800 ms  DeleteObjects: 0.040900 ms)
+
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\System.Xml.dll (this message is harmless)
+[trace] SceneLoader.LoadScene | frame=703 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] AlertManager.HideAlert | frame=703 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] AlertManager.HideLoadingAlert | frame=703 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] SceneLoader.Load | frame=703 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+UnloadTime: 1.078600 ms
+Unloading 3 Unused Serialized files (Serialized files now loaded: 0 / Dirty serialized files: 0)
+
+Unloading 31 unused Assets to reduce memory usage. Loaded Objects now: 2586.
+Total: 3.232100 ms (FindLiveObjects: 0.038000 ms CreateObjectMapping: 0.296900 ms MarkObjects: 1.274400 ms  DeleteObjects: 0.766000 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0 / Dirty serialized files: 0)
+
+Unloading 1 unused Assets to reduce memory usage. Loaded Objects now: 2584.
+Total: 1.588300 ms (FindLiveObjects: 0.093500 ms CreateObjectMapping: 0.127200 ms MarkObjects: 0.904000 ms  DeleteObjects: 0.009800 ms)
+
+The referenced script on this Behaviour is missing!
+ 
+(Filename:  Line: 1771)
+
+The referenced script on this Behaviour is missing!
+ 
+(Filename:  Line: 1771)
+
+UnloadTime: 0.556100 ms
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0 / Dirty serialized files: 0)
+
+Unloading 32 unused Assets to reduce memory usage. Loaded Objects now: 17309.
+Total: 6.294300 ms (FindLiveObjects: 0.680400 ms CreateObjectMapping: 0.688600 ms MarkObjects: 4.365300 ms  DeleteObjects: 0.066300 ms)
+
+[trace] SceneLoader.LoadScene | frame=903 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] AlertManager.HideAlert | frame=903 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] AlertManager.HideLoadingAlert | frame=903 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] SceneLoader.Load | frame=903 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+UnloadTime: 3.805800 ms
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0 / Dirty serialized files: 0)
+
+Unloading 11737 unused Assets to reduce memory usage. Loaded Objects now: 2702.
+Total: 24.952299 ms (FindLiveObjects: 0.514900 ms CreateObjectMapping: 0.697700 ms MarkObjects: 1.253000 ms  DeleteObjects: 22.033701 ms)
+
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0 / Dirty serialized files: 0)
+
+Unloading 0 unused Assets to reduce memory usage. Loaded Objects now: 2702.
+Total: 2.298000 ms (FindLiveObjects: 0.292200 ms CreateObjectMapping: 0.132000 ms MarkObjects: 1.465000 ms  DeleteObjects: 0.008100 ms)
+
+UnloadTime: 1.474600 ms
+[OfflinePatch] LogInvDatabaseSync: synced 622 items. Sample: [id=1 name=Rusty Sword price=[Funds: Gold=50, Crystal=0, Teeth=0, Valid=True]] [id=2 name=Old Bow price=[Funds: Gold=50, Crystal=0, Teeth=0, Valid=True]] [id=3 name=Blunt Axe price=[Funds: Gold=50, Crystal=0, Teeth=0, Valid=True]] [id=4 name=Signet of Power price=[Funds: Gold=550, Crystal=0, Teeth=0, Valid=True]] [id=5 name=Inferno band price=[Funds: Gold=3200, Crystal=0, Teeth=0, Valid=True]] [id=6 name=Scratched Breastplate price=[Funds: Gold=300, Crystal=0, Teeth=0, Valid=True]] 
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[EEHFlags] source=H:\Projects\Elements Epic Heroes - Steam Copy\eeh_flags.json state=loaded on=[Patch_HomeTeleportArrive_SkipTutorial,Patch_HeroControl_NoLeftRoll,Patch_FollowFinger_MapDragSpeed,Patch_RaidIntroDelay_Halve] off=[Patch_FinishLevelHelper_GetPartyExp_Rate,Patch_HeroType_IsAvailable_UnlockAll,Patch_FinishLevelHelper_GetFullExp_RepeatBonus,Patch_AccountState_AddExp_DeadGetExp,GrantAreaClearPotions,SwapResourcesForPackage] ignored=[]
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+Platform assembly: H:\Projects\Elements Epic Heroes - Steam Copy\epic_Data\Managed\Mono.Security.dll (this message is harmless)
+[OfflinePatch] CreateAllHeroesOffline: unlock-all off (earn route), premium heroes present=[Monk]
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[OfflinePatch] RestorePremiumHeroExp: h4=5000
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[OfflinePatch] EnsureAccountIdentity: UserInfo.Id 0 -> 1 (match leader AccountId; fixes GetHeroViewByType/GetHeroIdByType -> inventory + hero switch)
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[OfflinePatch] RestorePartyLeader: leader=1 + party restored from registry
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[OfflinePatch] RestoreInventory: items restored from registry
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[OfflinePatch] GrantAreaClearPotions: switch off (original: no area-clear flasks)
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[OfflinePatch] RestoreQuestMask: LocalQuestStatus=288234911639339397
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[OfflinePatch] PopulateLocalQuests: refreshed local quest list
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[OfflinePatch] HeroExp(restore): leader=1 | h0(AxeMan) L=12 exp=66245 fake=0 Exp=66245 | h1(SwordsMan) L=14 exp=113024 fake=0 Exp=113024 | h2(Archer) L=12 exp=62797 fake=0 Exp=62797 | h3(Mage) L=12 exp=62797 fake=0 Exp=62797 | h4(Pandaren) L=5 exp=5000 fake=0 Exp=5000
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0 / Dirty serialized files: 0)
+
+Unloading 7 unused Assets to reduce memory usage. Loaded Objects now: 16429.
+Total: 6.222500 ms (FindLiveObjects: 0.487500 ms CreateObjectMapping: 0.681600 ms MarkObjects: 4.444700 ms  DeleteObjects: 0.095200 ms)
+
+[trace] BaseGameManager.StartConnectIfCan | frame=1050 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] BaseGameManager.StartConnectToRoom | frame=1050 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] Connection.ConnectToRoom | frame=1050 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] BaseGameManager.FinishSyncServer | frame=1050 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] AlertManager.HideAlert | frame=1050 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] AlertManager.HideLoadingAlert | frame=1050 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] SceneLoader.HideIfLoadingComplete | frame=1050 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] HomeGameManager.Init | frame=1050 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] BaseGameManager.Init | frame=1050 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[OfflinePatch] SkipTutorial: HomeTutorialScript.Skip() invoked (tutorial skipped, switch on)
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] SceneLoader.HideIfLoadingComplete | frame=1050 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[EEHTest] driver started: 19 lines
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[LocalServer] store opened at C:/Users/amine/AppData/LocalLow/Zadzen Games/Elements_ Epic Heroes\eeh_local.db heroes=0 items=0 account=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[LocalServer] Install: RequestAction -> LocalServer.Dispatch (choke point captured)
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[LocalServer] >> dispatch op=179 (RelationList) params=0 enc=False req={}
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[LocalServer] << op=179 (RelationList) -> handled rc=0 resp={154=System.Collections.Generic.List`1[System..(List`1)}
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[LogBackup] session log -> H:/Projects/Elements Epic Heroes - Steam Copy\log_backups\output_log_20261212_182312.txt
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[EEHTest] step 1 begin: wait_scene HomeScene 120
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[EEHTest] step 1 end ok=True scene HomeScene
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[EEHTest] step 2 begin: wait 3
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[EEHTest] step 2 end ok=True 
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[EEHTest] step 3 begin: state boot
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[EEHTest] step 3 end ok=True 
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[EEHTest] step 4 begin: quit
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[EEHTest] scenario finished
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[EEHTest] step 4 end ok=True 
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+
+[trace] Connection.OnDisconnectedFromPhoton | frame=1792 loadingAlertShown=False
+ 
+(Filename: C:/buildslave/unity/build/artifacts/StandalonePlayerGenerated/UnityEngineDebug.cpp Line: 56)
+

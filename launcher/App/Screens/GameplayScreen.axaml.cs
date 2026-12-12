@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/GameplayScreen.axaml.cs
-// WHAT: The Gameplay and graphics screen's behaviour (BUILD_PROMPT 5.5): reads launch-options for the install the stage found off the UI thread and shows the mode (Faithful unless the profile switched on an optional change, with the ISS-005 note while any change is locked on), the Gameplay changes and Comfort rows (locked ones with the "Locked on" badge and a switch that cannot move; the optional one shown but not switchable until runtime flags), the ReShade switch (off and disabled when ReShade is not installed or in conflict) and the Display selects with the exact launch arguments. A change runs graphics-set off the UI thread (the ReShade rename at once, the display in the active profile) and shows the result or the refusal; the stage hears the mode for Home's chip.
+// WHAT: The Gameplay and graphics screen's behaviour (BUILD_PROMPT 5.5, Phase 5): reads launch-options for the install the stage found off the UI thread and shows the mode (Faithful when every gameplay change is off, with the line of what still differs from the original; both segments work while the patch can switch, and choosing one runs gameplay-set with that mode), the note with the reason while the patch cannot switch, the Gameplay changes and Comfort rows (real switches that run gameplay-set for one key; locked-on rows with the "Locked on" badge while the patch cannot switch; the unlock-all row says how the unreleased heroes are earned when it is off), the ReShade switch (off and disabled when ReShade is not installed or in conflict) and the Display selects with the exact launch arguments. A change runs graphics-set or gameplay-set off the UI thread (the ReShade rename at once; the display and the switches in the active profile) and shows the result or the refusal; the stage hears the mode for Home's chip.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayWording.cs, launcher/App/Design/PanelItem.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/GameplayMode.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/ReshadeState.cs
+// TALKS TO: launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayWording.cs, launcher/App/Design/PanelItem.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Actions/FlagsActions.cs, launcher/Core/Shapes/GameplayArguments.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/GameplayMode.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/ReshadeState.cs
 // EDIT HERE: every action is a settable Func so the headless tests never read a game folder; the sentences are in launcher/App/Screens/GameplayWording.cs.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -23,6 +23,7 @@ public partial class GameplayScreen : UserControl
     private bool showing;
     private bool running;
     private int loadGeneration;
+    private readonly List<(SwitchControl Lever, GameplayEntry Entry)> levers = [];
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     public GameplayScreen()
@@ -31,7 +32,7 @@ public partial class GameplayScreen : UserControl
         ModeSwitch.AddSegment(GameplayWording.FaithfulKey, GameplayWording.FaithfulWords, null);
         ModeSwitch.AddSegment(GameplayWording.CustomKey, GameplayWording.CustomWords, null);
         WindowSelect.ItemsSource = new[] { GameplayWording.Windowed, GameplayWording.Fullscreen };
-        LockedText.Inlines = new InlineCollection { new Run(GameplayWording.LockedLead) { FontWeight = FontWeight.SemiBold }, new Run(" " + GameplayWording.LockedText) };
+        ModeSwitch.SelectionChanged += (_, key) => ModeChosen(key);
         ReshadeSwitch.IsCheckedChanged += (_, _) => Changed(new GraphicsArguments(Reshade: ReshadeSwitch.IsChecked == true));
         ResolutionSelect.SelectionChanged += (_, _) => Changed(SizeArguments());
         WindowSelect.SelectionChanged += (_, _) => Changed(new GraphicsArguments(Windowed: WindowSelect.SelectedIndex == 0));
@@ -45,6 +46,8 @@ public partial class GameplayScreen : UserControl
     public Func<string?, ActionResult> ReadAction { get; set; } = LaunchOptionsActions.Read;
 
     public Func<GraphicsArguments, ActionResult> SetGraphicsAction { get; set; } = arguments => LaunchOptionsActions.SetGraphics(arguments);
+
+    public Func<GameplayArguments, ActionResult> SetGameplayAction { get; set; } = arguments => LaunchOptionsActions.SetGameplay(arguments);
 
     // The last read and the last change (the headless tests wait for them).
     public Task Loading { get; private set; } = Task.CompletedTask;
@@ -66,6 +69,11 @@ public partial class GameplayScreen : UserControl
     public StackPanel GameplayRows => GameplayList;
 
     public StackPanel ComfortRows => ComfortList;
+
+    public bool LockedNoteShown => LockedNote.IsVisible;
+
+    // The switch of one row by its key (null when that row is not shown), for the headless tests.
+    public SwitchControl? LeverOf(string key) => levers.Find(pair => pair.Entry.Patch == key).Lever;
 
     // The install the stage found; a new folder reads the options again (null: the screen says to choose one).
     public string? InstallFolder
@@ -104,6 +112,7 @@ public partial class GameplayScreen : UserControl
         showing = true;
         options = shown;
         ShowMode(shown);
+        levers.Clear();
         ShowRows(GameplayList, shown?.Gameplay ?? []);
         ShowRows(ComfortList, shown?.Comfort ?? []);
         ShowGraphics(shown);
@@ -113,18 +122,20 @@ public partial class GameplayScreen : UserControl
         OptionsChanged?.Invoke(this, shown);
     }
 
+    // The mode the profile has is chosen; the other segment works only while the patch can switch (ModeChoosable). The note says why not.
     private void ShowMode(LaunchOptions? shown)
     {
         GameplayMode mode = shown?.Mode ?? GameplayMode.Faithful;
         ModeSwitch.Choose(mode == GameplayMode.Faithful ? GameplayWording.FaithfulKey : GameplayWording.CustomKey);
-        // No core action stores a mode yet (Phase 5): only the mode the profile has is offered, so the switch never shows a choice that was not kept.
-        ModeSwitch.SetSegmentEnabled(GameplayWording.FaithfulKey, shown?.Mode == GameplayMode.Faithful, GameplayWording.OptionalHelp);
-        ModeSwitch.SetSegmentEnabled(GameplayWording.CustomKey, shown?.Mode == GameplayMode.Custom, GameplayWording.OptionalHelp);
         ModeLine.Text = GameplayWording.ModeLine(mode);
-        LockedNote.IsVisible = shown?.FaithfulAvailable != true;
+        FaithfulNote.Text = GameplayWording.FaithfulNote;
+        FaithfulNote.IsVisible = shown is not null && mode == GameplayMode.Faithful;
+        string? reason = shown is null || shown.FlagsSupported ? null : shown.FlagsReason;
+        LockedNote.IsVisible = reason is not null;
+        LockedText.Inlines = new InlineCollection { new Run(GameplayWording.LockedLead) { FontWeight = FontWeight.SemiBold }, new Run(" " + (reason ?? string.Empty)) };
     }
 
-    // One row per entry: the title, "<patch>, built in" or "optional", and on the right the lock badge (locked) and a switch nobody can move in Phase 4.
+    // One row per entry: the title, its line, and on the right the lock badge (locked) and the switch (it moves only when not locked).
     private void ShowRows(StackPanel list, IReadOnlyList<GameplayEntry> entries)
     {
         list.Children.Clear();
@@ -137,9 +148,11 @@ public partial class GameplayScreen : UserControl
             }
             var lever = new SwitchControl { IsChecked = entry.On, IsEnabled = false };
             AutomationProperties.SetName(lever, entry.Locked ? $"{entry.Title} (locked)" : entry.Title);
-            AutomationProperties.SetHelpText(lever, entry.Locked ? GameplayWording.LockedBadge : GameplayWording.OptionalHelp);
+            AutomationProperties.SetHelpText(lever, GameplayWording.SwitchHelpOf(entry, FlagsActions.UnlockAllKey, FlagsActions.SkipTutorialKey));
+            lever.IsCheckedChanged += (_, _) => Switched(entry, lever.IsChecked == true);
+            levers.Add((lever, entry));
             right.Children.Add(lever);
-            list.Children.Add(PanelItem.Build(null, entry.Title, GameplayWording.EntryLine(entry), right));
+            list.Children.Add(PanelItem.Build(null, entry.Title, GameplayWording.EntryLine(entry, FlagsActions.UnlockAllKey, FlagsActions.SkipTutorialKey), right));
         }
         if (entries.Count == 0)
         {
@@ -183,31 +196,51 @@ public partial class GameplayScreen : UserControl
     // A user change (not one Show made) runs graphics-set on the install; nothing runs while another change runs or without options.
     private void Changed(GraphicsArguments wanted)
     {
-        if (showing || running || options is null || installFolder is null || wanted == new GraphicsArguments())
+        if (CanChange() && wanted != new GraphicsArguments())
         {
-            return;
+            var set = SetGraphicsAction;
+            GraphicsArguments asked = wanted with { Path = installFolder };
+            string busy = wanted.Reshade is null ? GameplayWording.SavingLine : GameplayWording.SwitchingLine;
+            LastChange = ChangeAsync(() => set(asked), busy, result => GameplayWording.Outcome(result, wanted.Reshade));
         }
-        LastChange = ChangeAsync(wanted with { Path = installFolder });
     }
 
-    private async Task ChangeAsync(GraphicsArguments wanted)
+    // A user's switch (not one Show made) runs gameplay-set for that key on the active profile.
+    private void Switched(GameplayEntry entry, bool on)
+    {
+        if (CanChange() && !entry.Locked && on != entry.On)
+        {
+            var set = SetGameplayAction;
+            var asked = new GameplayArguments(Path: installFolder, Key: entry.Patch, On: on);
+            LastChange = ChangeAsync(() => set(asked), GameplayWording.GameplaySavingLine, GameplayWording.GameplayOutcome);
+        }
+    }
+
+    // A user's mode choice (not one Show made) runs gameplay-set with that mode: faithful turns every gameplay change off, custom every one on.
+    private void ModeChosen(string key)
+    {
+        string shownKey = options?.Mode == GameplayMode.Custom ? GameplayWording.CustomKey : GameplayWording.FaithfulKey;
+        if (CanChange() && options!.ModeChoosable && key != shownKey)
+        {
+            var set = SetGameplayAction;
+            var asked = new GameplayArguments(Path: installFolder, Mode: key);
+            LastChange = ChangeAsync(() => set(asked), GameplayWording.GameplaySavingLine, GameplayWording.GameplayOutcome);
+        }
+    }
+
+    private bool CanChange() => !showing && !running && options is not null && installFolder is not null;
+
+    // Runs one change off the UI thread; shows the options it returns (or the ones before, which puts a refused switch back) and the outcome sentence.
+    private async Task ChangeAsync(Func<ActionResult> change, string busyLine, Func<ActionResult, string> outcome)
     {
         running = true;
         SetEnabled();
-        Announce(wanted.Reshade is null ? GameplayWording.SavingLine : GameplayWording.SwitchingLine);
-        var set = SetGraphicsAction;
-        ActionResult result = await Task.Run(() => ActionResult.Guarded(() => set(wanted), GameplayWording.StoppedSentence));
+        Announce(busyLine);
+        ActionResult result = await Task.Run(() => ActionResult.Guarded(change, GameplayWording.StoppedSentence));
         running = false;
         LaunchOptions? after = result.Ok ? result.Data?.GetValueOrDefault(LaunchOptionsActions.OptionsKey) as LaunchOptions : null;
-        if (after is not null)
-        {
-            Show(after, null);
-        }
-        else
-        {
-            Show(options, null);
-        }
-        Announce(GameplayWording.Outcome(result, wanted.Reshade));
+        Show(after ?? options, null);
+        Announce(outcome(result));
     }
 
     private void SetEnabled()
@@ -216,6 +249,16 @@ public partial class GameplayScreen : UserControl
         ReshadeSwitch.IsEnabled = ready && options!.Reshade is ReshadeState.On or ReshadeState.Off;
         ResolutionSelect.IsEnabled = ready && options!.Resolutions.Count > 0;
         WindowSelect.IsEnabled = ready;
+        foreach ((SwitchControl lever, GameplayEntry entry) in levers)
+        {
+            lever.IsEnabled = ready && !entry.Locked;
+        }
+        string currentKey = options?.Mode == GameplayMode.Custom ? GameplayWording.CustomKey : GameplayWording.FaithfulKey;
+        bool choosable = ready && options!.ModeChoosable;
+        string help = options?.FlagsReason ?? GameplayWording.LockedHelp;
+        bool shown = options is not null;
+        ModeSwitch.SetSegmentEnabled(GameplayWording.FaithfulKey, choosable || (shown && currentKey == GameplayWording.FaithfulKey), help);
+        ModeSwitch.SetSegmentEnabled(GameplayWording.CustomKey, choosable || (shown && currentKey == GameplayWording.CustomKey), help);
     }
 
     // A polite live region, hidden while empty.

@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/PatchActions.cs
-// WHAT: The Patch action group (BUILD_PROMPT 5.2, 7.4): patch-state decides the state from hashes and the evidence (verify records, the restoration folder, the backups, a left-over journal); verify re-patches the original into a work folder and compares bytes; repair re-patches and puts the fresh patch and the shipped helper in place; remove-patch puts the original back and removes the helper. PatcherLogPath finds the last patcher log for the Logs screen.
+// WHAT: The Patch action group (BUILD_PROMPT 5.2, 7.4): patch-state decides the state from hashes and the evidence (verify records, the restoration folder, the backups, a left-over journal); verify re-patches the original into a work folder and compares bytes; repair re-patches and puts the fresh patch and the shipped helper in place; remove-patch puts the original back and removes the helper (Phase 5: then the switch file eeh_flags.json). PatcherLogPath finds the last patcher log for the Logs screen.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/PatchEvidence.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/PatchOperationResult.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/PatcherRun.cs, launcher/Core/Shapes/PatchVerifyRecord.cs, launcher/Core/Shapes/PatchWriteTarget.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/VerifyResult.cs, launcher/Core/Rules/BackupRules.cs, launcher/Core/Rules/PatchStateRules.cs, launcher/Core/Rules/PatchOperationRules.cs, launcher/Core/Connections/GameFolderConnection.cs, launcher/Core/Connections/RestorationFolderConnection.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/IlPatcherConnection.cs, launcher/Core/Connections/PatchFolderConnection.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchEvidenceActions.cs, launcher/Core/Actions/PatchWriteActions.cs
+// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/PatchEvidence.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/PatchOperationResult.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/PatcherRun.cs, launcher/Core/Shapes/PatchVerifyRecord.cs, launcher/Core/Shapes/PatchWriteTarget.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/VerifyResult.cs, launcher/Core/Rules/BackupRules.cs, launcher/Core/Rules/PatchStateRules.cs, launcher/Core/Rules/PatchOperationRules.cs, launcher/Core/Connections/GameFolderConnection.cs, launcher/Core/Connections/RestorationFolderConnection.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/FlagFileConnection.cs, launcher/Core/Connections/IlPatcherConnection.cs, launcher/Core/Connections/PatchFolderConnection.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchEvidenceActions.cs, launcher/Core/Actions/PatchWriteActions.cs, launcher/Core/Actions/FlagFileActions.cs
 // EDIT HERE: the evidence (which hashes count as earlier builds) is launcher/Core/Actions/PatchEvidenceActions.cs; the state table is PatchStateRules.Decide; the shared write sequence is launcher/Core/Actions/PatchWriteActions.cs.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -17,6 +17,7 @@ public static class PatchActions
     public const string PatchKey = "patch";
     public const string VerifyKey = "verify";
     public const string OperationKey = "operation";
+    public const string WarningKey = "warning";
     // The progress step names of verify, repair, remove-patch and rollback, for the Game files screen (Screens may not import Rules).
     public const string PatchingStep = PatchOperationRules.Patching;
     public const string ComparingStep = PatchOperationRules.Comparing;
@@ -31,6 +32,7 @@ public static class PatchActions
     private const string OriginalMissingMessage = "There is no readable Assembly-CSharp.dll.orig in epic_Data\\Managed, so there is nothing to patch or put back. Nothing was changed.";
     private const string PatcherMissingMessage = "The patcher or the helper is missing: {0} and {1} must both exist.";
     private const string WorkFolderMessage = "No work folder could be made in {0} for the patcher. Nothing was changed.";
+    private const string FlagsLeftMessage = "The switch file {0} could not be deleted (another program may hold it open; see launcher.log). It does nothing without the patch; remove the patch again once it is free, or delete it by hand.";
 
     // The patcher program, the helper, the install and its .orig hash, checked before anything runs.
     private sealed record PatchTools(Install Install, string Patcher, string Helper, string HelperSha256, string OriginalSha256);
@@ -81,7 +83,7 @@ public static class PatchActions
         }
         try
         {
-            return VerifyInto(tools, output!, arguments.OutputFolder is null ? null : output, progress, runPatcher ?? IlPatcherConnection.Run);
+            return VerifyInto(tools, output!, arguments.OutputFolder is null ? null : output, progress, runPatcher ?? RunnerOf(tools, arguments.Patcher));
         }
         finally
         {
@@ -128,7 +130,7 @@ public static class PatchActions
         }
         PatchWriteActions.OperationContext context = ContextOf(tools!.Install, progress, gameRunning);
         return PatchWriteActions.Guarded(context, PatchOperation.Repair, PatchOperationRules.Patching,
-            journal => RepairLocked(context, journal, tools, runPatcher ?? IlPatcherConnection.Run));
+            journal => RepairLocked(context, journal, tools, runPatcher ?? RunnerOf(tools, arguments.Patcher)));
     }
 
     private static (ActionResult Result, bool KeepJournal) RepairLocked(
@@ -174,7 +176,9 @@ public static class PatchActions
     }
 
     // Puts Assembly-CSharp.dll.orig back as Assembly-CSharp.dll (a copy; the .orig is only read) and removes EEHOffline.dll, after backing both up.
-    // Already original without the helper: changed false, nothing written. Data {"install", "patch", "operation"}.
+    // Already original without the helper: changed false, nothing written. Phase 5: once that succeeded, the switch file eeh_flags.json is deleted too
+    // (its bytes kept in backups\flags; rollback and repair leave it). Data {"install", "patch", "operation"}, plus "warning" when the switch file
+    // could not be deleted (held open, or no copy could be kept): the patch is still removed, so the result stays ok and says so.
     public static ActionResult RemovePatch(string? path, IProgress<ProgressLine>? progress, Func<string, bool>? gameRunning = null)
     {
         ActionResult detected = InstallActions.Detect(path);
@@ -197,17 +201,24 @@ public static class PatchActions
         return PatchWriteActions.Guarded(context, PatchOperation.RemovePatch, PatchOperationRules.BackingUp, journal =>
         {
             var outcome = PatchWriteActions.WriteFiles(context, journal, targets, null);
-            return outcome.Failure is not null ? (outcome.Failure, outcome.KeepJournal) : (Done(install, outcome.Operation!), false);
+            if (outcome.Failure is not null)
+            {
+                return (outcome.Failure, outcome.KeepJournal);
+            }
+            string? warning = FlagFileActions.DeleteFile(install.Folder) ? null : string.Format(FlagsLeftMessage, FlagFileConnection.PathOf(install.Folder));
+            return (Done(install, outcome.Operation!, warning), false);
         });
     }
 
-    // The success data of repair, remove-patch and rollback: the install, the state after, and what the operation did.
-    internal static ActionResult Done(Install install, PatchOperationResult operation)
+    // The success data of repair, remove-patch and rollback: the install, the state after, and what the operation did; "warning" only when given.
+    internal static ActionResult Done(Install install, PatchOperationResult operation, string? warning = null)
     {
-        return ActionResult.Success(new Dictionary<string, object?>
+        var data = new Dictionary<string, object?> { [InstallActions.InstallKey] = install, [PatchKey] = StatusOf(install), [OperationKey] = operation };
+        if (warning is not null)
         {
-            [InstallActions.InstallKey] = install, [PatchKey] = StatusOf(install), [OperationKey] = operation,
-        });
+            data[WarningKey] = warning;
+        }
+        return ActionResult.Success(data);
     }
 
     // The patch state of an install now (times shown in local time).
@@ -291,6 +302,15 @@ public static class PatchActions
             PatchFolderConnection.RemoveWorkFolder(PatchFolderConnection.WorkFolderPath(name));
         }
         return PatchFolderConnection.CreateWorkFolder(now);
+    }
+
+    // The patcher run of verify and repair: the shipped IlPatcher gets --helper (Phase 5: it checks every helper member and switch key the patch uses
+    // against the helper that will be put in place); a patcher given by path runs without it (an earlier IlPatcher does not know the option).
+    private static Func<string, string, string, PatcherRun> RunnerOf(PatchTools tools, string? patcherOverride)
+    {
+        return patcherOverride is null
+            ? (patcher, original, output) => IlPatcherConnection.Run(patcher, original, output, tools.Helper)
+            : (patcher, original, output) => IlPatcherConnection.Run(patcher, original, output);
     }
 
     // One patcher run on the .orig where it sits, into outputFolder, between the ("patching", 0, 1) and ("patching", 1, 1) progress lines.

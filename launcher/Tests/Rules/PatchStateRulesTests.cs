@@ -364,4 +364,22 @@ public class PatchStateRulesTests
     {
         Assert.Equal(words, PatchStateRules.OperationWords(operation));
     }
+
+    // Phase 5 (the Superseded row): a build proved only by a restoration run, next to a helper that is not the one this launcher ships, is
+    // patched_outdated until Repair; the same helper, an unknown shipped helper, or a launcher record keep patched_verified.
+    [Fact]
+    public void ARunProvedBuildNextToAnEarlierHelperIsSuperseded()
+    {
+        const string NewHelper = "44E93BAC71C6626C6B3B17672543D488A6A448C851EB4CCD10577E7601D214FA";
+        PatchStatus superseded = PatchStateRules.Decide(Evidence(Staged) with { ShippedHelperSha256 = NewHelper });
+        Assert.Equal(PatchState.PatchedOutdated, superseded.State);
+        Assert.Contains("Repair puts the current patch in place", superseded.Reason);
+        Assert.Null(superseded.VerifiedSha256);
+        Assert.Null(superseded.ProofRun);
+        Assert.Equal(PatchState.PatchedVerified, PatchStateRules.Decide(Evidence(Staged) with { ShippedHelperSha256 = Helper.ToLowerInvariant() }).State);
+        Assert.Equal(PatchState.PatchedVerified, PatchStateRules.Decide(Evidence(Staged) with { ShippedHelperSha256 = null }).State);
+        PatchStatus recorded = PatchStateRules.Decide(RecordEvidence(Fresh, Helper, Record()), PatchStateRules.NoRestorationFolder);
+        Assert.Equal(PatchState.PatchedVerified, recorded.State);
+        Assert.NotNull(recorded.VerifiedUtc);
+    }
 }

@@ -1,6 +1,6 @@
 <!--
 FILE: launcher/Core/EEH.Core.csproj
-WHAT: Builds the core library that holds the Shapes, Rules, Connections and Actions roles, and builds the repository's IlPatcher and EEHOffline helper (Release) into Patcher\ next to it, run out of process by the IlPatcher connection.
+WHAT: Builds the core library that holds the Shapes, Rules, Connections and Actions roles, and builds the repository's IlPatcher and EEHOffline helper (Release) into Patcher\ next to it, run out of process by the IlPatcher connection, with the switch catalogue Patcher\flags.json the patcher writes (Phase 5).
 ROLE: build
 TALKS TO: patcher/IlPatcher/IlPatcher.csproj, OfflineHelper/EEHOffline.csproj
 -->
@@ -38,6 +38,9 @@ TALKS TO: patcher/IlPatcher/IlPatcher.csproj, OfflineHelper/EEHOffline.csproj
     <MSBuild Projects="$(HelperProject)" Targets="Rebuild" Properties="$(PatchToolProperties)">
       <Output TaskParameter="TargetOutputs" ItemName="HelperAssembly" />
     </MSBuild>
+    <!-- Phase 5: the switch catalogue Patcher\flags.json, written by the patcher just built (catalogue-only mode, no assembly read) into its own output
+         folder, so the *.json glob below ships it with the patcher it came from. -->
+    <Exec Command="&quot;%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)IlPatcher.exe&quot; --catalogue &quot;%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)flags.json&quot;" />
     <ItemGroup>
       <PatcherFile Include="%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)*.dll;%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)*.exe;%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)*.json" />
       <None Include="@(PatcherFile)" Link="Patcher\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

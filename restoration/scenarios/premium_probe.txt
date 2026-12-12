@@ -1,0 +1,19 @@
+# test: scenario.premium_probe
+# covers:
+# profile: returning_l14
+# flags: faithful-gameplay
+# timeout: 180
+# end: quit
+# expect: S["boot"]["scene"] == "HomeScene"
+# expect: S["boot"]["flags"]["state"] == "loaded" and "Patch_HeroType_IsAvailable_UnlockAll" in S["boot"]["flags"]["off"]
+# expect: [h["id"] for h in S["boot"]["heroes"] if h["type"] == "Pandaren"] == [4] and S["boot"]["earned"] == [5]
+# expect: len([h for h in S["boot"]["heroes"] if h["type"] in ("Duelist", "Engineer")]) == 0
+#
+# Phase 5 premium earn route, run 2 of the saveload.py premium chain: saveload.py boots this with
+# profile = run 1's save_after and the same faithful-gameplay flags, then compares S["boot"] with
+# run 1's end state (the Monk's id, exp and level must come back; the Duelist and the Engineer,
+# not earned, must still be absent). Records state only, like save_probe.txt.
+wait_scene HomeScene 120
+wait 3
+state boot
+quit

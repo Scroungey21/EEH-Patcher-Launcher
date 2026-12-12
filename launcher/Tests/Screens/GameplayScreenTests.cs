@@ -1,8 +1,8 @@
 // FILE: launcher/Tests/Screens/GameplayScreenTests.cs
-// WHAT: Headless tests of the Gameplay and graphics screen with stubbed launch-options and graphics-set actions (no install, profile or d3d9.dll is ever touched): no install says to choose one with every control off, the Locked-on rows with their badge, built-in line and switches nobody can move, the empty-list row, Faithful shown with the one-paragraph ISS-005 note while rows are locked and Custom only for an optional change switched on, the ReShade switch showing the folder's state and off for not installed and conflict, a ReShade, resolution or window change calling graphics-set on the install with only what changed, a refused change putting the shown state back with the core's sentence, and the mode handed to Home.
+// WHAT: Headless tests of the Gameplay and graphics screen with stubbed launch-options, graphics-set and gameplay-set actions (no install, profile or d3d9.dll is ever touched): no install says to choose one with every control off, the Locked-on rows with their badge, built-in line and switches nobody can move, Custom shown with the one-paragraph note and the core's reason while the patch cannot switch, the empty-list row, Phase 5 switches (a flip calls gameplay-set with that key, a refused flip goes back, the unlock-all row says how the premium heroes are earned, an ordinary row reads "<patch>, optional" with its help text) and the Mode segment (both choosable, a choice calls gameplay-set with the mode), the ReShade switch showing the folder's state and off for not installed and conflict, a ReShade, resolution or window change calling graphics-set on the install with only what changed, a refused change putting the shown state back with the core's sentence, and the mode handed to Home.
 // ROLE: Tests
-// TALKS TO: launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/GameplayWording.cs, launcher/App/Design/SwitchControl.cs, launcher/App/Design/Spring.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/ProfileDisplay.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Rules/GameplayRules.cs
-// EDIT HERE: Options builds the launch options a test needs (two locked Gameplay rows, one Comfort row, ReShade off, 1920 x 1080 fullscreen).
+// TALKS TO: launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/GameplayWording.cs, launcher/App/Design/SwitchControl.cs, launcher/App/Design/Spring.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/ProfileDisplay.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/GameplayArguments.cs, launcher/Core/Rules/GameplayRules.cs, launcher/Core/Actions/FlagsActions.cs
+// EDIT HERE: Options builds the launch options a test needs (two locked Gameplay rows, one Comfort row, the patch unable to switch, ReShade off, 1920 x 1080 fullscreen).
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia.Automation;
@@ -30,6 +30,10 @@ public sealed class GameplayScreenTests
     private static readonly GameplayEntry Tutorial = new("skip_tutorial", "qol", "Skip the home tutorial", true, true, "built in (ISS-005)");
     private static readonly DisplayResolution Full = new(1920, 1080);
     private static readonly DisplayResolution Small = new(1280, 720);
+    private const string Reason = "Repair to use the gameplay switches.";
+    private static readonly GameplayEntry UnlockAll = new(FlagsActions.UnlockAllKey, "gameplay_modification", "All heroes available", false, false, null);
+    private static readonly GameplayEntry Rate = new("Patch_FinishLevelHelper_GetPartyExp_Rate", "gameplay_modification", "Companions get 60% experience", true, false, null);
+    private static readonly GameplayEntry Roll = new("Patch_HeroControl_NoLeftRoll", "qol", "No roll on left double-click", true, false, null);
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // Reading answers "no options" and graphics-set fails the test, unless a test opts in.
@@ -37,15 +41,17 @@ public sealed class GameplayScreenTests
     {
         screen.ReadAction = _ => ActionResult.Failure(ErrorCode.InstallNotFound, "No install was found.");
         screen.SetGraphicsAction = _ => throw new Xunit.Sdk.XunitException("graphics-set was not stubbed");
+        screen.SetGameplayAction = _ => throw new Xunit.Sdk.XunitException("gameplay-set was not stubbed");
     }
 
     public static LaunchOptions Options(ReshadeState reshade = ReshadeState.Off, bool windowed = false, int width = 1920, int height = 1080,
-        IReadOnlyList<GameplayEntry>? gameplay = null, IReadOnlyList<GameplayEntry>? comfort = null)
+        IReadOnlyList<GameplayEntry>? gameplay = null, IReadOnlyList<GameplayEntry>? comfort = null, bool flagsSupported = false)
     {
         IReadOnlyList<GameplayEntry> rows = gameplay ?? [Companions, Heroes];
         IReadOnlyList<GameplayEntry> quality = comfort ?? [Tutorial];
-        return new LaunchOptions("main", GameplayRules.ModeOf(rows), GameplayRules.FaithfulAvailable(rows), rows, quality, reshade, reshade == ReshadeState.On,
-            new ProfileDisplay(width, height, windowed), [Full, Small], ["-screen-fullscreen", windowed ? "0" : "1", "-screen-width", $"{width}", "-screen-height", $"{height}"]);
+        return new LaunchOptions("main", GameplayRules.ModeOf(rows), GameplayRules.ModeChoosable(rows), rows, quality, reshade, reshade == ReshadeState.On,
+            new ProfileDisplay(width, height, windowed), [Full, Small], ["-screen-fullscreen", windowed ? "0" : "1", "-screen-width", $"{width}", "-screen-height", $"{height}"],
+            flagsSupported, flagsSupported ? null : Reason);
     }
 
     private static ActionResult Found(LaunchOptions options) => ActionResult.Success(new Dictionary<string, object?> { [LaunchOptionsActions.OptionsKey] = options });
@@ -86,19 +92,20 @@ public sealed class GameplayScreenTests
         Assert.False(screen.Mode.IsSegmentEnabled(GameplayWording.FaithfulKey));
     }
 
-    // The patch_classes lists: each row has its title, "<patch>, built in", the Locked on badge and a switch shown on that nobody can move; the mode is
-    // Faithful (locked rows are not a choice) with its line and the one-paragraph ISS-005 note (bold lead-in, then the sentence), as in the concept.
+    // A patch that cannot switch: each row has its title, "<patch>, built in", the Locked on badge and a switch shown on that nobody can move; the mode
+    // is Custom (every change runs) with only Custom offered, and the one-paragraph note (bold lead-in, then the core's reason), as in the concept.
     [AvaloniaFact]
-    public void LockedRowsShowTheirBadgeAndFaithfulCarriesTheIss005Note()
+    public void LockedRowsShowTheirBadgeAndTheReasonWhileThePatchCannotSwitch()
     {
         var screen = Open(Options());
-        Assert.Equal(GameplayWording.FaithfulKey, screen.Mode.SelectedKey);
-        Assert.True(screen.Mode.IsSegmentEnabled(GameplayWording.FaithfulKey));
-        Assert.False(screen.Mode.IsSegmentEnabled(GameplayWording.CustomKey));
-        Assert.Equal(GameplayWording.FaithfulLine, screen.FindControl<TextBlock>("ModeLine")!.Text);
-        Assert.True(screen.FindControl<Border>("LockedNote")!.IsVisible);
+        Assert.Equal(GameplayWording.CustomKey, screen.Mode.SelectedKey);
+        Assert.True(screen.Mode.IsSegmentEnabled(GameplayWording.CustomKey));
+        Assert.False(screen.Mode.IsSegmentEnabled(GameplayWording.FaithfulKey));
+        Assert.Equal(GameplayWording.CustomLine, screen.FindControl<TextBlock>("ModeLine")!.Text);
+        Assert.False(screen.FindControl<TextBlock>("FaithfulNote")!.IsVisible);
+        Assert.True(screen.LockedNoteShown);
         var runs = screen.FindControl<TextBlock>("LockedText")!.Inlines!.OfType<Run>().ToList();
-        Assert.Equal([GameplayWording.LockedLead, " " + GameplayWording.LockedText], runs.Select(run => run.Text));
+        Assert.Equal([GameplayWording.LockedLead, " " + Reason], runs.Select(run => run.Text));
         Assert.Equal(FontWeight.SemiBold, runs[0].FontWeight);
         List<string> texts = Texts(screen.GameplayRows);
         Assert.Contains(Companions.Title, texts);
@@ -110,31 +117,93 @@ public sealed class GameplayScreenTests
         Assert.Contains(Tutorial.Title, Texts(screen.ComfortRows));
     }
 
-    // A plain install (no patch_classes entries): the empty-state row, Faithful available and chosen, the locked note hidden.
+    // No rows (a catalogue-less plain install): the empty-state row, Faithful chosen, the locked note hidden.
     [AvaloniaFact]
     public void EmptyListsShowTheNothingListedRow()
     {
-        var screen = Open(Options(gameplay: [], comfort: []));
+        var screen = Open(Options(gameplay: [], comfort: [], flagsSupported: true));
         Assert.Contains(GameplayWording.NothingTitle, Texts(screen.GameplayRows));
         Assert.Contains(GameplayWording.NothingTitle, Texts(screen.ComfortRows));
         Assert.Empty(Levers(screen.GameplayRows));
         Assert.Equal(GameplayWording.FaithfulKey, screen.Mode.SelectedKey);
-        Assert.True(screen.Mode.IsSegmentEnabled(GameplayWording.FaithfulKey));
-        Assert.False(screen.Mode.IsSegmentEnabled(GameplayWording.CustomKey));
-        Assert.False(screen.FindControl<Border>("LockedNote")!.IsVisible);
+        Assert.False(screen.LockedNoteShown);
     }
 
-    // A profile that switched on an optional gameplay change is Custom: Custom chosen with its line, Faithful not offered (no action stores a mode until Phase 5).
+    // Phase 5 switches: rows can move, the unlock-all row says the unreleased heroes' earn route, and a flip calls gameplay-set with only that key; the
+    // options it returns are shown with the saved sentence.
     [AvaloniaFact]
-    public void AnOptionalChangeSwitchedOnShowsCustom()
+    public void ASwitchFlipCallsGameplaySetWithThatKey()
     {
-        var optional = new GameplayEntry("optional_change", "gameplay_modification", "optional_change", true, false, null);
-        var screen = Open(Options(gameplay: [optional], comfort: []));
+        var screen = Open(Options(gameplay: [Rate, UnlockAll], comfort: [Roll], flagsSupported: true));
+        Assert.False(screen.LockedNoteShown);
+        Assert.All(Levers(screen), lever => Assert.True(lever.IsEnabled));
+        Assert.Contains(GameplayWording.UnlockAllLine, Texts(screen.GameplayRows));
+        Assert.Contains("Desert level 14", GameplayWording.UnlockAllLine);
+        Assert.Equal(GameplayWording.SkipTutorialLine, GameplayWording.EntryLine(Roll with { Patch = FlagsActions.SkipTutorialKey }, FlagsActions.UnlockAllKey, FlagsActions.SkipTutorialKey));
+        // An ordinary switch reads "<patch>, optional" as in the concept, and every switch tells a screen reader its line and what it does.
+        Assert.Contains($"{Roll.Patch}, optional", Texts(screen.ComfortRows));
+        Assert.Equal($"{Roll.Patch}, optional {GameplayWording.SwitchHelp}", AutomationProperties.GetHelpText(screen.LeverOf(Roll.Patch)!));
+        Assert.Equal($"{GameplayWording.UnlockAllLine} {GameplayWording.SwitchHelp}", AutomationProperties.GetHelpText(screen.LeverOf(FlagsActions.UnlockAllKey)!));
+        Assert.Equal(GameplayWording.LockedHelp, GameplayWording.SwitchHelpOf(Roll with { Locked = true }, FlagsActions.UnlockAllKey, FlagsActions.SkipTutorialKey));
         Assert.Equal(GameplayWording.CustomKey, screen.Mode.SelectedKey);
+        var calls = new List<GameplayArguments>();
+        screen.SetGameplayAction = wanted =>
+        {
+            calls.Add(wanted);
+            return Found(Options(gameplay: [Rate, UnlockAll with { On = true }], comfort: [Roll], flagsSupported: true));
+        };
+        screen.LeverOf(FlagsActions.UnlockAllKey)!.IsChecked = true;
+        GameFilesScreenTests.Wait(screen.LastChange);
+        Assert.Equal([new GameplayArguments(Path: Folder, Key: FlagsActions.UnlockAllKey, On: true)], calls);
+        Assert.True(screen.LeverOf(FlagsActions.UnlockAllKey)!.IsChecked);
+        Assert.Equal(GameplayWording.GameplaySavedLine, screen.StatusLine);
+        screen.LeverOf(Roll.Patch)!.IsChecked = false;
+        GameFilesScreenTests.Wait(screen.LastChange);
+        Assert.Equal(new GameplayArguments(Path: Folder, Key: Roll.Patch, On: false), calls[^1]);
+    }
+
+    // A refused flip (the core's FLAGS_UNSUPPORTED, say) puts the switch back and shows the core's sentence.
+    [AvaloniaFact]
+    public void ARefusedSwitchGoesBack()
+    {
+        var screen = Open(Options(gameplay: [Rate], comfort: [], flagsSupported: true));
+        const string Refusal = "This patch cannot switch gameplay changes. Nothing was changed.";
+        screen.SetGameplayAction = _ => ActionResult.Failure(ErrorCode.FlagsUnsupported, Refusal);
+        screen.LeverOf(Rate.Patch)!.IsChecked = false;
+        GameFilesScreenTests.Wait(screen.LastChange);
+        Assert.True(screen.LeverOf(Rate.Patch)!.IsChecked);
+        Assert.Equal(Refusal, screen.StatusLine);
+    }
+
+    // The Mode segment: both choosable while the patch can switch; Faithful calls gameplay-set with the mode and shows Faithful after it.
+    [AvaloniaFact]
+    public void ChoosingFaithfulCallsGameplaySetWithTheMode()
+    {
+        var screen = Open(Options(gameplay: [Rate, UnlockAll], comfort: [Roll], flagsSupported: true));
+        Assert.True(screen.Mode.IsSegmentEnabled(GameplayWording.FaithfulKey));
         Assert.True(screen.Mode.IsSegmentEnabled(GameplayWording.CustomKey));
-        Assert.False(screen.Mode.IsSegmentEnabled(GameplayWording.FaithfulKey));
-        Assert.Equal(GameplayWording.CustomLine, screen.FindControl<TextBlock>("ModeLine")!.Text);
-        Assert.False(screen.FindControl<Border>("LockedNote")!.IsVisible);
+        var calls = new List<GameplayArguments>();
+        screen.SetGameplayAction = wanted =>
+        {
+            calls.Add(wanted);
+            return Found(Options(gameplay: [Rate with { On = false }, UnlockAll], comfort: [Roll], flagsSupported: true));
+        };
+        screen.Mode.Choose(GameplayWording.FaithfulKey);
+        GameFilesScreenTests.Wait(screen.LastChange);
+        Assert.Equal([new GameplayArguments(Path: Folder, Mode: GameplayWording.FaithfulKey)], calls);
+        Assert.Equal(GameplayWording.FaithfulKey, screen.Mode.SelectedKey);
+        Assert.Equal(GameplayWording.FaithfulLine, screen.FindControl<TextBlock>("ModeLine")!.Text);
+        TextBlock note = screen.FindControl<TextBlock>("FaithfulNote")!;
+        Assert.True(note.IsVisible);
+        Assert.Equal(GameplayWording.FaithfulNote, note.Text);
+        Assert.Contains("Wizard", note.Text);
+        Assert.Contains("resource shop buys nothing", note.Text);
+        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Stretch, note.HorizontalAlignment);
+        // The Mode control is a group that screen readers announce (a control element with its name), not a bare container.
+        var peer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(screen.Mode);
+        Assert.Equal(Avalonia.Automation.Peers.AutomationControlType.Group, peer.GetAutomationControlType());
+        Assert.True(peer.IsControlElement());
+        Assert.True(screen.LeverOf(Roll.Patch)!.IsChecked);
     }
 
     // The ReShade switch shows the folder's state: off and disabled with the reason when d3d9.dll is missing or both names exist.

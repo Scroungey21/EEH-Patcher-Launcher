@@ -2,14 +2,16 @@
 
 Each line: {time, test, passed, covers:[inventory ids], run, platform, notes}.
 Inventory status and benchmark scores are derived ONLY from this file.
+EEH_LEDGER (environment) points a self-test at a scratch ledger file instead.
 """
 import json
+import os
 import time
 from pathlib import Path
 
 from . import paths
 
-LEDGER = paths.DATA_DIR / "results.jsonl"
+LEDGER = Path(os.environ.get("EEH_LEDGER", paths.DATA_DIR / "results.jsonl"))
 
 
 def record(test, passed, covers, run_dir: Path = None, notes="", platform="windows"):

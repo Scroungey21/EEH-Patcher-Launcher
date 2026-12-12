@@ -1,5 +1,5 @@
 // FILE: launcher/App/Design/SegmentedControl.cs
-// WHAT: A segmented control with equal-width segments and one thumb that springs to the chosen segment (the concept's .seg; the glass variant is the platform switch). Each segment is a toggle button checked only while chosen, so UI Automation reports which one is selected (the concept's aria-pressed).
+// WHAT: A segmented control with equal-width segments and one thumb that springs to the chosen segment (the concept's .seg; the glass variant is the platform switch). Each segment is a toggle button checked only while chosen, so UI Automation reports which one is selected (the concept's aria-pressed); the control is a named Group for UI Automation.
 // ROLE: Design
 // TALKS TO: launcher/App/Design/IconGlyph.cs, launcher/App/Design/Spring.cs
 // EDIT HERE: colours, sizes and the glass variant are styles in launcher/App/App.axaml (classes segment, segment-thumb, on-glass).
@@ -7,6 +7,7 @@
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
@@ -109,6 +110,19 @@ public sealed class SegmentedControl : Border
     {
         thumb.Width = SegmentWidth();
         spring.Jump(index * SegmentWidth());
+    }
+
+    // The control itself is a named Group in UI Automation's control view (a Border's own peer is not a control element), so a screen reader announces the
+    // group's name (AutomationProperties.Name, for example "Mode") before its segments.
+    protected override AutomationPeer OnCreateAutomationPeer() => new GroupPeer(this);
+
+    private sealed class GroupPeer(SegmentedControl owner) : ControlAutomationPeer(owner)
+    {
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
+
+        protected override bool IsControlElementCore() => true;
+
+        protected override bool IsContentElementCore() => true;
     }
 
     // A segment: styled as a Button (the Button.segment styles in App.axaml), but a toggle button for UI Automation. A click or the automation

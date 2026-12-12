@@ -119,6 +119,16 @@ public sealed class SavesScreenTests
         Assert.Equal("Main", screen.ActiveProfile?.Name);
     }
 
+    // Phase 5: the bundled Faithful profile says what it is while it is not active; active, it reads like any active profile.
+    [AvaloniaFact]
+    public void TheBundledFaithfulProfileSaysWhatItIs()
+    {
+        var faithful = new ProfileEntry("f", ProfilesActions.FaithfulName, DateTimeOffset.UnixEpoch, false, false, 0);
+        Assert.Equal(SavesProfilesWording.FaithfulLine, SavesProfilesWording.RowLine(faithful));
+        Assert.Equal(SavesProfilesWording.ActiveLine, SavesProfilesWording.RowLine(faithful with { Active = true }));
+        Assert.Equal(SavesProfilesWording.OtherLine, SavesProfilesWording.RowLine(faithful with { Name = "Second" }));
+    }
+
     // Even when no profile is active (a broken active.json), the only profile cannot be deleted.
     [AvaloniaFact]
     public void TheLastProfileCannotBeDeleted()

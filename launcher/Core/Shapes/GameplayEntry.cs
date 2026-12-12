@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Shapes/GameplayEntry.cs
-// WHAT: One row of the Gameplay panel's "Gameplay changes" or "Comfort" list (BUILD_PROMPT 5.5): a patch from patch_classes.json with a plain title and whether it is on and locked.
+// WHAT: One row of the Gameplay panel's "Gameplay changes" or "Comfort" list (BUILD_PROMPT 5.5): a runtime switch of the shipped catalogue (Phase 5; patch_classes.json without one) with a plain title and whether it is on and locked.
 // ROLE: Shapes
 // TALKS TO: nothing
 
@@ -8,9 +8,10 @@ using System.Text.Json.Serialization;
 
 namespace EEH.Core.Shapes;
 
-// Patch is the patch name (the flag name of BUILD_PROMPT 7.7). Class is gameplay_modification or qol. Title is the plain sentence the concept shows
-// ("Companions get 60% experience"); a patch with no written title shows its name. Locked true means the patch is built into the DLL today (toggle
-// false, ISS-005): shown "Locked on", never switchable. On is the profile's flag, or true for a locked row.
+// Patch is the flag key of BUILD_PROMPT 7.7 (a patch name, or one of the two helper switches GrantAreaClearPotions and SwapResourcesForPackage).
+// Class is gameplay_modification or qol. Title is the plain sentence the concept shows ("Companions get 60% experience"); a key with no written title
+// shows its name. Locked true means the game folder's patch cannot switch it (no catalogue, or a patch this launcher's patcher did not make): shown
+// "Locked on". On is the profile's flag, or true for a locked row. Why is patch_classes.json's reason, when the install has one.
 public sealed record GameplayEntry(
     [property: JsonPropertyName("patch"), JsonPropertyOrder(1)] string Patch,
     [property: JsonPropertyName("class"), JsonPropertyOrder(2)] string Class,

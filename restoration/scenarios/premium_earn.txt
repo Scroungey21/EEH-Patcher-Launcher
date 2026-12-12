@@ -1,0 +1,33 @@
+# test: scenario.premium_earn
+# covers:
+# profile: returning_l14
+# flags: faithful-gameplay
+# timeout: 240
+# end: quit
+# expect: S["before"]["scene"] == "HomeScene"
+# expect: S["before"]["flags"]["state"] == "loaded" and "Patch_HeroType_IsAvailable_UnlockAll" in S["before"]["flags"]["off"]
+# expect: len([h for h in S["before"]["heroes"] if h["type"] in ("Pandaren", "Duelist", "Engineer")]) == 0 and S["before"]["earned"] == []
+# expect: S["earn_premium"]["present"] == True and S["earn_premium"]["id"] == 4 and S["earn_premium"]["earned"] == True
+# expect: S["grant_exp"]["id"] == 4 and S["grant_exp"]["after"] == S["grant_exp"]["before"] + 5000
+# expect: [(h["id"], h["exp"]) for h in S["end"]["heroes"] if h["type"] == "Pandaren"] == [(4, S["grant_exp"]["after"])]
+# expect: len([h for h in S["end"]["heroes"] if h["type"] in ("Duelist", "Engineer")]) == 0 and S["end"]["earned"] == [5]
+#
+# Phase 5 premium earn route, run 1 of the saveload.py premium chain (the user's decision of 2026-12-07). With
+# "All heroes available" off (faithful-gameplay flags) the fixture (finished level 10, below the
+# Desert clear) has no premium hero. earn_premium calls the earn route's own function (the one the
+# Desert-clear milestone calls): the Monk is recorded as earned and created at its fixed id 4.
+# grant_exp gives it exp and persists it with the same helper the mission-finish injection calls
+# (PersistPremiumHeroExp), so the change is on disk before the graceful quit.
+# ShowPendingHeroNotices is the home-arrival hook's own call: S["end"]["hero_notice"] and the
+# screenshot are evidence for the original "New character unlocked" alert (not an expectation).
+# saveload.py then boots premium_probe.txt from this run's save_after.
+wait_scene HomeScene 120
+wait 3
+state before
+earn_premium Pandaren
+grant_exp Pandaren 5000
+invoke EEHOffline.SaveManager ShowPendingHeroNotices
+wait 2
+screenshot notice
+state end
+quit

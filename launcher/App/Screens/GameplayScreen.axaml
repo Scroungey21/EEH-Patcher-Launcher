@@ -1,6 +1,6 @@
 <!--
 FILE: launcher/App/Screens/GameplayScreen.axaml
-WHAT: Layout of the Gameplay and graphics screen (BUILD_PROMPT 5.5, the concept's #screen-tuning): the Mode segment and its line, the ISS-005 note, the Gameplay changes and Comfort lists (rows built in code), and Graphics: the ReShade switch, the Display selects (resolution, window mode) with the launch arguments they give, and the texture pack row.
+WHAT: Layout of the Gameplay and graphics screen (BUILD_PROMPT 5.5, the concept's #screen-tuning): the Mode segment and its line, in faithful mode the line of what still differs from the original, the note shown while the patch cannot switch (Phase 5), the Gameplay changes and Comfort lists (rows and their switches built in code), and Graphics: the ReShade switch, the Display selects (resolution, window mode) with the launch arguments they give, and the texture pack row.
 ROLE: Screens
 TALKS TO: launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs, launcher/App/Design/IconGlyph.cs
 EDIT HERE: the order and texts are the concept's; the lists are filled by launcher/App/Screens/GameplayScreen.axaml.cs from launch-options.
@@ -20,17 +20,19 @@ EDIT HERE: the order and texts are the concept's; the lists are filled by launch
       <design:SegmentedControl x:Name="ModeSwitch" AutomationProperties.Name="Mode" Margin="0,0,16,0" VerticalAlignment="Center" DockPanel.Dock="Left" />
       <TextBlock x:Name="ModeLine" Classes="section-note" VerticalAlignment="Center" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" />
     </DockPanel>
+    <!-- Phase 5: in faithful mode, what still differs from the original (set by the code-behind); stretched so it starts at the section heads' left edge (section-note is right-aligned) -->
+    <TextBlock x:Name="FaithfulNote" Classes="section-note" HorizontalAlignment="Stretch" TextWrapping="Wrap" Margin="4,0,4,16" IsVisible="False" />
     <Border x:Name="LockedNote" Classes="note warn">
       <Grid ColumnDefinitions="Auto,*">
         <design:IconGlyph Data="{DynamicResource IconLock}" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0" />
-        <!-- one paragraph as in the concept: the bold lead-in and the ISS-005 sentence are runs set by the code-behind -->
+        <!-- one paragraph as in the concept: the bold lead-in and the reason (launch-options flagsReason) are runs set by the code-behind -->
         <TextBlock x:Name="LockedText" Grid.Column="1" TextWrapping="Wrap" />
       </Grid>
     </Border>
 
     <DockPanel Classes="section-head">
       <TextBlock Classes="section-title" Text="Gameplay changes" DockPanel.Dock="Left" Margin="0,0,16,0" />
-      <TextBlock Classes="section-note" Text="Off in faithful mode once they can be switched" />
+      <TextBlock Classes="section-note" Text="All off in faithful mode" />
     </DockPanel>
     <Border Classes="group">
       <StackPanel x:Name="GameplayList" />

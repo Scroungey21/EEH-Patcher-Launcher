@@ -1,0 +1,28 @@
+# test: scenario.qol_off_flags
+# covers: patch:Patch_HomeTeleportArrive_SkipTutorial patch:Patch_HeroControl_NoLeftRoll patch:Patch_FollowFinger_MapDragSpeed patch:Patch_RaidIntroDelay_Halve(DarkTowerRaidGameManager) patch:Patch_RaidIntroDelay_Halve(BossRaidGameManager)
+# profile: returning_l14
+# flags: qol-off
+# timeout: 240
+# end: quit
+# expect: S["boot"]["scene"] == "HomeScene"
+# expect: S["boot"]["flags"]["state"] == "loaded" and sorted(S["boot"]["flags"]["off"]) == sorted(["Patch_HomeTeleportArrive_SkipTutorial", "Patch_HeroControl_NoLeftRoll", "Patch_FollowFinger_MapDragSpeed", "Patch_RaidIntroDelay_Halve"])
+# expect: S["probe_double_click"]["first"] == False and S["probe_double_click"]["second"] == True
+# expect: S["probe_filters"]["mapDragFactor"] == 1 and S["probe_filters"]["raidIntroWait_5"] == 5
+# expect: S["probe_filters"]["skipTutorialSwitch"] == False and "HomeTutorialScript.Skip() invoked" not in LOG
+# expect: S["probe_filters"]["partyExpRate_0_3"] == 0.6 and S["probe_filters"]["deadForExp_true"] == False
+#
+# Phase 5 (plan critique 6): the comfort switches off, the gameplay switches on (the eeh-core preset
+# qol-off), so the comfort observables are checked apart from Faithful: a left double-click rolls
+# again (RegisterClick: false then true, the original 0.3 s / 60 px rule), map drag x1, the raid
+# intro waits the original 5 s, and the home tutorial is not force-skipped (the switch is false, so
+# the skip_tutorial.flag marker is NOT consulted; a save whose tutorial was skipped once stays
+# skipped). The gameplay filters stay on, which shows only the comfort switches changed.
+# Probe only, no navigation (with the skip off, a home arrival on a fixture whose tutorial flags
+# were not all set could start the tutorial); the IL sites of map drag and the raid intros are
+# proved by the patcher's declared site table (verify_build.py static.flag_sites).
+wait_scene HomeScene 120
+wait 3
+state boot
+probe_double_click
+probe_filters
+quit

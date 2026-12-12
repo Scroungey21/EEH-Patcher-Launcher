@@ -1,7 +1,7 @@
 // FILE: launcher/App/App.axaml.cs
-// WHAT: Starts the stage: reads the art and Lithos through the Appearance actions, registers the display font, opens the window, asks it to read the patch state, the saves (profiles, backups and the crash-recovery report: report only, nothing is restored), the settings and the imported Android builds once it is open, brings it to the front after a game session when "Return to launcher when the game closes" is on and when a second start of the launcher asks, runs extract-art in the background when the art folder is incomplete (then reloads the art), and applies the Windows motion, transparency and contrast settings (read at start and again on change).
+// WHAT: Starts the stage: reads the art and Lithos through the Appearance actions, registers the display font, prepares the profile store (Phase 5: adoption of "Main", profiles from before Phase 5 given every switch on, the bundled Faithful profile seeded once), opens the window, asks it to read the patch state, the saves (profiles, backups and the crash-recovery report: report only, nothing is restored), the settings and the imported Android builds once it is open, brings it to the front after a game session when "Return to launcher when the game closes" is on and when a second start of the launcher asks, runs extract-art in the background when the art folder is incomplete (then reloads the art), and applies the Windows motion, transparency and contrast settings (read at start and again on change).
 // ROLE: Screens
-// TALKS TO: launcher/App/App.axaml, launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/AppearanceActions.cs, launcher/Core/Actions/InstanceActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ArtExtraction.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/SystemAppearance.cs
+// TALKS TO: launcher/App/App.axaml, launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/AppearanceActions.cs, launcher/Core/Actions/InstanceActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ArtExtraction.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/SystemAppearance.cs
 // EDIT HERE: which tokens the accessibility settings replace is the two lists in SETUP (the concept's @media blocks).
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -70,6 +70,8 @@ public partial class App : Application
     {
         var art = (ArtAssets)AppearanceActions.ReadArt().Data![AppearanceActions.ArtKey]!;
         RegisterDisplayFont(art.Lithos);
+        // Phase 5: before any screen reads the profiles (their reads adopt "Main" too), so the once-only Faithful seed follows adoption at this start.
+        ProfilesActions.PrepareStore();
         stage = new MainWindow(art);
         foreach (string problem in stage.ArtProblems)
         {

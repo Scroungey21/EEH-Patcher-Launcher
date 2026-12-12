@@ -2,7 +2,7 @@
 // WHAT: Pure decisions for patch-state (BUILD_PROMPT 7.4): the newest verify run, the patch counts of a report, the Phase 1 read-only proof of the patched build (with the helper and the write times), the Phase 2 verify records of the launcher's own re-patch, the left-over operation journal, and the state machine itself (also for a backup's two files, StateOf).
 // ROLE: Rules
 // TALKS TO: launcher/Core/Rules/HashRules.cs, launcher/Core/Rules/StampedNameRules.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchEvidence.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/PatchVerifyRecord.cs, launcher/Core/Shapes/VerifyRun.cs
-// EDIT HERE: the row order is Decide (record proof, then the Phase 1 table Classify, then Sharpen, then the journal); the proof checks are ProofProblem and HelperProblem, in order;
+// EDIT HERE: the row order is Decide (record proof, then the Phase 1 table Classify, then Sharpen or Superseded, then the journal); the proof checks are ProofProblem and HelperProblem, in order;
 //            the sentences are the constants in SETUP (screens show them as written). Times in sentences are shown in the zone the caller passes (UTC when none).
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -26,6 +26,7 @@ public static class PatchStateRules
     private const string OtherPatcherReason = "Assembly-CSharp.dll is a fresh patch of the original verified with another patcher build; run Verify again.";
     private const string StagedUnprovenReason = "Assembly-CSharp.dll matches the restoration's staged build, but it is not proved:";
     private const string OutdatedReason = "Assembly-CSharp.dll is an earlier patched build, not the current patcher output.";
+    private const string SupersededReason = "Assembly-CSharp.dll and EEHOffline.dll are the restoration's verified build, but an earlier one: this launcher ships a newer helper. Repair puts the current patch in place.";
     private const string ModifiedReason = "Assembly-CSharp.dll matches no known build.";
     private const string NoOriginalNote = " There is no Assembly-CSharp.dll.orig to compare it with.";
     private const string InterruptedWithBackup = " An earlier {0} did not finish (started {1}). Its backup is {2}: roll back to it, or Repair.";
@@ -111,17 +112,15 @@ public static class PatchStateRules
     }
 
     // The state machine of BUILD_PROMPT 7.4 with the Phase 2 rows (launcher/DECISIONS.md): (1) no live DLL, (2) the original, (3) a verify record of the
-    // shipped patcher with the shipped helper, (4) the Phase 1 table as it was, (5) records that sharpen a Phase 1 modified or outdated answer, never a
-    // verified one, (6) a left-over journal adds Interrupted and a sentence. proofProblemOverride replaces ProofProblem's sentence (no restoration folder);
+    // shipped patcher with the shipped helper, (4) the Phase 1 table as it was, (4b, Phase 5) a Phase 1 verified build whose helper is not the shipped
+    // helper is outdated, (5) records that sharpen a Phase 1 modified or outdated answer, never a verified one, (6) a left-over journal adds Interrupted
+    // and a sentence. proofProblemOverride replaces ProofProblem's sentence (no restoration folder);
     // zone is where the sentences' times are shown (UTC when null).
     public static PatchStatus Decide(PatchEvidence evidence, string? proofProblemOverride = null, TimeZoneInfo? zone = null)
     {
         TimeZoneInfo shownZone = zone ?? TimeZoneInfo.Utc;
         PatchStatus status = RecordProof(evidence, shownZone) ?? PhaseOneDecide(evidence, proofProblemOverride);
-        if (status.State is PatchState.Modified or PatchState.PatchedOutdated)
-        {
-            status = Sharpen(evidence, status);
-        }
+        status = status.State is PatchState.Modified or PatchState.PatchedOutdated ? Sharpen(evidence, status) : Superseded(evidence, status);
         return evidence.Journal is null ? status : status with
         {
             Interrupted = evidence.Journal,
@@ -192,6 +191,16 @@ public static class PatchStateRules
         return new PatchStatus(
             state, reason, evidence.LiveSha256, evidence.OriginalSha256, verified, evidence.HelperSha256, evidence.NewestRun?.Counts,
             state == PatchState.PatchedVerified ? evidence.NewestRun?.Name : null);
+    }
+
+    // Row 4b (Phase 5): a Phase 1 proof of a build whose helper is not the helper this launcher ships is an earlier patch build (the restoration's
+    // staging was made before this launcher's patcher and helper): patched_outdated until Repair puts the current patch in place. Unchanged when the
+    // shipped helper is unknown or is the live one.
+    private static PatchStatus Superseded(PatchEvidence evidence, PatchStatus status)
+    {
+        bool superseded = status.State == PatchState.PatchedVerified && evidence.ShippedHelperSha256 is not null
+            && !HashRules.Same(evidence.HelperSha256, evidence.ShippedHelperSha256);
+        return superseded ? status with { State = PatchState.PatchedOutdated, Reason = SupersededReason, VerifiedSha256 = null, ProofRun = null } : status;
     }
 
     // Row 5, in order: a shipped-patcher record of the live DLL with the wrong or no helper; then a record of the live DLL by another patcher build.

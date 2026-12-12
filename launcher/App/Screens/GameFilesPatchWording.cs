@@ -122,16 +122,18 @@ public static class GameFilesPatchWording
         {
             return (NoResult, null);
         }
+        // remove-patch's warning (Phase 5): the switch file eeh_flags.json could not be deleted.
+        string warning = result.Data?.GetValueOrDefault(PatchActions.WarningKey) is string left ? " " + left : string.Empty;
         if (!done.Changed)
         {
-            return (kind == PatchOperation.RemovePatch ? "The patch was not applied: nothing was removed."
+            return (kind == PatchOperation.RemovePatch ? "The patch was not applied: nothing was removed." + warning
                 : kind == PatchOperation.Rollback ? "The game files already equal that backup: nothing was changed."
                 : "Nothing to repair: the game files already equal a fresh patch of the original.", null);
         }
         string kept = done.Backup is null ? string.Empty : KeptSentence;
         return kind switch
         {
-            PatchOperation.RemovePatch => ("Patch removed." + kept, "Patch removed"),
+            PatchOperation.RemovePatch => ("Patch removed." + kept + warning, "Patch removed"),
             PatchOperation.Rollback => ("Rolled back and checked byte for byte." + kept, "Rolled back and checked"),
             _ => ("Repaired and verified." + kept, null),
         };

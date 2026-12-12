@@ -8,12 +8,28 @@ using System.Linq;
 class Program
 {
     // Usage: IlPatcher <original Assembly-CSharp.dll(.orig)> <output dll> [--report <json>]
+    //                  [--helper <EEHOffline.dll>] [--catalogue <flags.json>]
     // The original is only ever read. The output path is chosen by the caller (launcher /
     // restoration pipeline stage it first, verify, then swap in), so nothing here hardcodes
     // an install location. The report lists every patch with applied / no-op / failed and the
     // methods it changed; restoration/tools generate the patch manifest from it.
+    // Phase 5 (runtime flags, see the "Runtime switches" section near the end):
+    //   --helper     the BUILT EEHOffline.dll the patched assembly will run against. When given,
+    //                every EEHOffline member the patched IL references must exist in it with the
+    //                same signature, and the switch keys / helper sites must match its Flags
+    //                catalogue; any mismatch aborts BEFORE the output is written. Read only; it
+    //                never changes the output bytes. Absent: that half of the check is skipped
+    //                (logged), the game-side site check still runs.
+    //   --catalogue  writes the switch catalogue {"keys":[...],"gameplay":[...]} (the launcher
+    //                ships it as Patcher\flags.json); written only after a successful patch.
+    //   Catalogue only: `IlPatcher --catalogue <flags.json>` with no other argument writes the
+    //                catalogue and exits 0 without reading any assembly. launcher/Core/EEH.Core.csproj
+    //                (BuildPatchTools) runs it after every patcher build, so Patcher\flags.json
+    //                always comes from SwitchKeys / GameplaySwitchKeys below (one source).
+    // The report gains "flags" (the declared key -> site table) and "flagsCheck".
     static string srcPath = "";
     static string dstPath = "";
+    static string? helperPath;
     static ModuleDefinition module;
 
     record PatchResult(string name, string status, string? error, List<string> changedMethods);
@@ -57,16 +73,29 @@ class Program
     static void Main(string[] args)
     {
         string? reportPath = null;
+        string? cataloguePath = null;
         var pos = new List<string>();
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "--report" && i + 1 < args.Length) reportPath = args[++i];
+            else if (args[i] == "--helper" && i + 1 < args.Length) helperPath = Path.GetFullPath(args[++i]);
+            else if (args[i] == "--catalogue" && i + 1 < args.Length) cataloguePath = Path.GetFullPath(args[++i]);
             else pos.Add(args[i]);
+        }
+        if (pos.Count == 0 && cataloguePath != null && reportPath == null && helperPath == null)
+        {
+            WriteCatalogue(cataloguePath);   // catalogue only (the launcher build's Patcher\flags.json)
+            return;
         }
         if (pos.Count != 2)
         {
-            Console.WriteLine("Usage: IlPatcher <Assembly-CSharp.dll.orig> <output.dll> [--report <report.json>]");
+            Console.WriteLine("Usage: IlPatcher <Assembly-CSharp.dll.orig> <output.dll> [--report <report.json>] [--helper <EEHOffline.dll>] [--catalogue <flags.json>]");
             Environment.Exit(2);
+        }
+        if (helperPath != null && !File.Exists(helperPath))
+        {
+            Console.WriteLine("ERROR: helper not found at " + helperPath);
+            Environment.Exit(1);
         }
         srcPath = Path.GetFullPath(pos[0]);
         dstPath = Path.GetFullPath(pos[1]);
@@ -85,7 +114,11 @@ class Program
         resolver.AddSearchDirectory(Path.GetDirectoryName(srcPath));
 
         module = ModuleDefinition.ReadModule(srcPath, new ReaderParameters { AssemblyResolver = resolver, ReadWrite = false });
-        try { RunAll(); }
+        try
+        {
+            RunAll();
+            if (cataloguePath != null) WriteCatalogue(cataloguePath);
+        }
         finally
         {
             if (reportPath != null)
@@ -95,7 +128,9 @@ class Program
                     source = srcPath,
                     sourceSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(srcPath))),
                     output = dstPath,
-                    patches = results
+                    patches = results,
+                    flags = FlagSiteReport(),
+                    flagsCheck
                 }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
                 File.WriteAllText(reportPath, json);
             }
@@ -228,6 +263,8 @@ class Program
         Apply("InjectTraceLogging", () => InjectTraceLogging());
 
         ValidateAllMethods();
+        CheckFlagSites();          // Phase 5: declared key -> site table vs the patched IL
+        CheckHelperReferences();   // Phase 5: every EEHOffline member the IL uses exists (needs --helper)
         module.Write(dstPath);
         Console.WriteLine("Done.");
     }
@@ -1237,6 +1274,9 @@ class Program
             injList.Add(Instruction.Create(OpCodes.Callvirt, heroDataExpGetter));
             injList.Add(Instruction.Create(OpCodes.Call, keysSetInt));
         }
+        // Phase 5: the premium heroes 4-6 that exist, in the helper (existence-checked);
+        // saved by the ObscuredPrefs.Save at the end of this list.
+        injList.Add(Instruction.Create(OpCodes.Call, SaveMgrVoid("PersistPremiumHeroExp")));
 
         // --- Diagnostic: what did the mission credit + what are we about to persist? ---
         injList.Add(Instruction.Create(OpCodes.Ldstr, "persist"));
@@ -1308,7 +1348,9 @@ class Program
 
         var afterTarget = setLeaderCall;
         var injList = new List<Instruction>();
-        // Unlock all heroes: create the 3 premium heroes before exp/inventory restore.
+        // Premium heroes (Monk/Duelist/Engineer, ids 4-6) before exp/inventory restore. Phase 5:
+        // the helper decides (switch Patch_HeroType_IsAvailable_UnlockAll on = all three as before;
+        // off = only the ones earned by campaign areas, the user's decision).
         injList.Add(Instruction.Create(OpCodes.Call, new MethodReference("CreateAllHeroesOffline", module.TypeSystem.Void, helperType) { HasThis = false }));
         for (int hid = 0; hid < 4; hid++)
         {
@@ -1321,6 +1363,9 @@ class Program
             injList.Add(Instruction.Create(OpCodes.Call, keysGetInt));
             injList.Add(Instruction.Create(OpCodes.Callvirt, heroDataExpSetter));
         }
+        // Phase 5: exp of the premium heroes 4-6 that exist, in the helper with existence
+        // checks (widening the IL loop above would NRE in GetHeroView casts for a missing hero).
+        injList.Add(Instruction.Create(OpCodes.Call, new MethodReference("RestorePremiumHeroExp", module.TypeSystem.Void, helperType) { HasThis = false }));
         // Repair any save corrupted by the (now-fixed) AddExp/GetPartyExp bug: runs right
         // after all 4 heroes' Exp is restored, before anything else in Awake proceeds.
         injList.Add(Instruction.Create(OpCodes.Call, sanityClamp));
@@ -1331,7 +1376,11 @@ class Program
         var restorePartyLeader = new MethodReference("RestorePartyLeader", module.TypeSystem.Void, helperType) { HasThis = false };
         injList.Add(Instruction.Create(OpCodes.Call, restorePartyLeader));
         injList.Add(Instruction.Create(OpCodes.Call, new MethodReference("RestoreInventory", module.TypeSystem.Void, helperType) { HasThis = false }));
+        // Area-clear flasks: Phase 5 switch GrantAreaClearPotions (helper-side, off = none).
         injList.Add(Instruction.Create(OpCodes.Call, new MethodReference("GrantAreaClearPotions", module.TypeSystem.Void, helperType) { HasThis = false }));
+        // Phase 5: the premium-hero earn route, a SEPARATE call so it fires on an area
+        // clear whatever the flask switch says; inert while the unlock-all switch is on.
+        injList.Add(Instruction.Create(OpCodes.Call, new MethodReference("GrantEarnedPremiumHeroes", module.TypeSystem.Void, helperType) { HasThis = false }));
         injList.Add(Instruction.Create(OpCodes.Call, new MethodReference("RestoreQuestMask", module.TypeSystem.Void, helperType) { HasThis = false }));
         injList.Add(Instruction.Create(OpCodes.Call, new MethodReference("PopulateLocalQuests", module.TypeSystem.Void, helperType) { HasThis = false }));
         injList.Add(Instruction.Create(OpCodes.Ldstr, "restore"));
@@ -2155,6 +2204,9 @@ class Program
 
     // Faster companion leveling: party members earn a share of the leader's mission XP.
     // FinishLevelHelper.GetPartyExp returns leaderExp * 0.3f; bump to 0.6f (30% -> 60%).
+    // Phase 5 switch (pattern A): the original `ldc.r4 0.3` stays and feeds
+    // EEHOffline.Flags.PartyExpRate(float), which returns 0.6 when the switch is on and the
+    // original 0.3 otherwise.
     static void Patch_FinishLevelHelper_GetPartyExp_Rate()
     {
         var t = GetType("Common.Helpers.FinishLevelHelper");
@@ -2165,12 +2217,12 @@ class Program
         {
             if (ins.OpCode == OpCodes.Ldc_R4 && ins.Operand is float f && Math.Abs(f - 0.3f) < 0.0001f)
             {
-                il.Replace(ins, Instruction.Create(OpCodes.Ldc_R4, 0.6f));
+                il.InsertAfter(ins, Instruction.Create(OpCodes.Call, FlagsRef("PartyExpRate", module.TypeSystem.Single, module.TypeSystem.Single)));
                 done = true;
                 break;
             }
         }
-        Console.WriteLine("[patch] FinishLevelHelper.GetPartyExp -> companion rate 0.3 -> 0.6 (" + (done ? "ok" : "CONST NOT FOUND") + ")");
+        Console.WriteLine("[patch] FinishLevelHelper.GetPartyExp -> companion rate Flags.PartyExpRate(0.3) (0.6 when on) (" + (done ? "ok" : "CONST NOT FOUND") + ")");
     }
 
     static Instruction CloneLoad(Instruction i)
@@ -2202,6 +2254,11 @@ class Program
 
     // Unlock premium heroes for selection: IsAvailable stops excluding Duelist/Engineer/Pandaren;
     // rely solely on !AccountState.HeroIsLocked (false once the hero is created offline).
+    // Phase 5 switch (pattern C): the original 16-instruction body is KEPT and prefixed by
+    //   ldstr <key>; call Flags.On(string); brfalse <original first instruction>;
+    //   ldarg.0; call AccountState.HeroIsLocked; ldc.i4.0; ceq; ret
+    // so off runs the original body verbatim. (Offline IsAvailable has no player-visible effect,
+    // as planned; whether premium heroes EXIST is the helper's CreateAllHeroesOffline, same key.)
     static void Patch_HeroType_IsAvailable_UnlockAll()
     {
         var t = GetType("EnumExtensions");
@@ -2209,17 +2266,23 @@ class Program
         var accountStateT = GetType("AccountState");
         var heroIsLocked = module.ImportReference(accountStateT.Methods.First(x => x.Name == "HeroIsLocked"));
         var body = m.Body;
-        body.Instructions.Clear(); body.Variables.Clear(); body.ExceptionHandlers.Clear();
         var il = body.GetILProcessor();
-        il.Append(Instruction.Create(OpCodes.Ldarg_0));
-        il.Append(Instruction.Create(OpCodes.Call, heroIsLocked));
-        il.Append(Instruction.Create(OpCodes.Ldc_I4_0));
-        il.Append(Instruction.Create(OpCodes.Ceq));
-        il.Append(Instruction.Create(OpCodes.Ret));
-        Console.WriteLine("[patch] EnumExtensions.IsAvailable -> allow all owned heroes");
+        var original = body.Instructions[0];
+        foreach (var ins in FlagOnPrefix(UnlockAllHeroesKey, original))
+            il.InsertBefore(original, ins);
+        il.InsertBefore(original, Instruction.Create(OpCodes.Ldarg_0));
+        il.InsertBefore(original, Instruction.Create(OpCodes.Call, heroIsLocked));
+        il.InsertBefore(original, Instruction.Create(OpCodes.Ldc_I4_0));
+        il.InsertBefore(original, Instruction.Create(OpCodes.Ceq));
+        il.InsertBefore(original, Instruction.Create(OpCodes.Ret));
+        Console.WriteLine("[patch] EnumExtensions.IsAvailable -> switch on: allow all owned heroes; off: original body");
     }
 
     // Replace the real-money gem shop with a local gold<->gem swap (50 gold = 1 gem).
+    // Phase 5 switch SwapResourcesForPackage (pattern D, IL unchanged): the helper checks it. Off
+    // is deliberately NOT the original body, which is PurchasesTool.BuyProduct (a real-money Steam
+    // microtransaction or a dead server request) that no switch may start: off = no exchange, no
+    // funds change, one "Shop unavailable" alert.
     static void Patch_ResourcesShopItem_ButtonClicked()
     {
         var t = GetType("ResourcesShopItem");
@@ -2420,16 +2483,21 @@ class Program
     // double-click -> unwanted roll. Right-click sets flag2 = enableDoubleTap directly (no
     // RegisterClick), so forcing RegisterClick() -> false kills left-click roll while right-click
     // still rolls. (RegisterClick is only used by these two left-click sites.)
+    // Phase 5 switch (pattern C): the original 19-instruction body is KEPT and prefixed by
+    //   ldstr <key>; call Flags.On(string); brfalse <original first instruction>; ldc.i4.0; ret
+    // so off runs the original double-click recognition verbatim.
     static void Patch_HeroControl_NoLeftRoll()
     {
         var t = module.Types.SelectMany(AllTypes).First(x => x.Name == "DoubleClickRecognission");
         var m = t.Methods.First(x => x.Name == "RegisterClick");
         var body = m.Body;
-        body.Instructions.Clear(); body.Variables.Clear(); body.ExceptionHandlers.Clear();
         var il = body.GetILProcessor();
-        il.Append(Instruction.Create(OpCodes.Ldc_I4_0));
-        il.Append(Instruction.Create(OpCodes.Ret));
-        Console.WriteLine("[patch] DoubleClickRecognission.RegisterClick -> false (left-click never rolls; right-click still rolls)");
+        var original = body.Instructions[0];
+        foreach (var ins in FlagOnPrefix(NoLeftRollKey, original))
+            il.InsertBefore(original, ins);
+        il.InsertBefore(original, Instruction.Create(OpCodes.Ldc_I4_0));
+        il.InsertBefore(original, Instruction.Create(OpCodes.Ret));
+        Console.WriteLine("[patch] DoubleClickRecognission.RegisterClick -> switch on: false (left-click never rolls; right-click still rolls); off: original body");
     }
 
     // Level/world map drag is far too slow. The map (MapController) is panned by FollowFinger.Update:
@@ -2437,6 +2505,8 @@ class Program
     // extra * Time.deltaTime makes each frame's move tiny. `speed` is serialized in the prefab
     // (unreliable to patch), so multiply the movement vector by 8 right before the subtraction.
     // Result is clamped (Mathf.Clamp x/z) so over-boosting only snaps to bounds -> ~8x faster pan.
+    // Phase 5 switch (pattern A): the factor is EEHOffline.Flags.MapDragFactor() = 8 when on, 1
+    // when off; Vector3 * 1f is exact in IEEE (x*1 == x), so off moves exactly like the original.
     static void Patch_FollowFinger_MapDragSpeed()
     {
         var m = GetType("FollowFinger").Methods.First(x => x.Name == "Update");
@@ -2447,9 +2517,9 @@ class Program
         var opMul = new MethodReference("op_Multiply", vec3, vec3) { HasThis = false };
         opMul.Parameters.Add(new ParameterDefinition(vec3));
         opMul.Parameters.Add(new ParameterDefinition(module.TypeSystem.Single));
-        il.InsertBefore(subCall, Instruction.Create(OpCodes.Ldc_R4, 8f));
+        il.InsertBefore(subCall, Instruction.Create(OpCodes.Call, FlagsRef("MapDragFactor", module.TypeSystem.Single)));
         il.InsertBefore(subCall, Instruction.Create(OpCodes.Call, opMul));
-        Console.WriteLine("[patch] FollowFinger.Update -> 8x map drag speed");
+        Console.WriteLine("[patch] FollowFinger.Update -> map drag x Flags.MapDragFactor() (8 on, 1 off)");
     }
 
     // Raids are multiplayer: RaidTeleportManager gathers players onto spots and only teleports
@@ -2617,39 +2687,47 @@ class Program
     // Show the coins/gems NEEDED for the exchange instead (SaveManager.PackageCostText, at
     // 1 gem = 50 coins) -- the cost, matching what SwapResourcesForPackage charges. The
     // description label separately shows what you receive (PackageAmountText).
+    // Phase 5 switch SwapResourcesForPackage (pattern B): the original `ldarg.1; callvirt
+    // get_PriceText` stays; its string and the item type go through SaveManager.PriceLabel(string,
+    // int): the exchange cost when the switch is on (as before), the original price text when off.
     static void Patch_ResourcesShopItem_SetProduct_ShowAmount()
     {
         var t = GetType("ResourcesShopItem");
         var m = t.Methods.First(x => x.Name == "SetProduct");
-        var amountText = SaveMgrIntToStr("PackageCostText"); // price label = coins/gems NEEDED (the cost)
+        var priceLabel = HelperRef("SaveManager", "PriceLabel", module.TypeSystem.String, module.TypeSystem.String, module.TypeSystem.Int32);
         var getItemType = (MethodReference)m.Body.Instructions.First(i =>
             i.Operand is MethodReference mr && mr.Name == "get_ItemType").Operand;
         var il = m.Body.GetILProcessor();
         var priceCall = m.Body.Instructions.First(i =>
             i.Operand is MethodReference mr && mr.Name == "get_PriceText");
-        var newGetType = Instruction.Create(OpCodes.Callvirt, getItemType);
-        il.Replace(priceCall, newGetType);
-        il.InsertAfter(newGetType, Instruction.Create(OpCodes.Call, amountText));
-        Console.WriteLine("[patch] ResourcesShopItem.SetProduct -> price label shows exchange cost (coins/gems needed)");
+        var ldarg1 = Instruction.Create(OpCodes.Ldarg_1);
+        var getType = Instruction.Create(OpCodes.Callvirt, getItemType);
+        il.InsertAfter(priceCall, ldarg1);
+        il.InsertAfter(ldarg1, getType);
+        il.InsertAfter(getType, Instruction.Create(OpCodes.Call, priceLabel));
+        Console.WriteLine("[patch] ResourcesShopItem.SetProduct -> price label via PriceLabel (on: exchange cost; off: original price text)");
     }
 
     // The package description label (EmoticonsLabel) shows an asset-driven "$<amount>" string.
     // Route it through the same helper so it shows the same coin/gem amount as the price label
     // and the actual grant (single source of truth), with no stray dollar glyph.
+    // Phase 5 switch SwapResourcesForPackage (pattern B): the original `ldloc.0` (amountString
+    // from ResourcesShopLoader.ProductInfo) stays and goes through SaveManager.AmountLabel(string,
+    // int): the exchange amount when on (as before), the original string when off.
     static void Patch_ResourcesShopItem_SetProductInfo_ShowAmount()
     {
         var t = GetType("ResourcesShopItem");
         var m = t.Methods.First(x => x.Name == "SetProductInfo");
-        var amountText = SaveMgrIntToStr("PackageAmountText");
+        var amountLabel = HelperRef("SaveManager", "AmountLabel", module.TypeSystem.String, module.TypeSystem.String, module.TypeSystem.Int32);
         var il = m.Body.GetILProcessor();
         var setText = m.Body.Instructions.First(i =>
             i.Operand is MethodReference mr && mr.DeclaringType != null &&
             mr.DeclaringType.Name == "EmoticonsLabel" && mr.Name == "set_text");
         var valueInstr = setText.Previous; // ldloc.0 (amountString out of ProductInfo)
         var ldarg1 = Instruction.Create(OpCodes.Ldarg_1);
-        il.Replace(valueInstr, ldarg1);
-        il.InsertAfter(ldarg1, Instruction.Create(OpCodes.Call, amountText));
-        Console.WriteLine("[patch] ResourcesShopItem.SetProductInfo -> description shows coin/gem amount");
+        il.InsertAfter(valueInstr, ldarg1);
+        il.InsertAfter(ldarg1, Instruction.Create(OpCodes.Call, amountLabel));
+        Console.WriteLine("[patch] ResourcesShopItem.SetProductInfo -> description via AmountLabel (on: exchange amount; off: original text)");
     }
 
     // ===========================================================================
@@ -2659,6 +2737,8 @@ class Program
     // Item 4: repeated missions award the same mob exp as first clear, but FinishLevelHelper
     // scales exp down as the hero out-levels the mission's mobs, so replays feel worthless.
     // Triple the exp on replays (isFirstTime==false): return RepeatExpBonus(num, isFirstTime).
+    // Phase 5 switch (pattern D, IL unchanged): RepeatExpBonus triples only while the switch is on;
+    // off returns the exp unchanged (x1, the original).
     static void Patch_FinishLevelHelper_GetFullExp_RepeatBonus()
     {
         var t = GetType("Common.Helpers.FinishLevelHelper");
@@ -2754,6 +2834,11 @@ class Program
 
     // Item 7: raid intro (DarkTower/Boss PerformIntro) has two WaitForSeconds(5f) waits around the
     // now-skipped CanBeStart poll loop (~10.5s total). Halve both 5f waits -> ~5.5s.
+    // Phase 5 switch (pattern A, the user's choice): only a `ldc.r4 5` that feeds
+    // `newobj WaitForSeconds::.ctor` is a site (2 per manager). The original 5f stays and goes
+    // through EEHOffline.Flags.RaidIntroWait(float) (x0.5 when on, unchanged when off). Before
+    // Phase 5 every `ldc.r4 5` was halved, which also cut the Boss raid's spawn-effect lifetime
+    // (Object.Destroy(go, 5f)) to 2.5 s; that site is no longer touched (back to the original 5 s).
     static void Patch_RaidIntroDelay_Halve(string managerTypeName)
     {
         var mgr = module.GetType(managerTypeName);
@@ -2764,16 +2849,21 @@ class Program
             if (nested.Name.IndexOf("PerformIntro", StringComparison.Ordinal) < 0) continue;
             var mv = nested.Methods.FirstOrDefault(x => x.Name == "MoveNext" && x.HasBody);
             if (mv == null) continue;
-            foreach (var ins in mv.Body.Instructions)
+            var il = mv.Body.GetILProcessor();
+            foreach (var ins in mv.Body.Instructions.ToList())
             {
-                if (ins.OpCode == OpCodes.Ldc_R4 && ins.Operand is float f && f == 5f)
+                if (ins.OpCode == OpCodes.Ldc_R4 && ins.Operand is float f && f == 5f &&
+                    ins.Next != null && ins.Next.OpCode == OpCodes.Newobj &&
+                    ins.Next.Operand is MethodReference ctor && ctor.Name == ".ctor" &&
+                    ctor.DeclaringType != null && ctor.DeclaringType.Name == "WaitForSeconds")
                 {
-                    ins.Operand = 2.5f;
+                    // InsertAfter keeps the ldc (a possible branch/switch target) first in the site.
+                    il.InsertAfter(ins, Instruction.Create(OpCodes.Call, FlagsRef("RaidIntroWait", module.TypeSystem.Single, module.TypeSystem.Single)));
                     changed++;
                 }
             }
         }
-        Console.WriteLine("[patch] " + managerTypeName + ".PerformIntro -> intro wait 5s->2.5s (" + changed + " waits)");
+        Console.WriteLine("[patch] " + managerTypeName + ".PerformIntro -> intro waits through Flags.RaidIntroWait (5s, 2.5s when on) (" + changed + " waits)");
     }
 
     static MethodReference SaveMgrIntBoolToInt(string name)
@@ -2804,6 +2894,9 @@ class Program
     // dead gate: replace the `get_IsDead` call with `pop; ldc.i4.0` so the value is always
     // "not dead" -> the exp body always runs for every HeroData party member. The Hero.party
     // slot exists for dead members (the original code already derefs it), so the pop is safe.
+    // Phase 5 switch (pattern B): `callvirt get_IsDead` is no longer mutated. Its bool goes through
+    // EEHOffline.Flags.DeadForExp(bool) (false = "alive" when on, the real value when off) right
+    // before the original `brfalse`, whose target (FixPartyExp's mutated ldloc.0) is untouched.
     static void Patch_AccountState_AddExp_DeadGetExp()
     {
         var t = GetType("AccountState");
@@ -2811,11 +2904,13 @@ class Program
         var il = m.Body.GetILProcessor();
         var isDead = m.Body.Instructions.First(i =>
             i.OpCode == OpCodes.Callvirt && i.Operand is MethodReference mr && mr.Name == "get_IsDead");
-        // Mutate in place (callvirt get_IsDead -> pop) to preserve identity, then push
-        // constant `false` so the dead-gate brfalse always runs the exp body.
-        MutateInPlace(isDead, OpCodes.Pop);
-        il.InsertAfter(isDead, Instruction.Create(OpCodes.Ldc_I4_0));
-        Console.WriteLine("[patch] AccountState.AddExp -> dead party members still receive mission exp");
+        if (isDead.Next == null || (isDead.Next.OpCode != OpCodes.Brfalse && isDead.Next.OpCode != OpCodes.Brfalse_S))
+            throw new Exception("AccountState.AddExp: get_IsDead is not followed by brfalse; the dead gate changed shape");
+        foreach (var ins in m.Body.Instructions)
+            if (ins.Operand == isDead.Next || (ins.Operand is Instruction[] arr && arr.Contains(isDead.Next)))
+                throw new Exception("AccountState.AddExp: the dead-gate brfalse is a branch target; an insert before it would be skipped");
+        il.InsertAfter(isDead, Instruction.Create(OpCodes.Call, FlagsRef("DeadForExp", module.TypeSystem.Boolean, module.TypeSystem.Boolean)));
+        Console.WriteLine("[patch] AccountState.AddExp -> dead gate through Flags.DeadForExp (on: fallen members still receive mission exp)");
     }
 
     // Solo-raid spawner: the raid spawn chain (StartSpawnRPC's isMasterClient + PhotonTargets.All
@@ -2834,6 +2929,292 @@ class Program
         var il = m.Body.GetILProcessor();
         il.InsertBefore(m.Body.Instructions[0], Instruction.Create(OpCodes.Call, SaveMgrVoid("EnsureRaidOfflineRoom")));
         Console.WriteLine("[patch] " + typeName + ".Init -> EnsureRaidOfflineRoom (solo raid spawner)");
+    }
+
+    // ===========================================================================
+    // Runtime switches (Phase 5: BUILD_PROMPT 7.7, ISS-005).
+    //
+    // Every gameplay_modification and qol change (plus the two former hidden core changes, user
+    // decision) is switched at run time by <game>/eeh_flags.json through EEHOffline.Flags. A
+    // switch is ON only for an explicit `"key": true`; absent/malformed = the original game. Four
+    // IL patterns carry it:
+    //   A  a constant goes through a helper filter (PartyExpRate, MapDragFactor, RaidIntroWait);
+    //   B  a filter right after the original call/load (DeadForExp, PriceLabel, AmountLabel);
+    //   C  an entry branch `ldstr key; call Flags.On; brfalse <original body>` (IsAvailable,
+    //      RegisterClick): the original body is kept verbatim;
+    //   D  IL unchanged, the helper member checks the switch (RepeatExpBonus,
+    //      SkipTutorialIfRequested, CreateAllHeroesOffline/GrantEarnedPremiumHeroes,
+    //      GrantAreaClearPotions, SwapResourcesForPackage).
+    // FlagSites is the declared key -> site table. CheckFlagSites proves each declared game method
+    // calls its declared helper member the declared number of times (and, for C, right after
+    // `ldstr key`). CheckHelperReferences (needs --helper) proves every EEHOffline member the
+    // patched IL references exists in the built helper with the same signature, that the keys
+    // here equal the helper's Flags catalogue (its *Key constants and the order of All() and
+    // Gameplay()), and that every declared helper member reads its key through Flags.On/Get.
+    // Either check failing aborts BEFORE module.Write: a misnamed member would otherwise only
+    // fail at JIT time in the game (MissingMethodException), which no boot test may reach.
+    // ===========================================================================
+
+    // The catalogue, character for character equal to EEHOffline.Flags' *Key constants, in its All()
+    // order (gameplay modifications first, then comfort).
+    const string PartyExpRateKey = "Patch_FinishLevelHelper_GetPartyExp_Rate";
+    const string UnlockAllHeroesKey = "Patch_HeroType_IsAvailable_UnlockAll";
+    const string RepeatExpBonusKey = "Patch_FinishLevelHelper_GetFullExp_RepeatBonus";
+    const string DeadGetExpKey = "Patch_AccountState_AddExp_DeadGetExp";
+    const string AreaClearFlasksKey = "GrantAreaClearPotions";
+    const string ResourceSwapKey = "SwapResourcesForPackage";
+    const string SkipTutorialKey = "Patch_HomeTeleportArrive_SkipTutorial";
+    const string NoLeftRollKey = "Patch_HeroControl_NoLeftRoll";
+    const string MapDragSpeedKey = "Patch_FollowFinger_MapDragSpeed";
+    const string RaidIntroHalveKey = "Patch_RaidIntroDelay_Halve";
+
+    static readonly string[] SwitchKeys =
+    {
+        PartyExpRateKey, UnlockAllHeroesKey, RepeatExpBonusKey, DeadGetExpKey, AreaClearFlasksKey, ResourceSwapKey,
+        SkipTutorialKey, NoLeftRollKey, MapDragSpeedKey, RaidIntroHalveKey,
+    };
+
+    // The gameplay modifications (Faithful sets these false); the rest of SwitchKeys are comfort.
+    static readonly string[] GameplaySwitchKeys =
+    {
+        PartyExpRateKey, UnlockAllHeroesKey, RepeatExpBonusKey, DeadGetExpKey, AreaClearFlasksKey, ResourceSwapKey,
+    };
+
+    // One declared site: in the game method `type`::`method` (Cecil full type name, '/' for nested;
+    // a trailing '*' matches a compiler-named iterator type by prefix) the patched IL calls the
+    // EEHOffline member `member` ("Type::Name") exactly `calls` times.
+    record FlagSite(string key, string pattern, string type, string method, string member, int calls);
+
+    static readonly FlagSite[] FlagSites =
+    {
+        new(PartyExpRateKey, "A", "Common.Helpers.FinishLevelHelper", "GetPartyExp", "Flags::PartyExpRate", 1),
+        new(UnlockAllHeroesKey, "C", "EnumExtensions", "IsAvailable", "Flags::On", 1),
+        new(UnlockAllHeroesKey, "D", "BaseGameManager", "Awake", "SaveManager::CreateAllHeroesOffline", 1),
+        new(UnlockAllHeroesKey, "D", "BaseGameManager", "Awake", "SaveManager::GrantEarnedPremiumHeroes", 1),
+        new(RepeatExpBonusKey, "D", "Common.Helpers.FinishLevelHelper", "GetFullExp", "SaveManager::RepeatExpBonus", 1),
+        new(DeadGetExpKey, "B", "AccountState", "AddExp", "Flags::DeadForExp", 1),
+        new(AreaClearFlasksKey, "D", "BaseGameManager", "Awake", "SaveManager::GrantAreaClearPotions", 1),
+        new(ResourceSwapKey, "D", "ResourcesShopItem", "ButtonClicked", "SaveManager::SwapResourcesForPackage", 1),
+        new(ResourceSwapKey, "B", "ResourcesShopItem", "SetProduct", "SaveManager::PriceLabel", 1),
+        new(ResourceSwapKey, "B", "ResourcesShopItem", "SetProductInfo", "SaveManager::AmountLabel", 1),
+        new(SkipTutorialKey, "D", "HomeTeleportArrive", "PlayScript", "SaveManager::SkipTutorialIfRequested", 1),
+        new(NoLeftRollKey, "C", "Hero/DoubleClickRecognission", "RegisterClick", "Flags::On", 1),
+        new(MapDragSpeedKey, "A", "FollowFinger", "Update", "Flags::MapDragFactor", 1),
+        new(RaidIntroHalveKey, "A", "DarkTowerRaidGameManager/<PerformIntro>*", "MoveNext", "Flags::RaidIntroWait", 2),
+        new(RaidIntroHalveKey, "A", "BossRaidGameManager/<PerformIntro>*", "MoveNext", "Flags::RaidIntroWait", 2),
+    };
+
+    // The outcome of the two checks, written into the report as "flagsCheck".
+    class FlagsCheckResult
+    {
+        public string sites { get; set; } = "not run";
+        public string helper { get; set; } = "not run";
+        public string? helperPath { get; set; }
+        public string? helperSha256 { get; set; }
+        public int helperReferences { get; set; }
+        public List<string> errors { get; set; } = new();
+    }
+    static readonly FlagsCheckResult flagsCheck = new();
+
+    // The EEHOffline assembly reference of the patched module (added once when missing).
+    static AssemblyNameReference HelperAssembly()
+    {
+        var eeh = module.AssemblyReferences.FirstOrDefault(a => a.Name == "EEHOffline");
+        if (eeh == null) { eeh = new AssemblyNameReference("EEHOffline", new Version(1, 0, 0, 0)); module.AssemblyReferences.Add(eeh); }
+        return eeh;
+    }
+
+    // A static method of EEHOffline.<typeName> with the exact return and parameter types.
+    static MethodReference HelperRef(string typeName, string name, TypeReference returnType, params TypeReference[] parameters)
+    {
+        var t = new TypeReference("EEHOffline", typeName, module, HelperAssembly());
+        var m = new MethodReference(name, returnType, t) { HasThis = false };
+        foreach (var p in parameters) m.Parameters.Add(new ParameterDefinition(p));
+        return m;
+    }
+
+    // A static method of EEHOffline.Flags (the switch filters and On/Get).
+    static MethodReference FlagsRef(string name, TypeReference returnType, params TypeReference[] parameters)
+        => HelperRef("Flags", name, returnType, parameters);
+
+    // Pattern C's entry test: `ldstr key; call Flags.On(string); brfalse original`. The caller
+    // inserts these, then the switch-on body ending in ret, before `original` (the method's
+    // original first instruction), so off falls into the untouched original body.
+    static Instruction[] FlagOnPrefix(string key, Instruction original)
+    {
+        return new[]
+        {
+            Instruction.Create(OpCodes.Ldstr, key),
+            Instruction.Create(OpCodes.Call, FlagsRef("On", module.TypeSystem.Boolean, module.TypeSystem.String)),
+            Instruction.Create(OpCodes.Brfalse, original),
+        };
+    }
+
+    static bool IsHelperScope(TypeReference? t)
+        => t != null && t.Scope is AssemblyNameReference a && a.Name == "EEHOffline";
+
+    static bool IsHelperCall(Instruction ins, string member)
+    {
+        if ((ins.OpCode != OpCodes.Call && ins.OpCode != OpCodes.Callvirt) || ins.Operand is not MethodReference mr) return false;
+        int sep = member.IndexOf("::", StringComparison.Ordinal);
+        return IsHelperScope(mr.DeclaringType) && mr.DeclaringType.FullName == "EEHOffline." + member[..sep] && mr.Name == member[(sep + 2)..];
+    }
+
+    static IEnumerable<MethodDefinition> SiteMethods(FlagSite site)
+    {
+        bool prefix = site.type.EndsWith("*");
+        string want = prefix ? site.type[..^1] : site.type;
+        return module.Types.SelectMany(AllTypes)
+            .Where(t => prefix ? t.FullName.StartsWith(want, StringComparison.Ordinal) : t.FullName == want)
+            .SelectMany(t => t.Methods).Where(m => m.Name == site.method && m.HasBody);
+    }
+
+    // Game side: every declared site is present in the patched IL. Runs on every patch.
+    static void CheckFlagSites()
+    {
+        var errors = new List<string>();
+        foreach (var key in SwitchKeys)
+            if (!FlagSites.Any(s => s.key == key)) errors.Add($"key {key} has no declared site");
+        foreach (var site in FlagSites)
+        {
+            if (!SwitchKeys.Contains(site.key)) errors.Add($"site {site.type}::{site.method} names an unknown key {site.key}");
+            var methods = SiteMethods(site).ToList();
+            if (methods.Count == 0) { errors.Add($"{site.key}: method {site.type}::{site.method} not found"); continue; }
+            var calls = methods.SelectMany(m => m.Body.Instructions).Where(i => IsHelperCall(i, site.member)).ToList();
+            if (calls.Count != site.calls)
+                errors.Add($"{site.key}: {site.type}::{site.method} calls EEHOffline.{site.member} {calls.Count} time(s), declared {site.calls}");
+            if (site.pattern == "C")
+                foreach (var call in calls)
+                    if (call.Previous == null || call.Previous.OpCode != OpCodes.Ldstr || (string)call.Previous.Operand != site.key)
+                        errors.Add($"{site.key}: {site.type}::{site.method} calls Flags.On without `ldstr {site.key}` right before it");
+        }
+        flagsCheck.sites = errors.Count == 0 ? "passed" : "failed";
+        flagsCheck.errors.AddRange(errors);
+        if (errors.Count > 0) FailFlags("FLAG SITE CHECK", errors);
+        Console.WriteLine($"[flags] site check passed: {SwitchKeys.Length} keys, {FlagSites.Length} declared sites present");
+    }
+
+    // Helper side (needs --helper): references resolve, keys equal the helper catalogue, and each
+    // declared helper member reads its key.
+    static void CheckHelperReferences()
+    {
+        if (helperPath == null)
+        {
+            flagsCheck.helper = "skipped";
+            Console.WriteLine("[flags] helper check skipped: no --helper given (EEHOffline member references not resolved)");
+            return;
+        }
+        flagsCheck.helperPath = helperPath;
+        flagsCheck.helperSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(helperPath)));
+        using var helper = ModuleDefinition.ReadModule(helperPath, new ReaderParameters { ReadWrite = false });
+        var errors = new List<string>();
+        int references = ResolveHelperReferences(helper, errors);
+        CheckHelperCatalogue(helper, errors);
+        CheckHelperMembersReadKeys(helper, errors);
+        flagsCheck.helperReferences = references;
+        flagsCheck.helper = errors.Count == 0 ? "passed" : "failed";
+        flagsCheck.errors.AddRange(errors);
+        if (errors.Count > 0) FailFlags("HELPER CHECK", errors);
+        Console.WriteLine($"[flags] helper check passed: {references} distinct EEHOffline member references resolve in {Path.GetFileName(helperPath)}, catalogue of {SwitchKeys.Length} keys matches Flags");
+    }
+
+    // Every Method/Field/Type reference into EEHOffline in every patched method body (the
+    // in-memory IL: the module's metadata tables still describe the .orig and hold none of them)
+    // must exist in the helper, public, with the same static-ness, return and parameter types.
+    static int ResolveHelperReferences(ModuleDefinition helper, List<string> errors)
+    {
+        var seen = new HashSet<string>();
+        foreach (var m in module.Types.SelectMany(AllTypes).SelectMany(t => t.Methods).Where(m => m.HasBody))
+            foreach (var ins in m.Body.Instructions)
+            {
+                if (ins.Operand is MethodReference mr && IsHelperScope(mr.DeclaringType)) { if (seen.Add("M " + mr.FullName)) ResolveMethod(helper, mr, errors); }
+                else if (ins.Operand is FieldReference fr && IsHelperScope(fr.DeclaringType)) { if (seen.Add("F " + fr.FullName)) ResolveField(helper, fr, errors); }
+                else if (ins.Operand is TypeReference tr && IsHelperScope(tr)) { if (seen.Add("T " + tr.FullName) && helper.GetType(tr.FullName) is not { IsPublic: true }) errors.Add("type not found or not public in the helper: " + tr.FullName); }
+            }
+        if (seen.Count == 0) errors.Add("the patched IL references no EEHOffline member (nothing to resolve: the scan is broken)");
+        return seen.Count;
+    }
+
+    static void ResolveMethod(ModuleDefinition helper, MethodReference mr, List<string> errors)
+    {
+        var td = helper.GetType(mr.DeclaringType.FullName);
+        bool ok = td != null && td.IsPublic && td.Methods.Any(d => d.Name == mr.Name && d.IsPublic && d.IsStatic == !mr.HasThis
+            && d.ReturnType.FullName == mr.ReturnType.FullName && d.Parameters.Count == mr.Parameters.Count
+            && d.Parameters.Select(p => p.ParameterType.FullName).SequenceEqual(mr.Parameters.Select(p => p.ParameterType.FullName)));
+        if (!ok) errors.Add("method not found in the helper (name, public, static, return and parameter types): " + mr.FullName);
+    }
+
+    static void ResolveField(ModuleDefinition helper, FieldReference fr, List<string> errors)
+    {
+        var td = helper.GetType(fr.DeclaringType.FullName);
+        bool ok = td != null && td.IsPublic && td.Fields.Any(d => d.Name == fr.Name && d.IsPublic && d.FieldType.FullName == fr.FieldType.FullName);
+        if (!ok) errors.Add("field not found in the helper (name, public, type): " + fr.FullName);
+    }
+
+    // The helper's Flags catalogue: its public const string *Key fields hold exactly SwitchKeys,
+    // and the string literals of All() and Gameplay() come in SwitchKeys / GameplaySwitchKeys order.
+    static void CheckHelperCatalogue(ModuleDefinition helper, List<string> errors)
+    {
+        var flags = helper.GetType("EEHOffline.Flags");
+        if (flags == null) { errors.Add("EEHOffline.Flags not found in the helper"); return; }
+        var constants = flags.Fields.Where(f => f.IsLiteral && f.HasConstant && f.Name.EndsWith("Key") && f.Constant is string)
+                                    .Select(f => (string)f.Constant).ToList();
+        foreach (var key in SwitchKeys.Except(constants)) errors.Add("key not in the helper's Flags constants: " + key);
+        foreach (var key in constants.Except(SwitchKeys)) errors.Add("helper Flags key has no patcher site: " + key);
+        CompareLiterals(flags, "All", SwitchKeys, errors);
+        CompareLiterals(flags, "Gameplay", GameplaySwitchKeys, errors);
+    }
+
+    static void CompareLiterals(TypeDefinition flags, string methodName, string[] expected, List<string> errors)
+    {
+        var m = flags.Methods.FirstOrDefault(x => x.Name == methodName && x.HasBody && x.Parameters.Count == 0);
+        var literals = m?.Body.Instructions.Where(i => i.OpCode == OpCodes.Ldstr).Select(i => (string)i.Operand).ToList();
+        if (literals == null || !literals.SequenceEqual(expected))
+            errors.Add($"Flags.{methodName}() does not list the keys in the patcher's order: [{string.Join(",", literals ?? new List<string>())}]");
+    }
+
+    // Each declared helper member (other than Flags.On/Get themselves, which the IL feeds with
+    // `ldstr key`) contains `ldstr <its key>` immediately followed by a call to Flags.On or Get.
+    static void CheckHelperMembersReadKeys(ModuleDefinition helper, List<string> errors)
+    {
+        foreach (var site in FlagSites.Where(s => s.member != "Flags::On" && s.member != "Flags::Get"))
+        {
+            int sep = site.member.IndexOf("::", StringComparison.Ordinal);
+            var td = helper.GetType("EEHOffline." + site.member[..sep]);
+            var bodies = td?.Methods.Where(x => x.Name == site.member[(sep + 2)..] && x.HasBody).ToList() ?? new List<MethodDefinition>();
+            bool reads = bodies.SelectMany(b => b.Body.Instructions).Any(i =>
+                i.OpCode == OpCodes.Ldstr && (string)i.Operand == site.key && i.Next != null &&
+                (i.Next.OpCode == OpCodes.Call || i.Next.OpCode == OpCodes.Callvirt) && i.Next.Operand is MethodReference mr &&
+                mr.DeclaringType.FullName == "EEHOffline.Flags" && (mr.Name == "On" || mr.Name == "Get"));
+            if (!reads) errors.Add($"helper member EEHOffline.{site.member} does not read the switch {site.key} through Flags.On/Get");
+        }
+    }
+
+    static void FailFlags(string what, List<string> errors)
+    {
+        Console.WriteLine($"\n*** {what} FAILED: {errors.Count} problem(s) ***");
+        foreach (var e in errors.Distinct()) Console.WriteLine("  " + e);
+        throw new Exception($"Aborting write: {what.ToLowerInvariant()} failed (a switch would be missing or fail at JIT time in the game).");
+    }
+
+    // The report's "flags": the declared key -> site table, one entry per key in catalogue order.
+    static object FlagSiteReport()
+    {
+        return SwitchKeys.Select(key => new
+        {
+            key,
+            kind = GameplaySwitchKeys.Contains(key) ? "gameplay" : "comfort",
+            sites = FlagSites.Where(s => s.key == key).Select(s => new { s.pattern, method = s.type + "::" + s.method, member = "EEHOffline." + s.member, s.calls }).ToList(),
+        }).ToList();
+    }
+
+    // The shipped catalogue (Patcher\flags.json): {"keys":[...],"gameplay":[...]}, UTF-8, no BOM.
+    static void WriteCatalogue(string path)
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new { keys = SwitchKeys, gameplay = GameplaySwitchKeys },
+            new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(path, json + "\n");
+        Console.WriteLine("[flags] catalogue written: " + path);
     }
 
     // ===========================================================================

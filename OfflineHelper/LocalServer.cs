@@ -37,6 +37,12 @@ namespace EEHOffline
             if (_installed) return;
             _installed = true;
             LogBackup.Ensure();   // rolling per-session log backup (independent of the choke-point swap)
+            // Phase 5 runtime switches: hand Flags the game root (the parent of epic_Data, the same root
+            // TestDriver and NetGuard use) and load eeh_flags.json now, so its one [EEHFlags] evidence
+            // line is early in the log and no later first call needs Application.dataPath. Own try:
+            // Install runs inside CustomNetwork..cctor, where an escaped exception is fatal.
+            try { Flags.Preload(System.IO.Directory.GetParent(Application.dataPath).FullName); }
+            catch (Exception ex) { Debug.Log("[EEHFlags] preload skipped: " + ex.Message); }
             TestDriver.EnsureIfRequested();   // automated QA only: inert unless eeh_test/scenario.txt exists
             try
             {

@@ -33,9 +33,26 @@ namespace EEHOffline
     //   screenshot <name>              Application.CaptureScreenshot
     //   quit                           graceful Application.Quit (runs OnApplicationQuit/pause persistence)
     //
+    // Phase 5 probes and test commands (TestDriver.Probes.cs; each records its result as the
+    // step's state under the label = the command name, so the harness reads S["<command>"]):
+    //   probe_party_exp <n>            FinishLevelHelper.GetPartyExp(n)
+    //   probe_exp <heroLevel>          GetExp + GetFullExp(replay, no scroll, not solo) on a synthetic
+    //                                  mob dict above the hero's level; getExp, fullExp, ratio
+    //   probe_available <Type>..       EnumExtensions.IsAvailable(HeroType) per type name
+    //   probe_double_click             Hero/DoubleClickRecognission: Reset, RegisterClick twice, Reset
+    //   probe_filters                  the Flags filters and helper switch decisions, called directly
+    //   probe_carousel                 live ChooseHeroMenu / SelectHeroSection objects (expect none)
+    //   jit_selftest                   invokes the patched private AccountState.AddExp itself
+    //   jit_prepare <Type> <Method>    RuntimeHelpers.PrepareMethod on a method (or an iterator's
+    //                                  MoveNext); weak evidence, see TestDriver.Probes.cs
+    //   grant_exp <Type> <n>           set_Exp(+n) on that hero, then the mission-finish persist helpers
+    //   earn_premium <Type>            SaveManager.EarnPremiumHero, the earn route's own function
+    //   change_leader <Type>           SaveManager.ChangeLeaderToProfileHero (reloads the scene)
+    // The snapshot (`state`) also carries "flags" (Flags.Describe()), "earned" and "hero_notice".
+    //
     // Hooked from LocalServer.Install(), i.e. once CustomNetwork initializes: first-launch paths
     // before that point (intro/tutorial) cannot be driven yet.
-    public class TestDriver : MonoBehaviour
+    public partial class TestDriver : MonoBehaviour
     {
         private static bool _started;
         private string _dir;
@@ -211,7 +228,7 @@ namespace EEHOffline
                     break;
 
                 default:
-                    rec.Fail("unknown command " + a[0]);
+                    if (!RunProbe(a, rec)) rec.Fail("unknown command " + a[0]);
                     break;
             }
         }
@@ -306,6 +323,11 @@ namespace EEHOffline
             }
             heroes.Append("]");
             Add(sb, "heroes", heroes.ToString());
+            // Phase 5: the runtime switches this process loaded, the premium types recorded as
+            // earned, and the last "New character unlocked" notice shown (or null).
+            Add(sb, "flags", Try(() => Flags.Describe()));
+            Add(sb, "earned", Try(() => EarnedTypes()));
+            Add(sb, "hero_notice", SaveManager.LastHeroNotice == null ? "null" : Q(SaveManager.LastHeroNotice));
             sb.Length--;   // trailing comma
             return sb.Append("}").ToString();
         }
@@ -333,17 +355,10 @@ namespace EEHOffline
             try { return f(); } catch { return null; }
         }
 
+        // JSON string literal (JsonText.Quote, the helper's one JSON string writer).
         public static string Q(string s)
         {
-            if (s == null) return "null";
-            var sb = new StringBuilder("\"");
-            foreach (char c in s)
-            {
-                if (c == '"' || c == '\\') sb.Append('\\').Append(c);
-                else if (c < ' ') sb.Append("\\u").Append(((int)c).ToString("x4"));
-                else sb.Append(c);
-            }
-            return sb.Append('"').ToString();
+            return JsonText.Quote(s);
         }
 
         private void Append(string file, string line)

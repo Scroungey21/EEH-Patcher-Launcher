@@ -1,0 +1,41 @@
+# test: scenario.custom_all_on
+# covers: patch:Patch_FinishLevelHelper_GetPartyExp_Rate patch:Patch_HeroType_IsAvailable_UnlockAll patch:Patch_FinishLevelHelper_GetFullExp_RepeatBonus patch:Patch_AccountState_AddExp_DeadGetExp patch:Patch_HomeTeleportArrive_SkipTutorial patch:Patch_HeroControl_NoLeftRoll patch:Patch_FollowFinger_MapDragSpeed patch:Patch_RaidIntroDelay_Halve(DarkTowerRaidGameManager) patch:Patch_RaidIntroDelay_Halve(BossRaidGameManager) system:hero.exp_levelup
+# profile: returning_l14
+# flags: custom
+# timeout: 240
+# end: quit
+# expect: S["boot"]["scene"] == "HomeScene"
+# expect: S["boot"]["flags"]["state"] == "loaded" and len(S["boot"]["flags"]["on"]) == 10 and S["boot"]["flags"]["off"] == []
+# expect: S["probe_exp"]["getExp"] > 0 and S["probe_exp"]["ratio"] == 3
+# expect: S["probe_filters"]["repeatExpBonus_100_replay"] == 300 and S["probe_filters"]["repeatExpBonus_100_first"] == 100
+# expect: S["probe_party_exp"]["partyExp"] == 600 and S["probe_filters"]["partyExpRate_0_3"] == 0.6
+# expect: sorted([h["type"] for h in S["boot"]["heroes"] if h["type"] in ("Pandaren", "Duelist", "Engineer")]) == ["Duelist", "Engineer", "Pandaren"]
+# expect: sorted([h["id"] for h in S["boot"]["heroes"] if h["type"] in ("Pandaren", "Duelist", "Engineer")]) == [4, 5, 6]
+# expect: S["probe_available"] == {"Pandaren": True, "Duelist": True, "Engineer": True}
+# expect: S["probe_filters"]["unlockAllHeroes"] == True and S["probe_filters"]["earnRouteActive"] == False
+# expect: S["probe_filters"]["deadForExp_true"] == False and S["jit_selftest"]["ok"] == True
+# expect: S["probe_filters"]["areaClearFlasks"] == True and "GrantAreaClearPotions: switch off" not in LOG
+# expect: S["probe_filters"]["resourceSwap"] == True and S["probe_filters"]["priceLabel_passthrough"] == "500 Gold"
+# expect: S["probe_double_click"]["first"] == False and S["probe_double_click"]["second"] == False
+# expect: S["probe_filters"]["mapDragFactor"] == 8 and S["probe_filters"]["raidIntroWait_5"] == 2.5
+# expect: S["probe_filters"]["skipTutorialSwitch"] == True and "HomeTutorialScript.Skip() invoked (tutorial skipped, switch on)" in LOG
+#
+# Phase 5 (the twin of faithful_flags.txt and qol_off_flags.txt): with every switch
+# on (the eeh-core preset custom, Main's map, the harness default) the game behaves as it did
+# before Phase 5, when every change was built in: replay exp x3, party exp 60%, the Monk, the
+# Duelist and the Engineer at the fixed ids 4/5/6 at every boot, fallen members get exp, the
+# area-clear flasks and the gold<->gem exchange on (the shop shows the exchange cost), a left
+# double-click never rolls, map drag x8, raid intro waits halved, the home tutorial skipped by the
+# switch (not the skip_tutorial.flag marker). The same probes in the twins show the original
+# values, so each probe discriminates.
+wait_scene HomeScene 120
+wait 3
+state boot
+probe_exp 12
+probe_party_exp 1000
+probe_available Pandaren Duelist Engineer
+probe_double_click
+probe_filters
+jit_selftest
+probe_carousel
+quit

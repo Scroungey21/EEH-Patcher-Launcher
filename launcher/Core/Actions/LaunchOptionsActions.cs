@@ -1,8 +1,8 @@
 // FILE: launcher/Core/Actions/LaunchOptionsActions.cs
-// WHAT: The LaunchOptions action group (BUILD_PROMPT 5.5; CLI launch-options and graphics-set): what the Gameplay and graphics panel shows (the Gameplay changes and Comfort rows from patch_classes.json, the mode, the ReShade state of the game folder, the active profile's display and ReShade wish, the sizes the Display select offers, the exact launch arguments), and graphics-set (under the save guards and the install's lock: the active profile's display, window mode and ReShade wish stored first, then the ReShade rename in the game folder, the profile put back when the rename fails). Also the ReShade rename Play applies before a start.
+// WHAT: The LaunchOptions action group (BUILD_PROMPT 5.5; CLI launch-options, graphics-set and gameplay-set): what the Gameplay and graphics panel shows (the Gameplay changes and Comfort rows: Phase 5 switches from the shipped catalogue when the patch can switch, else locked on; the mode, the ReShade state of the game folder, the active profile's display and ReShade wish, the sizes the Display select offers, the exact launch arguments), and graphics-set (under the save guards and the install's lock: the active profile's display, window mode and ReShade wish stored first, then the ReShade rename in the game folder, the profile put back when the rename fails), and gameplay-set (Phase 5, under the save guards: one switch or a mode stored in a profile's flags, FLAGS_UNSUPPORTED while the patch cannot switch). Also the ReShade rename Play applies before a start.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/PatchClassEntry.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/SaveLocation.cs, launcher/Core/Rules/DisplayRules.cs, launcher/Core/Rules/GameplayRules.cs, launcher/Core/Rules/PlayRules.cs, launcher/Core/Rules/ReshadeRules.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/DisplayModeConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/GameProcessConnection.cs, launcher/Core/Connections/PatchFolderConnection.cs, launcher/Core/Connections/ProfileStoreConnection.cs, launcher/Core/Connections/ReshadeConnection.cs, launcher/Core/Connections/RestorationFolderConnection.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchWriteActions.cs, launcher/Core/Actions/ProfileStoreActions.cs, launcher/Core/Actions/SaveWriteActions.cs
-// EDIT HERE: the sentences are the constants in SETUP; the order of graphics-set is Apply (lock, refusals, profile, rename); the rename with its kept copy and hash check is SwitchReshade.
+// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/FlagCatalogue.cs, launcher/Core/Shapes/GameplayArguments.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/PatchClassEntry.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/SaveLocation.cs, launcher/Core/Rules/DisplayRules.cs, launcher/Core/Rules/FlagFileRules.cs, launcher/Core/Rules/GameplayRules.cs, launcher/Core/Rules/PlayRules.cs, launcher/Core/Rules/ReshadeRules.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/DisplayModeConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/GameProcessConnection.cs, launcher/Core/Connections/PatchFolderConnection.cs, launcher/Core/Connections/ProfileStoreConnection.cs, launcher/Core/Connections/ReshadeConnection.cs, launcher/Core/Connections/RestorationFolderConnection.cs, launcher/Core/Actions/FlagFileActions.cs, launcher/Core/Actions/FlagsActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchWriteActions.cs, launcher/Core/Actions/ProfileStoreActions.cs, launcher/Core/Actions/SaveWriteActions.cs
+// EDIT HERE: the sentences are the constants in SETUP; the order of graphics-set is Apply (lock, refusals, profile, rename); the rename with its kept copy and hash check is SwitchReshade; gameplay-set is SetGameplay then ApplyGameplay.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using EEH.Core.Connections;
@@ -37,15 +37,19 @@ public static class LaunchOptionsActions
             : ActionResult.Success(new Dictionary<string, object?> { [OptionsKey] = OptionsOf((Install)detected.Data![InstallActions.InstallKey]!, profile) });
     }
 
+    // The rows are switches only when the capability guard passes for this game folder now (Phase 5); otherwise they are locked on with the reason.
     private static LaunchOptions OptionsOf(Install install, Profile profile)
     {
         IReadOnlyDictionary<string, PatchClassEntry> classes = ClassesOf(install);
-        IReadOnlyList<GameplayEntry> gameplay = GameplayRules.EntriesOf(classes, GameplayRules.GameplayClass, profile.Flags);
-        IReadOnlyList<GameplayEntry> comfort = GameplayRules.EntriesOf(classes, GameplayRules.ComfortClass, profile.Flags);
+        FlagCatalogue? catalogue = FlagFileActions.Catalogue();
+        string? problem = FlagsActions.SupportProblemOf(install, catalogue);
+        IReadOnlyDictionary<string, bool> effective = FlagFileRules.Effective(profile.Flags, catalogue);
+        IReadOnlyList<GameplayEntry> gameplay = GameplayRules.EntriesOf(catalogue, classes, GameplayRules.GameplayClass, effective, problem is null);
+        IReadOnlyList<GameplayEntry> comfort = GameplayRules.EntriesOf(catalogue, classes, GameplayRules.ComfortClass, effective, problem is null);
         var current = new DisplayResolution(profile.Display.Width, profile.Display.Height);
-        return new LaunchOptions(profile.Id, GameplayRules.ModeOf(gameplay), GameplayRules.FaithfulAvailable(gameplay), gameplay, comfort,
+        return new LaunchOptions(profile.Id, GameplayRules.ModeOf(gameplay), GameplayRules.ModeChoosable(gameplay), gameplay, comfort,
             ReshadeStateOf(install.Folder), profile.Reshade, profile.Display, DisplayRules.Offered(DisplayModeConnection.Modes(), current),
-            PlayRules.LaunchArguments(profile.Display));
+            PlayRules.LaunchArguments(profile.Display), problem is null, problem);
     }
 
     // patch_classes.json of the install's restoration folder; empty for a plain Steam install, a missing file or one that does not read (logged).
@@ -132,6 +136,50 @@ public static class LaunchOptionsActions
             Display = DisplayRules.Changed(profile.Display, arguments.Width, arguments.Height, arguments.Windowed), Reshade = arguments.Reshade ?? profile.Reshade,
         };
         return ProfileStoreConnection.WriteProfile(changed) ? changed : null;
+    }
+
+    // gameplay-set: INVALID_ARGUMENT for anything but one switch with its value or one mode; then under the save guards (OPERATION_IN_PROGRESS while a
+    // Play session or a save write runs): FLAGS_UNSUPPORTED while the game folder's patch cannot switch, PROFILE_NOT_FOUND, INVALID_ARGUMENT for a key
+    // outside the catalogue or an unknown mode. Only the profile's profile.json changes (the full map written); Play writes eeh_flags.json from it.
+    // {"options": LaunchOptions} of that profile.
+    public static ActionResult SetGameplay(GameplayArguments arguments, SaveLocation? location = null)
+    {
+        if (FlagFileRules.GameplayArgumentProblem(arguments.Key, arguments.On, arguments.Mode) is { } invalid)
+        {
+            return ActionResult.Failure(ErrorCode.InvalidArgument, invalid);
+        }
+        ActionResult detected = InstallActions.Detect(arguments.Path);
+        if (!detected.Ok)
+        {
+            return detected;
+        }
+        var install = (Install)detected.Data![InstallActions.InstallKey]!;
+        (SaveWriteActions.SaveContext? context, ActionResult? failure) = SaveWriteActions.ContextOf(location, () => false, null, null);
+        return context is null ? failure! : SaveWriteActions.Guarded(context, false, false, "gameplay-set", _ => ApplyGameplay(install, arguments));
+    }
+
+    private static ActionResult ApplyGameplay(Install install, GameplayArguments arguments)
+    {
+        FlagCatalogue? catalogue = FlagFileActions.Catalogue();
+        if (FlagsActions.RefusalOf(install, catalogue) is { } refused)
+        {
+            return refused;
+        }
+        (Profile? profile, ActionResult? notFound) = FlagsActions.ProfileOf(arguments.ProfileId);
+        if (profile is null)
+        {
+            return notFound!;
+        }
+        IReadOnlyDictionary<string, bool> effective = FlagFileRules.Effective(profile.Flags, catalogue!);
+        IReadOnlyDictionary<string, bool>? changed = arguments.Mode is { } mode
+            ? FlagFileRules.WithMode(effective, catalogue!, mode) : FlagFileRules.WithSwitch(effective, catalogue!, arguments.Key!, arguments.On!.Value);
+        if (changed is null)
+        {
+            return ActionResult.Failure(ErrorCode.InvalidArgument, FlagFileRules.UnknownSwitch(arguments.Mode ?? arguments.Key!));
+        }
+        Profile written = profile with { Flags = changed };
+        DataFolderConnection.AppendLogLine($"LaunchOptionsActions.SetGameplay: {profile.Id}: {(arguments.Mode is null ? $"{arguments.Key} {(arguments.On!.Value ? "on" : "off")}" : $"mode {arguments.Mode}")}");
+        return ProfileStoreConnection.WriteProfile(written) ? Success(install, written) : ProfileFailure(profile);
     }
 
     private static ActionResult ProfileFailure(Profile profile) => ActionResult.Failure(ErrorCode.Internal, string.Format(ProfileMessage, profile.Id));
