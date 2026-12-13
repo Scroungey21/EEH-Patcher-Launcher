@@ -36,8 +36,18 @@ public partial class GameplayScreen : UserControl
         ReshadeSwitch.IsCheckedChanged += (_, _) => Changed(new GraphicsArguments(Reshade: ReshadeSwitch.IsChecked == true));
         ResolutionSelect.SelectionChanged += (_, _) => Changed(SizeArguments());
         WindowSelect.SelectionChanged += (_, _) => Changed(new GraphicsArguments(Windowed: WindowSelect.SelectedIndex == 0));
+        ModsButton.Click += (_, _) => ModsChosen?.Invoke(this, EventArgs.Empty);
         Show(null, GameplayWording.NoInstallLine);
     }
+
+    // Phase 6: Open Mods on the texture pack row (the stage opens the Mods panel), and a mode change that was saved (the stage reads Mods again: Faithful
+    // switches gameplay mods off).
+    public event EventHandler? ModsChosen;
+
+    public event EventHandler? ModeSaved;
+
+    // The stage's sheet (title, body, confirm word, destructive); until the stage sets it nothing is ever confirmed.
+    public Func<string, string, string, bool, Task<bool>> ConfirmAction { get; set; } = (_, _, _, _) => Task.FromResult(false);
 
     // Raised after every read and change with the options shown (null when they could not be read): the stage gives Home its mode chip.
     public event EventHandler<LaunchOptions?>? OptionsChanged;
@@ -222,10 +232,29 @@ public partial class GameplayScreen : UserControl
         string shownKey = options?.Mode == GameplayMode.Custom ? GameplayWording.CustomKey : GameplayWording.FaithfulKey;
         if (CanChange() && options!.ModeChoosable && key != shownKey)
         {
-            var set = SetGameplayAction;
-            var asked = new GameplayArguments(Path: installFolder, Mode: key);
-            LastChange = ChangeAsync(() => set(asked), GameplayWording.GameplaySavingLine, GameplayWording.GameplayOutcome);
+            LastChange = ChooseModeAsync(key, shownKey);
         }
+    }
+
+    // Faithful means none (H1): with gameplay mods on, Faithful asks first (they are switched off); a No puts the segment back.
+    private async Task ChooseModeAsync(string key, string shownKey)
+    {
+        IReadOnlyList<string> mods = options!.GameplayMods ?? [];
+        running = true;
+        bool asked = key == GameplayWording.FaithfulKey && mods.Count > 0;
+        bool yes = !asked || await ConfirmAction(GameplayWording.FaithfulModsTitle, GameplayWording.FaithfulModsBody(mods), GameplayWording.FaithfulModsConfirm, false);
+        running = false;
+        if (!yes)
+        {
+            showing = true;
+            ModeSwitch.Choose(shownKey);
+            showing = false;
+            return;
+        }
+        var set = SetGameplayAction;
+        var arguments = new GameplayArguments(Path: installFolder, Mode: key);
+        await ChangeAsync(() => set(arguments), GameplayWording.GameplaySavingLine, GameplayWording.GameplayOutcome);
+        ModeSaved?.Invoke(this, EventArgs.Empty);
     }
 
     private bool CanChange() => !showing && !running && options is not null && installFolder is not null;

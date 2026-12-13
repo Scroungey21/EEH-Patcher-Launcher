@@ -1,0 +1,31 @@
+<!--
+FILE: launcher/App/Screens/ModsInstallSection.axaml
+WHAT: Layout of the Mods screen's install from ZIP (BUILD_PROMPT 5.4, the concept's .drop): a dashed drop zone (a Rectangle: a Border has no dashes) with "Drop a mod ZIP here or choose a file", its polite status line, and the place of the warn note for a refused ZIP.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/ModsInstallSection.axaml.cs
+EDIT HERE: the zone's look (edge, fill, the link colour while a file is over it) is launcher/App/Design/ModsStyles.axaml; the words are launcher/App/Screens/ModsWording.cs.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="EEH.Launcher.Screens.ModsInstallSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel Spacing="8">
+    <Panel x:Name="DropZone" DragDrop.AllowDrop="True">
+      <Border Classes="drop-fill" />
+      <Rectangle Classes="drop-edge" />
+      <StackPanel Margin="24,20" HorizontalAlignment="Center">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <TextBlock x:Name="DropLead" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" />
+          <TextBlock x:Name="DropOr" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" xml:space="preserve" />
+          <Button x:Name="ChooseButton" Classes="btn-link" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock x:Name="ZipStatus" Classes="status-line" TextAlignment="Center" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+    </Panel>
+    <ContentControl x:Name="ProblemHost" IsVisible="False" />
+  </StackPanel>
+</UserControl>

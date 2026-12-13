@@ -86,6 +86,7 @@ public enum ErrorCode
     PatchFailed,
 
     // The backup of the game files could not be written or did not read back with the hashes it was written with; nothing in the game was changed.
+    // Phase 6: also a mod file's original (backups\mods\originals) or a set-aside copy (backups\mods\displaced).
     [JsonStringEnumMemberName("BACKUP_FAILED")]
     BackupFailed,
 
@@ -101,12 +102,14 @@ public enum ErrorCode
     BackupDamaged,
 
     // A game file could not be written or removed; the message says whether the files were put back from the backup it names.
+    // Phase 6: also a mod file written or removed by a reconcile or mod-resolve.
     [JsonStringEnumMemberName("GAME_WRITE_FAILED")]
     GameWriteFailed,
 
     // After writing, a game file's hash is not the one it should have; the files were put back from the backup the message names.
     // Phase 3: also when the live save, exported again after a restore, reset, switch or recovery, is not the save that was written (registry values
     // compared key-independently, eeh_local.db by SHA-256, key presence); the message says whether the save taken before was put back.
+    // Phase 6: also a mod file, original or set-aside copy whose hash after writing is not the expected one.
     [JsonStringEnumMemberName("VERIFY_MISMATCH")]
     VerifyMismatch,
 
@@ -245,4 +248,74 @@ public enum ErrorCode
     // was (flags-write); the session record was removed. The message names the file and why.
     [JsonStringEnumMemberName("FLAGS_WRITE_FAILED")]
     FlagsWriteFailed,
+
+    // Phase 6, mods (BUILD_PROMPT 5.4, 7.2). The ZIP or its eeh-mod.json breaks a rule (an unknown or duplicate key, a bad value, a path a mod may not
+    // write, a listed file missing from the ZIP or an entry it does not list, a SHA-256 that does not match); the message names it. Nothing was stored.
+    [JsonStringEnumMemberName("MOD_INVALID")]
+    ModInvalid,
+
+    // Phase 6. A code mod (kind il-patch: "Code mods are not supported yet."), or enabling a mod that runs on Android only before Phase 9b. Nothing was changed.
+    [JsonStringEnumMemberName("MOD_UNSUPPORTED")]
+    ModUnsupported,
+
+    // Phase 6. No installed mod with that id (or, for mod-resolve, no deployed file with that path); also a newly enabled id that is not installed.
+    [JsonStringEnumMemberName("MOD_NOT_FOUND")]
+    ModNotFound,
+
+    // Phase 6. That id is installed with the same version but other bytes, or with a higher version, and replace was not passed. Nothing was changed.
+    [JsonStringEnumMemberName("MOD_VERSION_EXISTS")]
+    ModVersionExists,
+
+    // Phase 6. mod-set would enable both mods of a declared conflicts pair. Nothing was changed.
+    [JsonStringEnumMemberName("MOD_CONFLICT")]
+    ModConflict,
+
+    // Phase 6. mod-set would leave an enabled mod whose dependency is not installed, out of its range or switched off. Nothing was changed.
+    [JsonStringEnumMemberName("MOD_DEPENDENCY")]
+    ModDependency,
+
+    // Phase 6. The mod's "game" range does not include the restoration build (launcher/Core/Rules/ModRules.cs). Nothing was changed.
+    [JsonStringEnumMemberName("MOD_GAME_VERSION")]
+    ModGameVersion,
+
+    // Phase 6. Play or Apply now refused before anything was written: the profile's enabled mods break a rule now (a conflict, a dependency, the game
+    // range, Android only, reached without mod-set), or a mod's op does not fit this game, or a path is a link. The message lists every problem.
+    [JsonStringEnumMemberName("MOD_BLOCKED")]
+    ModBlocked,
+
+    // Phase 6. A deployed mod file was changed outside the launcher: Play (and reverting every mod) waits until the user chooses Redeploy or Keep in
+    // Mods. Nothing was changed.
+    [JsonStringEnumMemberName("MOD_DAMAGED")]
+    ModDamaged,
+
+    // Phase 6. mods/deployed.json belongs to another game folder; every mod write is refused until the record is adopted or set aside. Nothing was changed.
+    [JsonStringEnumMemberName("MOD_INSTALL_MISMATCH")]
+    ModInstallMismatch,
+
+    // Phase 6. mods/deployed.json (or the journal) cannot be read, or it was lost while a mod's bytes are still live; nothing was written, and Mods
+    // offers to rebuild the record or set it aside.
+    [JsonStringEnumMemberName("MOD_RECORD_INVALID")]
+    ModRecordInvalid,
+
+    // Phase 6. A reconcile stopped part way (a file in use, a write or check that failed, the game started meanwhile); the files it had finished were
+    // put back, and the message says whether that worked.
+    [JsonStringEnumMemberName("MOD_APPLY_FAILED")]
+    ModApplyFailed,
+
+    // Phase 6, repositories (BUILD_PROMPT 5.4 Browse, 7.3). An address that is not https (http only for 127.0.0.1, [::1] or localhost), or an index that
+    // is not JSON, has no "mods" list or is larger than 1 MiB. Nothing was stored.
+    [JsonStringEnumMemberName("REPOSITORY_INVALID")]
+    RepositoryInvalid,
+
+    // Phase 6. The repository could not be reached: a connection error, a timeout, a redirect the address rule refuses, or a status other than 2xx.
+    [JsonStringEnumMemberName("REPOSITORY_UNREACHABLE")]
+    RepositoryUnreachable,
+
+    // Phase 6. The address is not one the user added, or its cached index does not list that id and version.
+    [JsonStringEnumMemberName("REPOSITORY_NOT_FOUND")]
+    RepositoryNotFound,
+
+    // Phase 6. The download's size or SHA-256 is not the index's; the file was deleted and nothing was installed.
+    [JsonStringEnumMemberName("REPOSITORY_DOWNLOAD_MISMATCH")]
+    RepositoryDownloadMismatch,
 }

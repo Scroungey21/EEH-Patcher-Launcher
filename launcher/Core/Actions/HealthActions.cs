@@ -2,7 +2,7 @@
 // WHAT: The Health action group; for now it holds the one action Phase 0 needs, reporting the core version.
 // ROLE: Actions
 // TALKS TO: launcher/Core/Shapes/ActionResult.cs
-// EDIT HERE: the version number itself is <Version> in launcher/Core/EEH.Core.csproj; the health checks of Phase 8 join this file.
+// EDIT HERE: the version number itself is <Version> in launcher/Directory.Build.props (one version for every project since Phase 6, H9); the health checks of Phase 8 join this file.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.Reflection;

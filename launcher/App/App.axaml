@@ -2,7 +2,7 @@
 FILE: launcher/App/App.axaml
 WHAT: The application's resources and styles: merges the tokens and icons, the bare button theme with its focus-visible ring (Fluent's focus adorner cleared), the styles of the rail, glass controls, segmented controls, panel and Home buttons, the panel components (included from PanelStyles.axaml), the Fluent TextBox colours cleared so the filter field draws its own, and the reduced-motion style that drops the pressed scale.
 ROLE: Screens
-TALKS TO: launcher/App/App.axaml.cs, launcher/App/Design/Tokens.axaml, launcher/App/Design/Icons.axaml, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/FocusRingRadius.cs, launcher/App/Design/PanelStyles.axaml
+TALKS TO: launcher/App/App.axaml.cs, launcher/App/Design/Tokens.axaml, launcher/App/Design/Icons.axaml, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/FocusRingRadius.cs, launcher/App/Design/PanelStyles.axaml, launcher/App/Design/ModsStyles.axaml
 EDIT HERE: every colour comes from launcher/App/Design/Tokens.axaml through DynamicResource (a StaticResource would not follow the Dark and Light switch).
 -->
 <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
@@ -76,13 +76,15 @@ EDIT HERE: every colour comes from launcher/App/Design/Tokens.axaml through Dyna
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
     <!-- FocusAdorner is cleared here too: Fluent sets its rectangular adorner in a style, which outranks the theme's setter. -->
-    <Style Selector="Button.rail, Button.window-control, Button.segment, Button.panel-close, Button.play, Button.round, Button.btn, Button.btn-link, Button.chip, Button.switch">
+    <Style Selector="Button.rail, Button.window-control, Button.segment, Button.panel-close, Button.play, Button.round, Button.btn, Button.btn-link, Button.chip, Button.switch, Button.grip">
       <Setter Property="Theme" Value="{StaticResource BareButton}" />
       <Setter Property="FocusAdorner" Value="{x:Null}" />
     </Style>
 
     <!-- panel content and the Home chip -->
     <StyleInclude Source="avares://EEH.Launcher/Design/PanelStyles.axaml" />
+    <!-- Phase 6: the Mods rows, the grip, the drop zone and the rail's count badge -->
+    <StyleInclude Source="avares://EEH.Launcher/Design/ModsStyles.axaml" />
 
     <!-- nav rail -->
     <Style Selector="Button.rail">

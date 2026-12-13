@@ -1,0 +1,30 @@
+<!--
+FILE: launcher/App/Screens/ModsScreen.axaml
+WHAT: Layout of the Mods screen (BUILD_PROMPT 5.4, the concept's #screen-mods): the Installed / Browse segment with its hint, then Installed (the Apply group, the load order, the ZIP drop zone) or Browse (repositories and what they offer).
+ROLE: Screens
+TALKS TO: launcher/App/Screens/ModsScreen.axaml.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Screens/ModsApplySection.axaml, launcher/App/Screens/ModsInstalledSection.axaml, launcher/App/Screens/ModsInstallSection.axaml, launcher/App/Screens/ModsBrowseSection.axaml, launcher/App/Screens/ModsApplySection.axaml.cs, launcher/App/Screens/ModsBrowseSection.axaml.cs, launcher/App/Screens/ModsInstallSection.axaml.cs, launcher/App/Screens/ModsInstalledSection.axaml.cs
+EDIT HERE: the order of the parts is here; each part's behaviour is its section's code-behind.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             xmlns:screens="using:EEH.Launcher.Screens"
+             x:Class="EEH.Launcher.Screens.ModsScreen">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel Spacing="16">
+    <DockPanel>
+      <design:SegmentedControl x:Name="ViewSwitch" DockPanel.Dock="Left" AutomationProperties.Name="Mods view" VerticalAlignment="Center" />
+      <TextBlock x:Name="ViewHint" Margin="16,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Text3Brush}" />
+    </DockPanel>
+    <StackPanel x:Name="InstalledPart" Spacing="16">
+      <screens:ModsApplySection x:Name="Apply" />
+      <screens:ModsInstalledSection x:Name="Installed" />
+      <screens:ModsInstallSection x:Name="Install" />
+    </StackPanel>
+    <screens:ModsBrowseSection x:Name="Browse" IsVisible="False" />
+  </StackPanel>
+</UserControl>

@@ -10,6 +10,7 @@ namespace EEH.Core.Shapes;
 
 // Derived from the gameplay rows (launcher/Core/Rules/GameplayRules.cs ModeOf): Custom while any gameplay modification is on, a locked-on one included
 // (a patch that cannot switch is not faithful); Faithful when every one is off. Choosing a mode is gameplay-set {"mode"} (Phase 5).
+// Phase 6: an enabled mod of class gameplay_modification also makes it Custom, and choosing Faithful switches those mods off ("Faithful means none").
 [JsonConverter(typeof(JsonStringEnumConverter<GameplayMode>))]
 public enum GameplayMode
 {

@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Rules/FileCheckRules.cs
-// WHAT: Pure decisions for check-files (BUILD_PROMPT 5.2): which files the patch owns, which baseline is newest, whether a manifest row is safe to read, and how each difference is classified (expected, volatile or unexpected).
+// WHAT: Pure decisions for check-files (BUILD_PROMPT 5.2): which files the patch owns, which baseline is newest, whether a manifest row is safe to read, and how each difference is classified (expected, volatile or unexpected; Phase 6: a mod file is expected only with the bytes deployed.json records, and each deployed file is ok, damaged or missing).
 // ROLE: Rules
-// TALKS TO: launcher/Core/Rules/StampedNameRules.cs, launcher/Core/Shapes/BaselineEntry.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileDifferenceKind.cs, launcher/Core/Shapes/FileOwner.cs
+// TALKS TO: launcher/Core/Rules/StampedNameRules.cs, launcher/Core/Rules/HashRules.cs, launcher/Core/Shapes/BaselineEntry.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileDifferenceKind.cs, launcher/Core/Shapes/FileOwner.cs, launcher/Core/Shapes/DeployedOwner.cs, launcher/Core/Shapes/ModFileCheck.cs, launcher/Core/Shapes/ModFileCheckState.cs
 // EDIT HERE: PatchFiles must match FILES in restoration/tools/deploy.py; GameLogFiles are files the game rewrites at every start.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -61,14 +61,16 @@ public static class FileCheckRules
         return null;
     }
 
-    public static FileOwner OwnerOf(string path, IReadOnlySet<string> modFiles)
+    // The owner of a manifest row: the patch's two files, a file deployed.json records (Phase 6: deployedHashes maps each deployed path to the hash
+    // it expects, null for an unfinished write), the game's log, or nobody.
+    public static FileOwner OwnerOf(string path, IReadOnlyDictionary<string, string?> deployedHashes)
     {
         string normal = path.Replace('\\', '/');
         if (PatchFiles.Contains(normal, StringComparer.OrdinalIgnoreCase))
         {
             return FileOwner.Patch;
         }
-        if (modFiles.Any(file => string.Equals(file.Replace('\\', '/'), normal, StringComparison.OrdinalIgnoreCase)))
+        if (DeployedHashOf(normal, deployedHashes).Found)
         {
             return FileOwner.Mod;
         }
@@ -91,18 +93,43 @@ public static class FileCheckRules
         return new FileDifference(entry.Path, FileDifferenceKind.Changed, owner, entry.Sha256.ToUpperInvariant(), actualSha256.ToUpperInvariant(), entry.Size, actualSize);
     }
 
-    // A changed patch or mod file is expected (its owner replaced it); a missing or unreadable one is unexpected, because the patched game needs it
-    // (a missing EEHOffline.dll breaks it). Game logs are volatile, the rest unexpected; each list keeps the order it was given (manifest order).
-    public static FileCheckResult Summarize(string baseline, int checkedCount, IReadOnlyList<FileDifference> differences)
+    // A changed patch file is expected (the patch replaced it); a changed mod file is expected only when it holds exactly the bytes deployed.json
+    // records (Phase 6), otherwise it was changed outside the launcher; a missing or unreadable owned file is unexpected, because the game needs it (a
+    // missing EEHOffline.dll breaks it). Game logs are volatile, the rest unexpected; each list keeps the order it was given (manifest order). mods
+    // lists every deployed file (null when the launcher owns none).
+    public static FileCheckResult Summarize(string baseline, int checkedCount, IReadOnlyList<FileDifference> differences, IReadOnlyDictionary<string, string?> deployedHashes,
+        IReadOnlyList<ModFileCheck>? mods = null)
     {
-        static bool Owned(FileDifference difference) => difference.Owner is FileOwner.Patch or FileOwner.Mod;
+        bool Expected(FileDifference difference) => difference.Kind == FileDifferenceKind.Changed && (difference.Owner == FileOwner.Patch
+            || (difference.Owner == FileOwner.Mod && HashRules.Same(difference.ActualSha256, DeployedHashOf(difference.Path, deployedHashes).Sha256)));
         return new FileCheckResult(
             baseline,
             checkedCount,
             checkedCount - differences.Count,
-            differences.Where(difference => Owned(difference) && difference.Kind == FileDifferenceKind.Changed).ToList(),
+            differences.Where(Expected).ToList(),
             differences.Where(difference => difference.Owner == FileOwner.GameLog).ToList(),
-            differences.Where(difference => difference.Owner == FileOwner.Unowned || (Owned(difference) && difference.Kind != FileDifferenceKind.Changed)).ToList());
+            differences.Where(difference => difference.Owner != FileOwner.GameLog && !Expected(difference)).ToList(),
+            mods);
+    }
+
+    // One deployed file as check-files lists it: ok when the live bytes are the recorded ones, missing when the file is gone, damaged otherwise.
+    public static ModFileCheck ModCheckOf(string path, DeployedOwner owner, string? expectedSha256, string? actualSha256, bool present)
+    {
+        ModFileCheckState state = !present ? ModFileCheckState.Missing : HashRules.Same(actualSha256, expectedSha256) ? ModFileCheckState.Ok : ModFileCheckState.Damaged;
+        return new ModFileCheck(path, owner, expectedSha256?.ToUpperInvariant(), actualSha256?.ToUpperInvariant(), state);
+    }
+
+    private static (bool Found, string? Sha256) DeployedHashOf(string path, IReadOnlyDictionary<string, string?> deployedHashes)
+    {
+        string normal = path.Replace('\\', '/');
+        foreach ((string deployed, string? hash) in deployedHashes)
+        {
+            if (string.Equals(deployed.Replace('\\', '/'), normal, StringComparison.OrdinalIgnoreCase))
+            {
+                return (true, hash);
+            }
+        }
+        return (false, null);
     }
 
     // ===== 3. RUN: what executes when this file is used =====

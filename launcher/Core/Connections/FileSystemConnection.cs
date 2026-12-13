@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/FileSystemConnection.cs
-// WHAT: Generic file access: SHA-256 of a file, whether it exists, the name in its .NET assembly metadata, its size, its first bytes, its whole text or only its end with shared reading, child folder names, the files of a folder with their sizes, a byte-for-byte comparison, last write times, and a path with its junctions and links resolved; plus the one atomic byte write and its text form (through .writing and a move) the data-folder, save-folder and switch-file connections share and the quiet delete of a left .writing file. It writes nothing else.
+// WHAT: Generic file access: SHA-256 of a file, whether it exists, the name in its .NET assembly metadata, its size, its first bytes, its whole text or only its end with shared reading, child folder names, the files of a folder with their sizes, a byte-for-byte comparison, last write times, and a path with its junctions and links resolved; plus the one atomic byte write and its text form (through .writing and a move) the data-folder, save-folder and switch-file connections share and the quiet delete of a left .writing file; and (Phase 6) the durable write with a kept .previous, the streamed hashed and flushed file write, the link test and the free space of a drive. It writes nothing else.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Connections/DataFolderConnection.cs
 // EDIT HERE: every open uses SharedRead in SETUP, so a file another program holds open (the game's log while it runs) can still be read; every text read of the launcher goes through ReadSharedText or ReadEnd.
@@ -25,6 +25,11 @@ public static class FileSystemConnection
     private const string LongPrefix = @"\\?\";
     private const string LongUncPrefix = @"\\?\UNC\";
     private const string WritingSuffix = ".writing";
+    private const string PreviousSuffix = ".previous";
+    public const string InUseReason = "it is in use by another program";
+    private const int HashBlockBytes = 1024 * 1024;
+    private const int SharingViolationResult = unchecked((int)0x80070020);
+    private const int LockViolationResult = unchecked((int)0x80070021);
     private static readonly System.Text.Encoding Utf8WithoutMark = new System.Text.UTF8Encoding(false);
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
@@ -209,6 +214,99 @@ public static class FileSystemConnection
         {
             DeleteQuietly(writing);
             throw;
+        }
+    }
+
+    // Phase 6 (critique C1): the durable form of WriteBytesAtomic for the mods record, the mods journal and the originals index: <path>.writing written
+    // and flushed to the disk (Flush(true)), then moved over path; with keepPrevious the file it replaces is kept as <path>.previous (File.Replace).
+    // Throws IOException or UnauthorizedAccessException like WriteBytesAtomic (the .writing file removed first).
+    public static void WriteBytesDurable(string path, byte[] bytes, bool keepPrevious)
+    {
+        string writing = path + WritingSuffix;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using (var stream = new FileStream(writing, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(bytes);
+                stream.Flush(flushToDisk: true);
+            }
+            if (keepPrevious && File.Exists(path))
+            {
+                File.Replace(writing, path, path + PreviousSuffix, ignoreMetadataErrors: true);
+                return;
+            }
+            File.Move(writing, path, overwrite: true);
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            DeleteQuietly(writing);
+            throw;
+        }
+    }
+
+    // Phase 6: streams source (shared reading) into destination, hashing while writing, then flushes it to the disk. The upper-case SHA-256 and the
+    // size, or the plain reason (InUseReason for a sharing or lock violation); a failed write leaves no destination file. destination is always a
+    // launcher-owned working name (.eeh-writing, blob.writing, a fresh set-aside copy): whatever is there is removed first (deleting a planted hard
+    // link removes only the link) and the file is made new, so a write never goes through a link into another file (review finding 30).
+    public static (string? Sha256, long Size, string? Problem) WriteHashedFrom(string source, string destination)
+    {
+        try
+        {
+            using var from = new FileStream(source, FileMode.Open, FileAccess.Read, SharedRead, HashBlockBytes, FileOptions.SequentialScan);
+            DeleteQuietly(destination);
+            using var to = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, HashBlockBytes);
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            byte[] block = new byte[HashBlockBytes];
+            long total = 0;
+            for (int read = from.Read(block, 0, block.Length); read > 0; read = from.Read(block, 0, block.Length))
+            {
+                to.Write(block, 0, read);
+                hash.AppendData(block, 0, read);
+                total += read;
+            }
+            to.Flush(flushToDisk: true);
+            return (Convert.ToHexString(hash.GetHashAndReset()), total, null);
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            DeleteQuietly(destination);
+            return (null, 0, IsInUse(problem) ? InUseReason : problem.Message);
+        }
+    }
+
+    // A sharing or lock violation: another program holds the file open.
+    public static bool IsInUse(Exception problem) => problem.HResult is SharingViolationResult or LockViolationResult;
+
+    // Whether the file or folder at path is a link (a reparse point: symbolic link, junction, mount point); false when nothing is there.
+    public static bool IsLink(string path)
+    {
+        try
+        {
+            var information = new FileInfo(path);
+            FileAttributes attributes = information.Exists ? information.Attributes : Directory.Exists(path) ? new DirectoryInfo(path).Attributes : 0;
+            return attributes.HasFlag(FileAttributes.ReparsePoint);
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    // Whether a folder is there (not a file).
+    public static bool FolderExists(string path) => Directory.Exists(path);
+
+    // Free bytes on the drive holding path; null when Windows cannot say.
+    public static long? FreeBytesAt(string path)
+    {
+        try
+        {
+            return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(path)) ?? path).AvailableFreeSpace;
+        }
+        catch (Exception problem) when (problem is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            DataFolderConnection.AppendLogLine($"FileSystemConnection.FreeBytesAt: could not read the free space for {path}: {problem.Message}");
+            return null;
         }
     }
 

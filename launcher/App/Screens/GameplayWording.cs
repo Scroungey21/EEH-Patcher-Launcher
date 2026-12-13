@@ -30,6 +30,9 @@ public static class GameplayWording
     // Next to the skip-tutorial switch: Play always writes it, so the skip_tutorial.flag marker counts only for a start with no switch file.
     public const string SkipTutorialLine = "Play writes this switch into the game folder; the skip_tutorial.flag marker counts only when the game starts without that file.";
     public const string GameplaySavingLine = "Saving the change in the profile";
+    // Phase 6, Faithful means none (H1): choosing Faithful while gameplay-changing mods are on asks first, then switches them off in the profile.
+    public const string FaithfulModsTitle = "Switch off gameplay mods?";
+    public const string FaithfulModsConfirm = "Switch off and use Faithful";
     public const string GameplaySavedLine = "Saved in the active profile. Play writes it into the game folder next time.";
     public const string NothingTitle = "Nothing listed";
     public const string NothingLine = "This game folder has no restoration/data/patch_classes.json entries of this kind.";
@@ -48,6 +51,10 @@ public static class GameplayWording
     private const string ArgumentsText = "Applied as launch arguments: {0}";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
+    // Phase 6, Faithful means none (H1): the sheet's body naming the gameplay mods that are switched off.
+    public static string FaithfulModsBody(IReadOnlyList<string> names) =>
+        $"Faithful restoration means no mod changes the gameplay. {string.Join(", ", names)} {(names.Count == 1 ? "is" : "are")} switched off in this profile; the next Play or Apply now puts the original files back.";
+
     public static string ModeWords(GameplayMode mode) => mode == GameplayMode.Faithful ? FaithfulWords : CustomWords;
 
     public static string ModeLine(GameplayMode mode) => mode == GameplayMode.Faithful ? FaithfulLine : CustomLine;

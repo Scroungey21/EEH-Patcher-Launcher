@@ -66,6 +66,22 @@ public class ErrorCodeTests
     [InlineData(ErrorCode.AdbFailed, "ADB_FAILED")]
     [InlineData(ErrorCode.FlagsUnsupported, "FLAGS_UNSUPPORTED")]
     [InlineData(ErrorCode.FlagsWriteFailed, "FLAGS_WRITE_FAILED")]
+    [InlineData(ErrorCode.ModInvalid, "MOD_INVALID")]
+    [InlineData(ErrorCode.ModUnsupported, "MOD_UNSUPPORTED")]
+    [InlineData(ErrorCode.ModNotFound, "MOD_NOT_FOUND")]
+    [InlineData(ErrorCode.ModVersionExists, "MOD_VERSION_EXISTS")]
+    [InlineData(ErrorCode.ModConflict, "MOD_CONFLICT")]
+    [InlineData(ErrorCode.ModDependency, "MOD_DEPENDENCY")]
+    [InlineData(ErrorCode.ModGameVersion, "MOD_GAME_VERSION")]
+    [InlineData(ErrorCode.ModBlocked, "MOD_BLOCKED")]
+    [InlineData(ErrorCode.ModDamaged, "MOD_DAMAGED")]
+    [InlineData(ErrorCode.ModInstallMismatch, "MOD_INSTALL_MISMATCH")]
+    [InlineData(ErrorCode.ModRecordInvalid, "MOD_RECORD_INVALID")]
+    [InlineData(ErrorCode.ModApplyFailed, "MOD_APPLY_FAILED")]
+    [InlineData(ErrorCode.RepositoryInvalid, "REPOSITORY_INVALID")]
+    [InlineData(ErrorCode.RepositoryUnreachable, "REPOSITORY_UNREACHABLE")]
+    [InlineData(ErrorCode.RepositoryNotFound, "REPOSITORY_NOT_FOUND")]
+    [InlineData(ErrorCode.RepositoryDownloadMismatch, "REPOSITORY_DOWNLOAD_MISMATCH")]
     public void EachCodeWritesAndReadsItsWireName(ErrorCode code, string wireName)
     {
         string json = JsonSerializer.Serialize(code);

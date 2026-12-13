@@ -131,6 +131,13 @@ public static class GameplayRules
         return gameplay.Any(entry => entry.On) ? GameplayMode.Custom : GameplayMode.Faithful;
     }
 
+    // Phase 6, "Faithful means none" (the user, 2026-12-12): an enabled mod of class gameplay_modification also makes the profile Custom
+    // (launcher/Core/Rules/ModOrderRules.cs HasGameplayModification gives gameplayModEnabled).
+    public static GameplayMode ModeOf(IReadOnlyList<GameplayEntry> gameplay, bool gameplayModEnabled)
+    {
+        return gameplayModEnabled ? GameplayMode.Custom : ModeOf(gameplay);
+    }
+
     // The mode can be chosen only when no gameplay row is locked on.
     public static bool ModeChoosable(IReadOnlyList<GameplayEntry> gameplay) => !gameplay.Any(entry => entry.Locked);
 

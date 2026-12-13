@@ -29,6 +29,8 @@ public static class GameFilesPatchWording
     public const string CurrentHelp = "These are the files in place now.";
     public const string CurrentNote = "   (the files in place now)";
     public const string VerifiedHelp = "The patch is already applied and verified.";
+    public const string RemoveConfirm = "Remove patch";
+    public const string RevertModsOption = "Also revert all mods first";
     public const string RemovedHelp = "The original game DLL is already in place.";
     private const string RollBackBody = "The game DLLs go back to the ones saved in \"{0}\". Saves are not touched. You can roll forward again from this list.";
     private const string KeptSentence = " The replaced files are kept as the newest backup.";

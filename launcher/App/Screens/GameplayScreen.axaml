@@ -1,6 +1,6 @@
 <!--
 FILE: launcher/App/Screens/GameplayScreen.axaml
-WHAT: Layout of the Gameplay and graphics screen (BUILD_PROMPT 5.5, the concept's #screen-tuning): the Mode segment and its line, in faithful mode the line of what still differs from the original, the note shown while the patch cannot switch (Phase 5), the Gameplay changes and Comfort lists (rows and their switches built in code), and Graphics: the ReShade switch, the Display selects (resolution, window mode) with the launch arguments they give, and the texture pack row.
+WHAT: Layout of the Gameplay and graphics screen (BUILD_PROMPT 5.5, the concept's #screen-tuning): the Mode segment and its line, in faithful mode the line of what still differs from the original, the note shown while the patch cannot switch (Phase 5), the Gameplay changes and Comfort lists (rows and their switches built in code), and Graphics: the ReShade switch, the Display selects (resolution, window mode) with the launch arguments they give, and the texture pack row (Phase 6: Open Mods opens the Mods panel).
 ROLE: Screens
 TALKS TO: launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs, launcher/App/Design/IconGlyph.cs
 EDIT HERE: the order and texts are the concept's; the lists are filled by launcher/App/Screens/GameplayScreen.axaml.cs from launch-options.
@@ -75,11 +75,11 @@ EDIT HERE: the order and texts are the concept's; the lists are filled by launch
         </Border>
         <Border Classes="item">
           <DockPanel>
-            <Button x:Name="ModsButton" Classes="btn" DockPanel.Dock="Right" Margin="12,0,0,0" Content="Open Mods" IsEnabled="False"
-                    AutomationProperties.Name="Open Mods" AutomationProperties.HelpText="Comes with Mods" />
+            <Button x:Name="ModsButton" Classes="btn" DockPanel.Dock="Right" Margin="12,0,0,0" Content="Open Mods"
+                    AutomationProperties.Name="Open Mods" AutomationProperties.HelpText="Texture packs are mods: install and order them in Mods" />
             <StackPanel VerticalAlignment="Center">
               <TextBlock Classes="item-title" Text="Texture pack" />
-              <TextBlock Classes="item-sub" Text="Installed and ordered in Mods. Comes with Mods." />
+              <TextBlock Classes="item-sub" Text="Installed and ordered in Mods" />
             </StackPanel>
           </DockPanel>
         </Border>

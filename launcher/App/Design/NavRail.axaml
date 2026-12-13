@@ -40,7 +40,12 @@ EDIT HERE: the item order, names (AutomationProperties.Name, which the name tag 
             <design:IconGlyph Data="{DynamicResource IconSave}" />
           </Button>
           <Button Classes="rail" Tag="mods" AutomationProperties.Name="Mods">
-            <design:IconGlyph Data="{DynamicResource IconPuzzle}" />
+            <Panel Width="{DynamicResource RailButton}" Height="{DynamicResource RailButton}">
+              <design:IconGlyph Data="{DynamicResource IconPuzzle}" />
+              <Border x:Name="ModsCount" Classes="rail-count" IsVisible="False" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
+                <TextBlock x:Name="ModsCountText" AutomationProperties.AccessibilityView="Raw" />
+              </Border>
+            </Panel>
           </Button>
           <Button Classes="rail" Tag="tuning" AutomationProperties.Name="Gameplay and graphics">
             <design:IconGlyph Data="{DynamicResource IconSliders}" />

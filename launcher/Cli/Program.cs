@@ -1,8 +1,8 @@
 // FILE: launcher/Cli/Program.cs
-// WHAT: The eeh-core console entrance: parses "<command> [--json-args <json object>]", calls the action, streams its progress lines (and play's session lines) and prints one JSON result line last (BUILD_PROMPT 7.1). Only play (a "force-quit" line) and android-import (a "cancel" line) read standard input. An enum argument is accepted only as its wire word, never as a number.
+// WHAT: The eeh-core console entrance: parses "<command> [--json-args <json object>]", calls the action, streams its progress lines (and play's session lines) and prints one JSON result line last (BUILD_PROMPT 7.1). Only play (a "force-quit" line), android-import, mod-install and repo-install (a "cancel" line) read standard input. An enum argument is accepted only as its wire word, never as a number.
 // ROLE: Cli
-// TALKS TO: launcher/Cli/JsonLineProgress.cs, launcher/Cli/StandardInputListener.cs, launcher/Core/Actions/PlayActions.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/AndroidImportArguments.cs, launcher/Core/Shapes/AndroidVersionArguments.cs, launcher/Core/Shapes/AndroidDebugBridgeArguments.cs, launcher/Core/Actions/HealthActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/InstallArguments.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/EmptyArguments.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/SaveListArguments.cs, launcher/Core/Shapes/SaveBackupArguments.cs, launcher/Core/Shapes/SaveRestoreArguments.cs, launcher/Core/Shapes/SaveResetArguments.cs, launcher/Core/Shapes/RecoverArguments.cs, launcher/Core/Shapes/ProfileNameArguments.cs, launcher/Core/Shapes/ProfileArguments.cs, launcher/Core/Shapes/DeletedProfileArguments.cs, launcher/Core/Actions/FlagsActions.cs, launcher/Core/Shapes/GameplayArguments.cs, launcher/Core/Shapes/FlagFileArguments.cs
-// EDIT HERE: the Commands table in SETUP; each new action is one more line, wrapped in WithArguments<T> (T is its Shapes arguments record, EmptyArguments for none; an unknown property is refused by the record), or WithSession<T> for a long action the client may stop through standard input (play: session lines and the "force-quit" line; android-import: the "cancel" line). Exit code is 0 for ok and 1 otherwise.
+// TALKS TO: launcher/Cli/JsonLineProgress.cs, launcher/Cli/StandardInputListener.cs, launcher/Core/Actions/PlayActions.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/AndroidImportArguments.cs, launcher/Core/Shapes/AndroidVersionArguments.cs, launcher/Core/Shapes/AndroidDebugBridgeArguments.cs, launcher/Core/Actions/HealthActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/InstallArguments.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/EmptyArguments.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Actions/SavesActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/SaveListArguments.cs, launcher/Core/Shapes/SaveBackupArguments.cs, launcher/Core/Shapes/SaveRestoreArguments.cs, launcher/Core/Shapes/SaveResetArguments.cs, launcher/Core/Shapes/RecoverArguments.cs, launcher/Core/Shapes/ProfileNameArguments.cs, launcher/Core/Shapes/ProfileArguments.cs, launcher/Core/Shapes/DeletedProfileArguments.cs, launcher/Core/Actions/FlagsActions.cs, launcher/Core/Shapes/GameplayArguments.cs, launcher/Core/Shapes/FlagFileArguments.cs, launcher/Core/Actions/ModApplyActions.cs, launcher/Core/Actions/ModListActions.cs, launcher/Core/Actions/ModRecordActions.cs, launcher/Core/Actions/ModResolveActions.cs, launcher/Core/Actions/ModSelectionActions.cs, launcher/Core/Actions/ModsActions.cs, launcher/Core/Shapes/DisplacedArguments.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/ModApplyArguments.cs, launcher/Core/Shapes/ModArchiveArguments.cs, launcher/Core/Shapes/ModIdentityArguments.cs, launcher/Core/Shapes/ModInstallArguments.cs, launcher/Core/Shapes/ModListArguments.cs, launcher/Core/Shapes/ModRecordArguments.cs, launcher/Core/Shapes/ModResolveArguments.cs, launcher/Core/Shapes/ModSelectionArguments.cs, launcher/Core/Shapes/RemovePatchArguments.cs, launcher/Core/Actions/RepositoryActions.cs, launcher/Core/Shapes/RepositoryArguments.cs, launcher/Core/Shapes/RepositoryInstallArguments.cs
+// EDIT HERE: the Commands table in SETUP; each new action is one more line, wrapped in WithArguments<T> (T is its Shapes arguments record, EmptyArguments for none; an unknown property is refused by the record), or WithSession<T> for a long action the client may stop through standard input (play: session lines and the "force-quit" line; android-import, mod-install and repo-install: the "cancel" line). Exit code is 0 for ok and 1 otherwise.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.Text.Json;
@@ -35,7 +35,7 @@ public static class Program
         ["extract-art"] = WithArguments<ExtractArtArguments>((arguments, progress) => ToolsActions.ExtractArt(arguments, progress)),
         ["verify"] = WithArguments<VerifyArguments>((arguments, progress) => PatchActions.Verify(arguments, progress)),
         ["repair"] = WithArguments<RepairArguments>((arguments, progress) => PatchActions.Repair(arguments, progress)),
-        ["remove-patch"] = WithArguments<InstallArguments>((arguments, progress) => PatchActions.RemovePatch(arguments.Path, progress)),
+        ["remove-patch"] = WithArguments<RemovePatchArguments>((arguments, progress) => PatchActions.RemovePatch(arguments, progress)),
         ["rollback"] = WithArguments<RollbackArguments>((arguments, progress) => BackupActions.Rollback(arguments, progress)),
         ["list-backups"] = WithArguments<InstallArguments>((arguments, progress) => BackupActions.ListBackups(arguments.Path)),
         ["save-state"] = WithArguments<EmptyArguments>((arguments, progress) => SavesActions.GetState()),
@@ -64,6 +64,21 @@ public static class Program
         ["android-remove"] = WithArguments<AndroidVersionArguments>((arguments, progress) => AndroidActions.Remove(arguments)),
         ["android-devices"] = WithArguments<AndroidDebugBridgeArguments>((arguments, progress) => AndroidActions.Devices(arguments)),
         ["sdk-status"] = WithArguments<AndroidDebugBridgeArguments>((arguments, progress) => ToolsActions.SdkStatus(arguments)),
+        ["mod-validate"] = WithArguments<ModArchiveArguments>((arguments, progress) => ModsActions.Validate(arguments)),
+        ["mod-install"] = WithSession<ModInstallArguments>(StandardInputListener.CancelLine, (arguments, lines, cancel) => ModsActions.Install(arguments, lines, cancel)),
+        ["mod-list"] = WithArguments<ModListArguments>((arguments, progress) => ModListActions.List(arguments)),
+        ["mod-set"] = WithArguments<ModSelectionArguments>((arguments, progress) => ModSelectionActions.Select(arguments)),
+        ["mod-uninstall"] = WithArguments<ModIdentityArguments>((arguments, progress) => ModsActions.Uninstall(arguments)),
+        ["mod-apply"] = WithArguments<ModApplyArguments>((arguments, progress) => ModApplyActions.Apply(arguments, progress)),
+        ["mod-resolve"] = WithArguments<ModResolveArguments>((arguments, progress) => ModResolveActions.Resolve(arguments, progress)),
+        ["mod-displaced-restore"] = WithArguments<DisplacedArguments>((arguments, progress) => ModResolveActions.RestoreDisplaced(arguments, progress)),
+        ["mod-displaced-remove"] = WithArguments<DisplacedArguments>((arguments, progress) => ModResolveActions.RemoveDisplaced(arguments)),
+        ["mod-record-resolve"] = WithArguments<ModRecordArguments>((arguments, progress) => ModRecordActions.Resolve(arguments, progress)),
+        ["repo-list"] = WithArguments<EmptyArguments>((arguments, progress) => RepositoryActions.List()),
+        ["repo-add"] = WithArguments<RepositoryArguments>((arguments, progress) => RepositoryActions.Add(arguments)),
+        ["repo-remove"] = WithArguments<RepositoryArguments>((arguments, progress) => RepositoryActions.Remove(arguments)),
+        ["repo-refresh"] = WithArguments<RepositoryArguments>((arguments, progress) => RepositoryActions.Refresh(arguments)),
+        ["repo-install"] = WithSession<RepositoryInstallArguments>(StandardInputListener.CancelLine, (arguments, lines, cancel) => RepositoryActions.Install(arguments, lines, cancel)),
     };
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
@@ -151,7 +166,7 @@ public static class Program
         };
     }
 
-    // play and android-import: the typed arguments, the line writer (progress, and play's session lines) and the token of a listener on standard input that
+    // play, android-import, mod-install and repo-install: the typed arguments, the line writer (progress, and play's session lines) and the token of a listener on standard input that
     // cancels on the line requestLine (started only once the arguments are accepted; with no input the token is never cancelled).
     private static Func<JsonElement, JsonLineProgress, ActionResult> WithSession<T>(string requestLine, Func<T, JsonLineProgress, CancellationToken, ActionResult> action)
         where T : class

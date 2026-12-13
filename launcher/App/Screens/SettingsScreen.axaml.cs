@@ -1,8 +1,8 @@
 // FILE: launcher/App/Screens/SettingsScreen.axaml.cs
-// WHAT: The Settings screen's behaviour (BUILD_PROMPT 5.9): the Appearance segment (the stage applies the theme it raises) and the "Return to launcher when the game closes" switch, read from and written to the launcher's settings.json off the UI thread (on unless the user turned it off); a write that fails puts the switch back and says so.
+// WHAT: The Settings screen's behaviour (BUILD_PROMPT 5.9): the Appearance segment (the stage applies the theme it raises), the "Return to launcher when the game closes" switch (on unless the user turned it off) and, since Phase 6, "Check mod repositories automatically" (off unless the user turned it on), read from and written to the launcher's settings.json off the UI thread; a write that fails puts its switch back and says so.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/SettingsScreen.axaml, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs, launcher/Core/Actions/PlayActions.cs, launcher/Core/Shapes/ActionResult.cs
-// EDIT HERE: the two actions are settable Funcs so the headless tests never touch settings.json; the sentences are the constants in SETUP.
+// TALKS TO: launcher/App/Screens/SettingsScreen.axaml, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs, launcher/Core/Actions/PlayActions.cs, launcher/Core/Actions/RepositoryActions.cs, launcher/Core/Shapes/ActionResult.cs
+// EDIT HERE: the four actions are settable Funcs so the headless tests never touch settings.json; the sentences are the constants in SETUP.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia.Controls;
@@ -20,6 +20,8 @@ public partial class SettingsScreen : UserControl
     public const string SystemKey = "system";
     public const string ReturnOnLine = "The launcher comes to the front when the game closes.";
     public const string ReturnOffLine = "The launcher stays where it is when the game closes; the summary still shows on Home.";
+    public const string CheckOnLine = "The launcher reads the repositories you added once when it starts. It never downloads a mod on its own.";
+    public const string CheckOffLine = "The launcher stays fully offline unless you open Browse in Mods or press Refresh.";
     private const string StoppedLine = "The setting could not be read or saved: {0}";
 
     private bool showing;
@@ -34,6 +36,7 @@ public partial class SettingsScreen : UserControl
         ThemeSwitch.AddSegment(SystemKey, "System", null);
         ThemeSwitch.SelectionChanged += (_, key) => ThemeChosen?.Invoke(this, key);
         ReturnSwitch.IsCheckedChanged += (_, _) => ReturnChanged();
+        RepositoryCheckSwitch.IsCheckedChanged += (_, _) => CheckChanged();
     }
 
     // The Appearance segment the user chose ("dark", "light" or "system").
@@ -44,6 +47,11 @@ public partial class SettingsScreen : UserControl
 
     public Func<bool, ActionResult> SetReturnAction { get; set; } = PlayActions.SetReturnToLauncher;
 
+    // Phase 6: "Check mod repositories automatically" (repositoryCheck in settings.json; null and false are off).
+    public Func<bool> ReadCheckAction { get; set; } = () => RepositoryActions.List().Data?.GetValueOrDefault(RepositoryActions.AutomaticCheckKey) is true;
+
+    public Func<bool, ActionResult> SetCheckAction { get; set; } = RepositoryActions.SetAutomaticCheck;
+
     // The last read and the last write (the headless tests wait for them).
     public Task Loading { get; private set; } = Task.CompletedTask;
 
@@ -52,6 +60,8 @@ public partial class SettingsScreen : UserControl
     public SegmentedControl Theme => ThemeSwitch;
 
     public SwitchControl ReturnToLauncherSwitch => ReturnSwitch;
+
+    public SwitchControl RepositoryCheck => RepositoryCheckSwitch;
 
     // What the stage does when a game session ends (BUILD_PROMPT 5.9, on by default).
     public bool ReturnToLauncher => ReturnSwitch.IsChecked == true;
@@ -73,16 +83,19 @@ public partial class SettingsScreen : UserControl
     private async Task LoadAsync()
     {
         int mine = ++loadGeneration;
-        var read = ReadReturnAction;
-        (bool on, string? problem) = await Task.Run(() => Read(read));
+        (var read, var check) = (ReadReturnAction, ReadCheckAction);
+        (bool on, string? problem) = await Task.Run(() => Read(read, true));
+        (bool checking, string? checkProblem) = await Task.Run(() => Read(check, false));
         if (mine == loadGeneration)
         {
-            ShowReturn(on);
-            Announce(problem is null ? string.Empty : string.Format(StoppedLine, problem));
+            Show(ReturnSwitch, on);
+            Show(RepositoryCheckSwitch, checking);
+            string? reason = problem ?? checkProblem;
+            Announce(reason is null ? string.Empty : string.Format(StoppedLine, reason));
         }
     }
 
-    private static (bool On, string? Problem) Read(Func<bool> read)
+    private static (bool On, string? Problem) Read(Func<bool> read, bool fallback)
     {
         try
         {
@@ -90,14 +103,15 @@ public partial class SettingsScreen : UserControl
         }
         catch (Exception problem)
         {
-            return (true, problem.Message);
+            return (fallback, problem.Message);
         }
     }
 
-    private void ShowReturn(bool on)
+    // A switch set from settings.json, its change handler quiet meanwhile.
+    private void Show(SwitchControl lever, bool on)
     {
         showing = true;
-        ReturnSwitch.IsChecked = on;
+        lever.IsChecked = on;
         showing = false;
     }
 
@@ -109,18 +123,29 @@ public partial class SettingsScreen : UserControl
         }
     }
 
-    // One write at a time: the switch is off meanwhile; a failure puts it back.
-    private async Task WriteAsync(bool on)
+    private void CheckChanged()
     {
-        ReturnSwitch.IsEnabled = false;
-        var write = SetReturnAction;
-        ActionResult result = await Task.Run(() => ActionResult.Guarded(() => write(on), problem => problem));
-        ReturnSwitch.IsEnabled = true;
+        if (!showing)
+        {
+            bool on = RepositoryCheckSwitch.IsChecked == true;
+            LastChange = WriteAsync(RepositoryCheckSwitch, () => SetCheckAction(on), on ? CheckOnLine : CheckOffLine);
+        }
+    }
+
+    // One write at a time per switch: it is off meanwhile; a failure puts it back.
+    private Task WriteAsync(bool on) => WriteAsync(ReturnSwitch, () => SetReturnAction(on), on ? ReturnOnLine : ReturnOffLine);
+
+    private async Task WriteAsync(SwitchControl lever, Func<ActionResult> write, string done)
+    {
+        bool on = lever.IsChecked == true;
+        lever.IsEnabled = false;
+        ActionResult result = await Task.Run(() => ActionResult.Guarded(write, problem => problem));
+        lever.IsEnabled = true;
         if (!result.Ok)
         {
-            ShowReturn(!on);
+            Show(lever, !on);
         }
-        Announce(result.Ok ? on ? ReturnOnLine : ReturnOffLine : string.Format(StoppedLine, result.Error?.Message));
+        Announce(result.Ok ? done : string.Format(StoppedLine, result.Error?.Message));
     }
 
     // A polite live region, hidden while empty.

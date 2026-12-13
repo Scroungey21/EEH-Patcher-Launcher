@@ -1,7 +1,7 @@
 // FILE: launcher/App/Design/Sheet.axaml.cs
 // WHAT: The confirmation sheet's behaviour (the concept's confirmSheet and setSheet): AskAsync shows a title, a body and a teal (primary) or rust (destructive) confirm button, springs in (opacity and scale 0.96 to 1; a jump under reduced motion), focuses the confirm button (Cancel for a destructive question), exposes the card to UI Automation as a window named by the title, keeps Tab inside the card, and answers true only for the confirm button; Escape, Cancel and the scrim answer false. AskNameAsync adds a one-line name field (Rename, Duplicate): it starts focused with its text selected, and the confirm button and Enter answer only while the trimmed text is not empty. PresentAsync (Phase 9a, the Android import) shows a section's own content in a scrolling slot and hands every answer to that section, which changes the sheet's words and buttons (Change) and ends it (Finish); the scrim does nothing then. Focus goes back to the control that had it.
 // ROLE: Design
-// TALKS TO: launcher/App/Design/Sheet.axaml, launcher/App/Design/Spring.cs
+// TALKS TO: launcher/App/Design/Sheet.axaml, launcher/App/Design/Spring.cs, launcher/App/Design/SwitchControl.cs
 // EDIT HERE: one sheet lives in the stage (launcher/App/MainWindow.axaml) and every screen asks through it; the stage places it over the open panel with SetArea. The name's own rules (length, uniqueness) stay in the core: the field only refuses an empty name. The presented content is the section's: the sheet only hosts it, keeps Tab inside it and passes the answers on.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -137,6 +137,26 @@ public partial class Sheet : UserControl
         SlotScroll.IsVisible = true;
         SlotScroll.Offset = default;
         return Open(title, body, confirmLabel, false, first);
+    }
+
+    // A question with one switch under the body (Phase 6: Remove patch's "Also revert all mods first"): the answer and the switch, which starts as optionOn.
+    // Built on PresentAsync, so it answers (false, false) at once when a question is already open; a destructive one starts on Cancel.
+    public async Task<(bool Confirmed, bool Option)> AskWithOptionAsync(string title, string body, string confirmLabel, bool destructive, string optionLabel, bool optionOn)
+    {
+        var option = new SwitchControl { Margin = new Thickness(12, 0, 0, 0), IsChecked = optionOn };
+        AutomationProperties.SetName(option, optionLabel);
+        DockPanel.SetDock(option, Dock.Right);
+        var line = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
+        line.Children.AddRange([option, new TextBlock { Text = optionLabel, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }]);
+        bool confirmed = false;
+        Task<bool> presented = PresentAsync(title, body, line, confirmLabel, destructive ? CancelButton : option, yes =>
+        {
+            confirmed = yes;
+            Finish();
+        });
+        Change(title, body, confirmLabel, destructive, CancelWord, null);
+        await presented;
+        return (confirmed, confirmed && option.IsChecked == true);
     }
 
     // The presented sheet's next state: its words, a teal or rust confirm button, the Cancel button's word (null hides it), and the control that takes the

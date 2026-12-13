@@ -130,6 +130,12 @@ Alpha rule for rgba(): byte = floor(alpha * 255 + 0.5).
   <BoxShadows x:Key="PlayFallbackShadows">inset 0 0 0 4 #FFA19C93, inset 0 0 0 6 #40000000, 0 14 34 0 #80000000</BoxShadows>
   <BoxShadows x:Key="CloseFallbackShadows">inset 0 0 0 2 #FFA19C93</BoxShadows>
   <BoxShadows x:Key="SegmentGlassThumbShadows">inset 0 0 0 1.5 #FFA19C93</BoxShadows>
+  <!-- .rail .count (Phase 6, the enabled mods): linear-gradient(rust-top, rust-bottom), box-shadow 0 0 0 1.5px stone -->
+  <LinearGradientBrush x:Key="RailCountBrush" StartPoint="50%,0%" EndPoint="50%,100%">
+    <GradientStop Offset="0" Color="#FFC4561F" />
+    <GradientStop Offset="1" Color="#FF8E340F" />
+  </LinearGradientBrush>
+  <BoxShadows x:Key="RailCountShadows">0 0 0 1.5 #FFA19C93</BoxShadows>
   <!-- art-shade: top fade, bottom fade (0, 300px, 460px over a 460px band), bottom-left corner -->
   <LinearGradientBrush x:Key="ArtShadeTopBrush" StartPoint="50%,0%" EndPoint="50%,100%">
     <GradientStop Offset="0" Color="#80080604" />

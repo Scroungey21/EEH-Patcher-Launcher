@@ -44,6 +44,8 @@ While a session runs the idle cluster keeps its space (the concept's visibility:
         </TextBlock>
         <Button x:Name="RepairButton" Classes="btn" Content="Repair" HorizontalAlignment="Left" IsVisible="False"
                 AutomationProperties.Name="Repair the offline patch" />
+        <Button x:Name="OpenModsButton" Classes="btn" Content="Open Mods" HorizontalAlignment="Left" IsVisible="False"
+                AutomationProperties.Name="Open Mods to choose" />
         <StackPanel x:Name="PlayRow" Orientation="Horizontal" Spacing="12">
           <Button x:Name="PlayButton" Classes="play" AutomationProperties.Name="Play">
             <Panel>

@@ -177,11 +177,13 @@ How it behaves:
   - **Zero mods means the faithful game files** (§6.8). A reconcile with no enabled mods leaves every file the mods touched as it was before them, checked by hash.
   - **Remove patch** (§5.2) also offers to revert all mods first, in the same confirmation sheet.
   - **Damaged deployments:** if a deployed file's hash no longer matches `deployed.json` (changed outside the launcher), Mods shows it and the reconcile stops for that file until the user chooses Redeploy or Keep.
+  - **Play stops on a damaged file** (user, 2026-12-12): Play refuses before writing anything while a deployed file is damaged, with MOD_DAMAGED "<path> was changed outside the launcher. Open Mods to redeploy it or keep it."
 - **Browse:** community repositories (§7.3 index format). Contacted only on Refresh or when the tab opens; Settings has the automatic check off by default. Install from a repository = download the ZIP, verify its SHA-256 from the index, then the ZIP path above. Every download is shown with source and size before it starts.
 
 ### 5.5 Gameplay and graphics
 - **Mode:** Faithful restoration (the game as shipped, only made to work offline) or Custom.
 - **Gameplay changes** and **Comfort** lists come from `patch_classes.json` (classes `gameplay_modification` and `qol`). Since §11 phase 5 they are real switches (§7.7) while the patch can switch (patched and verified by this launcher; otherwise they show "Locked on" with the reason, Repair); Faithful mode turns every gameplay modification off and leaves the comfort switches as they are. A bundled "Faithful" profile (every switch off, a save of its own) is seeded once at the app's first start after adoption; "Main" keeps every change on. Faithful is still not the exact original in the ways §7.7 lists.
+- **Faithful means none** (user, 2026-12-12): Faithful also requires that no mod of class `gameplay_modification` is enabled. Choosing Faithful switches such mods off in the profile; enabling one makes the profile Custom.
 - **Graphics:** ReShade on/off (rename `d3d9.dll` to `d3d9.dll.eeh-disabled` and back, the method the harness uses), resolution and window mode as launch arguments, texture packs via Mods.
 
 ### 5.6 Tools
@@ -380,6 +382,7 @@ Do not build everything at once. Finish a phase, run the checker and its tests, 
 9. **Android (ISS-012: the XAPK was provided 2026-12-07).**
    - **9a. Import.** Built right after phase 4, before phase 5 (user, 2026-12-07). The five sources of §5.1 and the imported build of §5.1.1, with `eeh-core android-import` / `android-list` / `android-devices` and tests on small fixture APK, XAPK and OBB files built by the tests (never the real ones). *Demo:* the reference XAPK, the same build as separate files, and the folder holding them all import to one identical `build.json`; adb is shown with a phone if one is connected, otherwise the missing-adb and no-device states.
    - **9b. Patch.** Inspect the imported APK, compare its assemblies with Windows, plan the same patch for the Android build, re-sign. [ASK] before starting.
+10. **il-patch mods (optional, final; user, 2026-12-12).** Code mods through a patcher plug-in API (§7.2 `il-patch`), built only if the user asks for it after phase 9. Until then a manifest with `kind: il-patch` is refused with MOD_UNSUPPORTED, "Code mods are not supported yet."
 
 ## 12. Testing and evidence
 
@@ -401,5 +404,5 @@ What was built (files), checker result, tests run and their results, what was de
 
 Resolved (user, 2026-12-05): the §9 stack is a .NET app with Avalonia, the core is the single owner of save and patch logic (§8), profiles can be deleted in v1 with a final backup (§5.3), and mods stay applied until switched off (§5.4).
 
-1. §7.2 support `il-patch` mods (needs a patcher plug-in API)?
+1. §7.2 support `il-patch` mods (needs a patcher plug-in API)? **Deferred by the user (2026-12-12):** refused for now with MOD_UNSUPPORTED; the optional final phase 10 of §11.
 2. §9 should the launcher itself ever run on an Android device?

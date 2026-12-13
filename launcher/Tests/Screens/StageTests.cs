@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Screens/StageTests.cs
 // WHAT: Headless tests of the stage: the nav selection and its name tag, Tab order and the tag following keyboard focus, the panel's width for the window and the open panel centred at every window size with the sheet's area on it, the panel opening and Escape closing it, and Home's sentence and patch chip from a handed-in patch-state with the files and logs panels hosting their screens; the Saves panel hosting its screen, Home's profile chip opening it, and a pending crash recovery taking over Home's sentence; the confirmation sheet over the open panel (Escape answers it, the panel stays) and the re-read of the patch state after a patch operation; Phase 4: Play's help following the install, the Gameplay and Settings panels hosting their screens, Gameplay's mode reaching Home's chip, the Force quit question on the stage's rust sheet with Cancel focused, and the summary with no recovery follow-up after a confirmed Force quit. The stage's look (theme, motion, focus ring, shadow, tokens) is tested in launcher/Tests/Screens/StageThemeTests.cs.
 // ROLE: Tests
-// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Tests/Screens/SavesScreenTests.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Tests/Screens/HomeSessionTests.cs, launcher/Tests/Screens/GameplayScreenTests.cs, launcher/Tests/Screens/SettingsScreenTests.cs, launcher/App/Screens/HomeSessionWording.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/App/Screens/GameplayWording.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/Tests/Screens/ToolsScreenTests.cs
+// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Tests/Screens/SavesScreenTests.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/RecoveryReport.cs, launcher/Tests/Screens/HomeSessionTests.cs, launcher/Tests/Screens/GameplayScreenTests.cs, launcher/Tests/Screens/SettingsScreenTests.cs, launcher/App/Screens/HomeSessionWording.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/App/Screens/GameplayWording.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/Tests/Screens/ToolsScreenTests.cs, launcher/Tests/Screens/ModsScreenTests.cs
 // EDIT HERE: OpenStage (also used by launcher/Tests/Screens/StageThemeTests.cs) turns motion off (MainWindow.SetReducedMotion: every spring jumps), so the assertions see final values without driving frames.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -39,6 +39,7 @@ public sealed class StageTests
         GameplayScreenTests.StubActions(window.GameplayView);
         SettingsScreenTests.StubActions(window.SettingsView);
         ToolsScreenTests.StubActions(window.ToolsView);
+        ModsScreenTests.StubActions(window.ModsView);
         window.SetReducedMotion(true);
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -303,7 +304,7 @@ public sealed class StageTests
         };
         var section = window.GameFilesView.PatchSection;
         section.ConfirmAction = (_, _, _, _) => Task.FromResult(true);
-        section.RemovePatchAction = (_, _) => ActionResult.Failure(ErrorCode.GameRunning, "Close the game first: epic.exe is running from C:\\eeh-no-such-install. Nothing was changed.");
+        section.RemovePatchAction = (_, _, _) => ActionResult.Failure(ErrorCode.GameRunning, "Close the game first: epic.exe is running from C:\\eeh-no-such-install. Nothing was changed.");
         GameFilesScreenTests.Wait(section.RemovePatchAsync());
         DateTime limit = DateTime.UtcNow.AddSeconds(10);
         while (window.HomeView.PatchChipText != "Not applied" && DateTime.UtcNow < limit)

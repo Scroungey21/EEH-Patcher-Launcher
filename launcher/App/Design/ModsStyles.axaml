@@ -1,0 +1,115 @@
+<!--
+FILE: launcher/App/Design/ModsStyles.axaml
+WHAT: The styles of the Mods screen (Phase 6), translated from the concept's mods block (.mod, .mod.dragging, .grip, .order, .tags, .drop) and the rail's .count badge; included by launcher/App/App.axaml after launcher/App/Design/PanelStyles.axaml.
+ROLE: Design
+TALKS TO: launcher/App/Design/IconGlyph.cs
+EDIT HERE: sizes are the concept's CSS numbers (launcher/concept/launcher-concept.html, the "mods" block and ".rail .count"); every colour is a DynamicResource from launcher/App/Design/Tokens.axaml.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:design="using:EEH.Launcher.Design">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: a style sheet) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <!-- .mod: a row of the load order; transparent at rest (the group draws the rounded surface), the surface and the large shadow while dragged -->
+  <Style Selector="Border.mod-row">
+    <Setter Property="MinHeight" Value="62" />
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+  </Style>
+  <Style Selector="Border.mod-row:not(:nth-child(1))">
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+  </Style>
+  <!-- review finding 15: the raised surface under the large shadow (its rim included), so the lifted row reads apart from the group's own surface -->
+  <Style Selector="Border.mod-row.dragging">
+    <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ShadowLg}" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="ZIndex" Value="3" />
+  </Style>
+  <!-- .grip: 22 x 30, the third text colour, the grab hand -->
+  <Style Selector="Button.grip">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Foreground" Value="{DynamicResource Text3Brush}" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.grip:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+  </Style>
+  <Style Selector="Button.grip design|IconGlyph">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="IsFilled" Value="True" />
+  </Style>
+  <Style Selector="Border.mod-row.dragging Button.grip">
+    <Setter Property="Cursor" Value="DragMove" />
+  </Style>
+  <Style Selector="Button.grip:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+  <!-- .order: the position number, tabular -->
+  <Style Selector="TextBlock.mod-order">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFeatures" Value="+tnum" />
+    <Setter Property="Foreground" Value="{DynamicResource Text3Brush}" />
+  </Style>
+  <!-- .tags: the badges under the name, 4 px apart -->
+  <Style Selector="WrapPanel.mod-tags">
+    <Setter Property="Margin" Value="0,4,0,0" />
+  </Style>
+  <Style Selector="WrapPanel.mod-tags > Border.badge">
+    <Setter Property="Margin" Value="0,0,4,4" />
+  </Style>
+  <!-- .drop: a dashed 1.5 px edge on a 16 px radius (a Rectangle: Border has no dashes), the link colour and the soft accent while a file is over it -->
+  <Style Selector="Rectangle.drop-edge">
+    <Setter Property="Stroke" Value="{DynamicResource LineStrongBrush}" />
+    <Setter Property="StrokeThickness" Value="1.5" />
+    <Setter Property="StrokeDashArray" Value="4,3" />
+    <Setter Property="RadiusX" Value="16" />
+    <Setter Property="RadiusY" Value="16" />
+  </Style>
+  <Style Selector="Panel.drop-over Rectangle.drop-edge">
+    <Setter Property="Stroke" Value="{DynamicResource LinkBrush}" />
+  </Style>
+  <Style Selector="Border.drop-fill">
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Panel.drop-over Border.drop-fill">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+  <!-- a damaged game file's row: its title is the path, in the mono font -->
+  <Style Selector="Border.mono-title TextBlock.item-title">
+    <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <!-- .rail .count: the rust pill at the top right of the Mods item, white bold 11 px tabular figures, a stone ring -->
+  <Style Selector="Border.rail-count">
+    <Setter Property="MinWidth" Value="17" />
+    <Setter Property="Height" Value="17" />
+    <Setter Property="Padding" Value="4,0" />
+    <Setter Property="CornerRadius" Value="8.5" />
+    <Setter Property="Margin" Value="0,1,1,0" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Background" Value="{DynamicResource RailCountBrush}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource RailCountShadows}" />
+  </Style>
+  <Style Selector="Border.rail-count TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontFeatures" Value="+tnum" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource OnTealBrush}" />
+  </Style>
+</Styles>

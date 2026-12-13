@@ -73,7 +73,7 @@ public sealed class StageThemeTests
     public void HeadFadeShowsOnlyWhileThePanelBodyIsScrolled()
     {
         var window = StageTests.OpenStage();
-        StageTests.Choose(window, "mods");
+        StageTests.Choose(window, "health");
         StageTests.Named<TextBlock>(window, "PanelLine").Text = string.Join(" ", Enumerable.Repeat("A long placeholder line.", 400));
         Dispatcher.UIThread.RunJobs();
         var fade = StageTests.Named<Border>(window, "HeadFade");

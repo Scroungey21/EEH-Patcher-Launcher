@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/GameFilesPatchSection.axaml.cs
-// WHAT: The Game files patch section's behaviour: shows the patch state handed in by the screen, runs Verify, Repair, Remove patch and Roll back off the UI thread with their progress steps and a plain result, asks the stage's sheet before Remove patch and every Roll back, shows a toast after them, lists the backups (newest first, the restoration's live_* deploy backups included), shows the seconds an operation has run, shows a row for a backup whose record cannot be read, offers the way out of an operation that did not finish, and tells the stage to re-read the patch state after every operation.
+// WHAT: The Game files patch section's behaviour: shows the patch state handed in by the screen, runs Verify, Repair, Remove patch and Roll back off the UI thread with their progress steps and a plain result, asks the stage's sheet before Remove patch (Phase 6: with the switch "Also revert all mods first" while mods own game files) and every Roll back, shows a toast after them, lists the backups (newest first, the restoration's live_* deploy backups included), shows the seconds an operation has run, shows a row for a backup whose record cannot be read, offers the way out of an operation that did not finish, and tells the stage to re-read the patch state after every operation.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/GameFilesPatchSection.axaml, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Design/IconGlyph.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/BackupEntry.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/App/Design/Toast.cs, launcher/App/Screens/GameFilesPatchWording.cs
+// TALKS TO: launcher/App/Screens/GameFilesPatchSection.axaml, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Design/IconGlyph.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/RollbackArguments.cs, launcher/Core/Shapes/RemovePatchArguments.cs, launcher/Core/Shapes/BackupEntry.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/App/Design/Toast.cs, launcher/App/Screens/GameFilesPatchWording.cs
 // EDIT HERE: the sentences are in launcher/App/Screens/GameFilesPatchWording.cs; which button is offered in which state is UpdateButtons. Every action is a settable Func so the headless tests never touch a game folder.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -63,7 +63,8 @@ public partial class GameFilesPatchSection : UserControl
 
     public Func<string, IProgress<ProgressLine>, ActionResult> RepairAction { get; set; } = (folder, progress) => PatchActions.Repair(new RepairArguments(folder), progress);
 
-    public Func<string, IProgress<ProgressLine>, ActionResult> RemovePatchAction { get; set; } = (folder, progress) => PatchActions.RemovePatch(folder, progress);
+    // Phase 6: the second argument is the sheet's "Also revert all mods first" switch (remove-patch's revertMods).
+    public Func<string, bool, IProgress<ProgressLine>, ActionResult> RemovePatchAction { get; set; } = (folder, revert, progress) => PatchActions.RemovePatch(new RemovePatchArguments(folder, revert), progress);
 
     public Func<string, string, IProgress<ProgressLine>, ActionResult> RollbackAction { get; set; } = (folder, id, progress) => BackupActions.Rollback(new RollbackArguments(folder, id), progress);
 
@@ -71,6 +72,11 @@ public partial class GameFilesPatchSection : UserControl
 
     // The stage's sheet (title, body, confirm word, destructive); until the stage sets it nothing is ever confirmed.
     public Func<string, string, string, bool, Task<bool>> ConfirmAction { get; set; } = (_, _, _, _) => Task.FromResult(false);
+
+    // Phase 6: the sheet with one switch (Remove patch's "Also revert all mods first", on), used while mods own game files (ModsApplied, set by the stage).
+    public Func<string, string, string, bool, string, bool, Task<(bool Confirmed, bool Option)>> ConfirmWithOptionAction { get; set; } = (_, _, _, _, _, _) => Task.FromResult((false, false));
+
+    public bool ModsApplied { get; set; }
 
     // The stage's toast stack.
     public Action<string> ToastAction { get; set; } = _ => { };
@@ -187,11 +193,18 @@ public partial class GameFilesPatchSection : UserControl
     // Remove patch asks first (rust confirm), then puts the original back.
     public async Task RemovePatchAsync()
     {
-        if (!CanStart() || !await ConfirmAction(GameFilesPatchWording.RemoveTitle, GameFilesPatchWording.RemoveBody, "Remove patch", true))
+        if (!CanStart())
         {
             return;
         }
-        await RunAsync(RemovePatchButton, PatchOperation.RemovePatch, (folder, progress) => RemovePatchAction(folder, progress),
+        (bool confirmed, bool revert) = ModsApplied
+            ? await ConfirmWithOptionAction(GameFilesPatchWording.RemoveTitle, GameFilesPatchWording.RemoveBody, GameFilesPatchWording.RemoveConfirm, true, GameFilesPatchWording.RevertModsOption, true)
+            : (await ConfirmAction(GameFilesPatchWording.RemoveTitle, GameFilesPatchWording.RemoveBody, GameFilesPatchWording.RemoveConfirm, true), false);
+        if (!confirmed)
+        {
+            return;
+        }
+        await RunAsync(RemovePatchButton, PatchOperation.RemovePatch, (folder, progress) => RemovePatchAction(folder, revert, progress),
             result => GameFilesPatchWording.OperationOutcome(result, PatchOperation.RemovePatch));
     }
 

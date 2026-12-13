@@ -54,7 +54,7 @@ public sealed class GameFilesScreenTests
     {
         section.VerifyAction = (_, _) => throw new Xunit.Sdk.XunitException("Verify was not stubbed");
         section.RepairAction = (_, _) => throw new Xunit.Sdk.XunitException("Repair was not stubbed");
-        section.RemovePatchAction = (_, _) => throw new Xunit.Sdk.XunitException("Remove patch was not stubbed");
+        section.RemovePatchAction = (_, _, _) => throw new Xunit.Sdk.XunitException("Remove patch was not stubbed");
         section.RollbackAction = (_, _, _) => throw new Xunit.Sdk.XunitException("Roll back was not stubbed");
         section.ListBackupsAction = _ => ActionResult.Success(new Dictionary<string, object?> { [BackupActions.BackupsKey] = Array.Empty<BackupEntry>() });
     }

@@ -234,7 +234,7 @@ public static class GameFolderConnection
         }
     }
 
-    // The one gate for writes: the real path of one of the two patch files; ArgumentException for anything else (Assembly-CSharp.dll.orig above all).
+    // The one gate for the patch's writes (mod bytes have their own, launcher/Core/Connections/ModGameFileConnection.cs): the real path of one of the two patch files; ArgumentException for anything else (Assembly-CSharp.dll.orig above all).
     private static string WritablePath(string install, string gameRelative)
     {
         return LocalPath(install, WritableName(gameRelative));

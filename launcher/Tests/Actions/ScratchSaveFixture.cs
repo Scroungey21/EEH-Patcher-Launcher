@@ -14,7 +14,7 @@ namespace EEH.Tests;
 public sealed class ScratchSaveFixture : IDisposable
 {
     public const string RealLongKey = @"HKEY_CURRENT_USER\Software\Zadzen Games\Elements: Epic Heroes";
-    private static readonly string[] DataFolderParts = ["profiles", @"backups\saves", @"backups\deleted-profiles", @"backups\flags", "work", "session.sentinel", "session.lock", "settings.json"];
+    private static readonly string[] DataFolderParts = ["profiles", @"backups\saves", @"backups\deleted-profiles", @"backups\flags", "mods", @"backups\mods", "work", "session.sentinel", "session.lock", "settings.json"];
 
     public ScratchSaveFixture(string name)
     {

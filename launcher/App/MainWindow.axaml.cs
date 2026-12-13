@@ -1,13 +1,11 @@
 // FILE: launcher/App/MainWindow.axaml.cs
-// WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files, Saves, Gameplay and graphics, Tools, Logs and Settings screens in it, runs patch-state in the background and hands the result to Home, Game files, Saves, Gameplay and graphics and Logs (again after every patch operation and after Home's Repair), shows the Saves screen's active profile and recovery state and the launch options' mode on Home, reads the saves again when a Play click ends (so a kept session record shows its note at once), hosts the one confirmation sheet (also the Android import's, handed to Home's Android cluster) and the toast stack and places them over the open panel, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and moves the frameless window.
+// WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files, Saves, Mods (Phase 6), Gameplay and graphics, Tools, Logs and Settings screens in it, runs patch-state in the background and hands the result to Home, Game files, Saves, Mods, Gameplay and graphics and Logs (again after every patch operation and after Home's Repair), lets launcher/App/MainWindowWiring.cs wire the screens to each other and launcher/App/MainWindowFrame.cs run the window's own frame (minimise, maximise, close, drag), hosts the one confirmation sheet (also the Android import's, handed to Home's Android cluster) and the toast stack and places them over the open panel, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and keeps the panel and overlays fitted to the window.
 // ROLE: Screens
-// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/GameplayWording.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs
-// WHY LONG: the stage owns the panel's motion, its geometry, the overlays placed over it and the frameless window's state as one thing; splitting them would pass the panel's state between files.
-// EDIT HERE: the panel motion values (the concept's setPanel) and the placeholder lines of the screens not built yet are in SETUP; a new screen is hosted in FillPanel; Ctrl+Shift+L flips Dark and Light for the demo.
+// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs, launcher/App/Screens/ModsScreen.axaml, launcher/App/Screens/ModsScreen.axaml.cs, launcher/App/MainWindowWiring.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/Install.cs, launcher/App/MainWindowFrame.cs
+// EDIT HERE: the panel motion values (the concept's setPanel) and the placeholder line of the screen not built yet (Health) is in SETUP; a new screen is hosted in FillPanel; Ctrl+Shift+L flips Dark and Light for the demo.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -23,8 +21,11 @@ namespace EEH.Launcher;
 
 public partial class MainWindow : Window
 {
+    // The panel keys other files open (launcher/App/MainWindowWiring.cs); Mods is NavRail.ModsKey.
+    public const string TuningKey = "tuning";
+    public const string FilesKey = "files";
+    public const string SavesKey = "saves";
     private const string SettingsKey = "settings";
-    private const string TuningKey = "tuning";
     private const string AndroidKey = "android";
     private const string ReducedMotionClass = "reduced-motion";
     private const double PanelLift = -18;
@@ -33,13 +34,10 @@ public partial class MainWindow : Window
     private const double PrepareOpacity = 0.004;
     private const double BodyEnterOpacity = 0.3;
     private const double PanelTitleLineHeight = 1.1;
-    private const string FilesKey = "files";
     private const string LogsKey = "logs";
-    private const string SavesKey = "saves";
     private const string ToolsKey = "tools";
     private static readonly Dictionary<string, string> ScreenLines = new()
     {
-        ["mods"] = "Mods will install, order and apply mods. Not built yet.",
         ["health"] = "Health will show the restoration score and the open issues. Not built yet.",
     };
 
@@ -101,6 +99,8 @@ public partial class MainWindow : Window
     public SettingsScreen SettingsView => Settings;
 
     public ToolsScreen ToolsView => Tools;
+
+    public ModsScreen ModsView => Mods;
 
     public Sheet ConfirmationSheet => ConfirmSheet;
 
@@ -173,7 +173,8 @@ public partial class MainWindow : Window
         Logs.IsVisible = key == LogsKey;
         Saves.IsVisible = key == SavesKey;
         Tools.IsVisible = key == ToolsKey;
-        _ = key switch { LogsKey => Logs.RefreshAsync(), SavesKey => Saves.RefreshAsync(), TuningKey => Gameplay.RefreshAsync(), SettingsKey => Settings.RefreshAsync(), ToolsKey => Tools.RefreshAsync(), _ => Task.CompletedTask };
+        Mods.IsVisible = key == NavRail.ModsKey;
+        _ = key switch { LogsKey => Logs.RefreshAsync(), SavesKey => Saves.RefreshAsync(), TuningKey => Gameplay.RefreshAsync(), SettingsKey => Settings.RefreshAsync(), ToolsKey => Tools.RefreshAsync(), NavRail.ModsKey => Mods.OpenAsync(), _ => Task.CompletedTask };
         PanelScroll.Offset = default;
         if (wasOpen)
         {
@@ -239,42 +240,21 @@ public partial class MainWindow : Window
         PlatformSwitch.AddSegment(AndroidKey, "Android", this.FindResource("IconPhone") as Geometry);
     }
 
+    // The stage's own controls here; the wiring between the screens is launcher/App/MainWindowWiring.cs.
     private void WireEvents()
     {
         Rail.ItemChosen += (_, key) => ShowScreen(key);
         PanelClose.Click += (_, _) => ShowScreen(NavRail.HomeKey);
-        Home.LaunchOptionsChosen += (_, _) => ShowScreen(TuningKey);
-        Home.PatchChipChosen += (_, _) => ShowScreen(FilesKey);
-        Home.ProfileChipChosen += (_, _) => ShowScreen(SavesKey);
-        Home.SessionEnded += async (_, _) => await Saves.RefreshAsync();
-        Home.PatchRepaired += async (_, folder) => await RefreshInspectionAsync(folder, afterOperation: true);
-        (Home.ConfirmAction, Home.DismissAction, Home.ToastAction) = (ConfirmSheet.AskAsync, ConfirmSheet.Dismiss, Toasts.Show);
-        Home.AndroidSection.ImportSheet = ConfirmSheet;
-        Gameplay.OptionsChanged += (_, options) => Home.ShowMode(options is null ? null : GameplayWording.ModeWords(options.Mode));
-        Saves.SavesChanged += (_, _) => Home.ShowSaves(Saves.ActiveProfile?.Name, Saves.ActivePortrait, Saves.IsRecoveryPending, Saves.IsGameStillRunning);
-        (Saves.ConfirmAction, Saves.AskNameAction, Saves.ToastAction) = (ConfirmSheet.AskAsync, ConfirmSheet.AskNameAsync, Toasts.Show);
-        GameFiles.InstallChanged += async (_, install) => await RefreshInspectionAsync(install.Folder);
-        GameFiles.PatchChanged += async (_, folder) => await RefreshInspectionAsync(folder, afterOperation: true);
-        (GameFiles.PatchSection.ConfirmAction, GameFiles.PatchSection.ToastAction) = (ConfirmSheet.AskAsync, Toasts.Show);
-        Settings.ThemeChosen += (_, key) => SetTheme(key);
+        MainWindowWiring.Wire(this);
         PlatformSwitch.SelectionChanged += (_, key) => SetPlatform(key);
         PanelScroll.ScrollChanged += (_, _) => headFade.To(PanelScroll.Offset.Y > 0 ? 1 : 0);
-        WireWindowFrame();
+        MainWindowFrame.Wire(this);
+        Stage.SizeChanged += (_, _) => FitToWindow();
+        Opened += (_, _) => PrepareFirstOpen();
         if (Application.Current?.PlatformSettings is IPlatformSettings settings)
         {
             settings.ColorValuesChanged += (_, _) => FollowSystemTheme();
         }
-    }
-
-    // SPLIT: the frameless window's own controls (minimise, maximise, close, drag, resize, first open), apart from the screens' wiring above.
-    private void WireWindowFrame()
-    {
-        MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
-        MaximizeButton.Click += (_, _) => ToggleMaximized();
-        QuitButton.Click += (_, _) => Close();
-        TopBar.PointerPressed += OnTopBarPressed;
-        Stage.SizeChanged += (_, _) => FitToWindow();
-        Opened += (_, _) => PrepareFirstOpen();
     }
 
     private void FollowSystemTheme()
@@ -322,18 +302,6 @@ public partial class MainWindow : Window
         Toasts.Margin = IsPanelOpen ? new Thickness(side, 0, side, edge + 16) : new Thickness(0, 0, 0, 24);
     }
 
-    // A maximised frameless window reaches past the screen by the system's frame (OffScreenMargin); the stage stays inside the screen,
-    // and the Maximize button turns into Restore.
-    private void FitToWindowState()
-    {
-        bool maximized = WindowState == WindowState.Maximized;
-        Stage.Margin = maximized ? OffScreenMargin : default;
-        MaximizeGlyph.Data = this.FindResource(maximized ? "IconRestore" : "IconMaximize") as Geometry;
-        AutomationProperties.SetName(MaximizeButton, maximized ? "Restore" : "Maximize");
-    }
-
-    private void ToggleMaximized() => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-
     // The result of PatchActions.GetPatchState (install and patch, or the detect failure) goes to Home, Game files, Logs and Saves (its integrity rows).
     public void ShowInspection(ActionResult inspection)
     {
@@ -343,10 +311,13 @@ public partial class MainWindow : Window
         Logs.Show(install?.Folder);
         Saves.InstallFolder = install?.Folder;
         Gameplay.InstallFolder = install?.Folder;
+        Mods.InstallFolder = install?.Folder;
+        _ = Mods.RefreshAsync();
     }
 
-    // Reads patch-state; a test replaces it with a stub. Runs on a worker thread.
-    public Func<string?, ActionResult> ReadPatchStateAction { get; set; } = ReadPatchState;
+    // Reads patch-state (an exception becomes a failed result); a test replaces it with a stub. Runs on a worker thread.
+    public Func<string?, ActionResult> ReadPatchStateAction { get; set; } =
+        folder => ActionResult.Guarded(() => PatchActions.GetPatchState(folder), problem => $"The game files could not be read: {problem}");
 
     // Runs patch-state off the UI thread: at start with no folder (last used folder, then Steam), after Change with the chosen one, after a patch
     // operation with its install (afterOperation: the screens keep what they show until the new state arrives, and art is never extracted). Only the
@@ -373,32 +344,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private static ActionResult ReadPatchState(string? folder)
-    {
-        try
-        {
-            return PatchActions.GetPatchState(folder);
-        }
-        catch (Exception problem)
-        {
-            return ActionResult.Failure(ErrorCode.Internal, $"The game files could not be read: {problem.Message}");
-        }
-    }
-
-    private void OnTopBarPressed(object? sender, PointerPressedEventArgs arguments)
-    {
-        bool onEmptyBar = ReferenceEquals(arguments.Source, TopBar);
-        if (!onEmptyBar || !arguments.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            return;
-        }
-        if (arguments.ClickCount == 2)
-        {
-            ToggleMaximized();
-            return;
-        }
-        BeginMoveDrag(arguments);
-    }
 
     // ===== 3. RUN: what executes when this file is used =====
     // Escape answers an open sheet with Cancel, else closes the open panel (the concept's keydown); Ctrl+Shift+L flips Dark and Light (demo only, until Settings is built).
@@ -429,7 +374,7 @@ public partial class MainWindow : Window
         base.OnPropertyChanged(change);
         if (change.Property == WindowStateProperty || change.Property == OffScreenMarginProperty)
         {
-            FitToWindowState();
+            MainWindowFrame.FitToWindowState(this);
         }
     }
 }

@@ -1,5 +1,5 @@
 // FILE: launcher/App/Design/NavRail.axaml.cs
-// WHAT: The nav rail's behaviour: which item is selected, the teal disc springing sideways to it, and the name tag following hover and keyboard focus and resting under the selected item (the concept's moveIndicator, placeTag, restTag).
+// WHAT: The nav rail's behaviour: which item is selected, the teal disc springing sideways to it, and the name tag following hover and keyboard focus and resting under the selected item (the concept's moveIndicator, placeTag, restTag); Phase 6: the rust count badge of an item that has one (Mods: the enabled mods), hidden at 0.
 // ROLE: Design
 // TALKS TO: launcher/App/Design/NavRail.axaml, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/NameTag.cs, launcher/App/Design/Spring.cs
 // EDIT HERE: TagMinimumLeft is the concept's TAG_MIN_X; the item list itself is in launcher/App/Design/NavRail.axaml.
@@ -10,6 +10,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -19,8 +20,10 @@ namespace EEH.Launcher.Design;
 public partial class NavRail : UserControl
 {
     public const string HomeKey = "home";
+    public const string ModsKey = "mods";
     private const double TagMinimumLeft = -16;
     private const string SelectedClass = "selected";
+    private const string CountClass = "rail-count";
 
     private readonly Spring indicator;
     private Button? selected;
@@ -77,6 +80,25 @@ public partial class NavRail : UserControl
         indicator.To(item.Bounds.X);
         RestTag();
     }
+
+    // Phase 6, the concept's .rail .count: the number on an item that has a count badge (Mods: the enabled mods), hidden at 0; a screen reader hears it as
+    // the item's help ("2 mods on"), the item's name stays as it is.
+    public void SetCount(string key, int count)
+    {
+        if (FindItem(key) is not Button item || CountOf(item) is not Border badge || badge.Child is not TextBlock number)
+        {
+            return;
+        }
+        badge.IsVisible = count > 0;
+        number.Text = count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        AutomationProperties.SetHelpText(item, count > 0 ? $"{count} {(count == 1 ? "mod" : "mods")} on" : string.Empty);
+    }
+
+    // The count an item shows now (0 while hidden or when it has no badge).
+    public int ShownCount(string key) =>
+        FindItem(key) is Button item && CountOf(item) is { IsVisible: true, Child: TextBlock number } && int.TryParse(number.Text, out int count) ? count : 0;
+
+    private static Border? CountOf(Button item) => item.GetLogicalDescendants().OfType<Border>().FirstOrDefault(border => border.Classes.Contains(CountClass));
 
     public void SetHomePortrait(Bitmap? portrait)
     {

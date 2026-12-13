@@ -1,0 +1,51 @@
+<!--
+FILE: launcher/App/Screens/ModsBrowseSection.axaml
+WHAT: Layout of the Mods screen's Browse view (BUILD_PROMPT 5.4, the concept's #modsBrowse, plan D.8): the repository rows (built in code), the field to add an index URL with Add, the note that repositories are contacted only on opening or Refresh, the polite status line, and the mods the repositories offer (built in code).
+ROLE: Screens
+TALKS TO: launcher/App/Screens/ModsBrowseSection.axaml.cs, launcher/App/Design/IconGlyph.cs
+EDIT HERE: the words are launcher/App/Screens/ModsBrowseWording.cs; the rows that come from data are built in the code-behind.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.ModsBrowseSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel Spacing="16">
+    <Border Classes="group">
+      <StackPanel x:Name="RepositoryList" />
+    </Border>
+    <DockPanel>
+      <Button x:Name="AddButton" Classes="btn" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Content="Add" AutomationProperties.Name="Add the repository" />
+      <Panel Classes="field-wrap">
+        <Border Classes="field-ring" />
+        <Border Classes="field">
+          <DockPanel>
+            <design:IconGlyph Data="{DynamicResource IconSearch}" Width="14" Height="14" Margin="0,0,8,0" DockPanel.Dock="Left"
+                              VerticalAlignment="Center" Foreground="{DynamicResource Text3Brush}" />
+            <TextBox x:Name="AddressBox" Classes="field-input" PlaceholderText="Add a repository index URL" AutomationProperties.Name="Repository index URL" />
+          </DockPanel>
+        </Border>
+      </Panel>
+    </DockPanel>
+    <Border Classes="note">
+      <DockPanel>
+        <design:IconGlyph Data="{DynamicResource IconAlert}" DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0" />
+        <TextBlock x:Name="OfflineText" TextWrapping="Wrap" />
+      </DockPanel>
+    </Border>
+    <TextBlock x:Name="BrowseStatus" Classes="status-line" Margin="4,0" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+    <StackPanel x:Name="AvailableView">
+      <DockPanel Classes="section-head">
+        <TextBlock Classes="section-title" Text="Available" DockPanel.Dock="Left" Margin="0,0,16,0" />
+        <TextBlock Classes="section-note" Text="Shown with its size and source before anything is downloaded" />
+      </DockPanel>
+      <Border Classes="group">
+        <StackPanel x:Name="AvailableList" />
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

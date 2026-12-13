@@ -1,0 +1,74 @@
+<!--
+FILE: launcher/App/Screens/ModsApplySection.axaml
+WHAT: Layout of the Mods screen's Apply group (BUILD_PROMPT 5.4, plan D.7; not in the concept): the record note with its three ways out (critique C2), the state row (applied, waiting, none, damaged) with Apply now, its progress bar and status line, one row per damaged file with Redeploy and Keep (built in code), and the "Set-aside files" group with Restore and Remove for good (critique M2, built in code).
+ROLE: Screens
+TALKS TO: launcher/App/Screens/ModsApplySection.axaml.cs, launcher/App/Design/IconGlyph.cs
+EDIT HERE: the rows that come from data are built in launcher/App/Screens/ModsApplySection.axaml.cs; the words are launcher/App/Screens/ModsWording.cs.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.ModsApplySection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel Spacing="16">
+    <!-- the mods record is of another folder or does not read (critique C2) -->
+    <Border x:Name="RecordNote" Classes="note warn" IsVisible="False">
+      <DockPanel>
+        <design:IconGlyph Data="{DynamicResource IconAlert}" DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0" />
+        <StackPanel Spacing="8">
+          <TextBlock x:Name="RecordTitle" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock x:Name="RecordText" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="AdoptButton" Classes="btn" Content="Use it here" AutomationProperties.Name="Use the mods record for this game folder" />
+            <Button x:Name="SetAsideButton" Classes="btn" Content="Set it aside" AutomationProperties.Name="Set the mods record aside" />
+            <Button x:Name="RebuildButton" Classes="btn" Content="Rebuild" AutomationProperties.Name="Rebuild the mods record from this game folder" />
+          </StackPanel>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Border Classes="group">
+      <StackPanel>
+        <Border Classes="item">
+          <DockPanel>
+            <Border x:Name="StateIcon" Classes="ico" DockPanel.Dock="Left">
+              <design:IconGlyph x:Name="StateGlyph" Data="{DynamicResource IconPuzzle}" />
+            </Border>
+            <Button x:Name="ApplyButton" Classes="btn btn-primary" DockPanel.Dock="Right" VerticalAlignment="Center" Content="Apply now"
+                    AutomationProperties.Name="Apply mods now" />
+            <StackPanel Margin="12,0" VerticalAlignment="Center">
+              <TextBlock x:Name="StateTitle" Classes="item-title" />
+              <TextBlock x:Name="StateLine" Classes="item-sub" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border x:Name="ProgressRow" Classes="item" IsVisible="False">
+          <StackPanel>
+            <Border Classes="progress">
+              <Border x:Name="ProgressFill" Classes="progress-fill">
+                <Border.RenderTransform>
+                  <ScaleTransform ScaleX="0" />
+                </Border.RenderTransform>
+              </Border>
+            </Border>
+          </StackPanel>
+        </Border>
+        <StackPanel x:Name="DamagedList" />
+      </StackPanel>
+    </Border>
+    <TextBlock x:Name="ApplyStatus" Classes="status-line" Margin="4,0" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+    <!-- critique M2: the bytes a redeploy or a restore set aside -->
+    <StackPanel x:Name="SetAsideView" IsVisible="False">
+      <DockPanel Classes="section-head">
+        <TextBlock Classes="section-title" Text="Set-aside files" DockPanel.Dock="Left" Margin="0,0,16,0" />
+        <TextBlock Classes="section-note" Text="Kept in the launcher's data folder, never in the game folder" />
+      </DockPanel>
+      <Border Classes="group">
+        <StackPanel x:Name="SetAsideList" />
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

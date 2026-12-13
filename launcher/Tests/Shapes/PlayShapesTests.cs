@@ -115,8 +115,11 @@ public class PlayShapesTests
             "\"class\":\"gameplay_modification\",\"title\":\"All heroes available\",\"on\":true,\"locked\":true,\"why\":\"why\"}],\"comfort\":[]," +
             "\"reshade\":\"on\",\"profileReshade\":true,\"display\":{\"width\":1920,\"height\":1080,\"windowed\":false}," +
             "\"resolutions\":[{\"width\":1280,\"height\":720}]," +
-            "\"arguments\":[\"-screen-fullscreen\",\"1\",\"-screen-width\",\"1920\",\"-screen-height\",\"1080\"],\"flagsSupported\":false,\"flagsReason\":null}",
+            "\"arguments\":[\"-screen-fullscreen\",\"1\",\"-screen-width\",\"1920\",\"-screen-height\",\"1080\"],\"flagsSupported\":false,\"flagsReason\":null," +
+            "\"gameplayMods\":null}",
             json);
+        // Phase 6 (decision H1): the enabled gameplay-changing mods in load order, last.
+        Assert.EndsWith(",\"gameplayMods\":[\"test.bravo\"]}", JsonSerializer.Serialize(options with { GameplayMods = ["test.bravo"] }));
     }
 
     [Fact]

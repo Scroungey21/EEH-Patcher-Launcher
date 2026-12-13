@@ -1,5 +1,5 @@
 // FILE: launcher/App/Screens/HomeScreen.axaml.cs
-// WHAT: Home's behaviour (BUILD_PROMPT 5.1): fits the title, shows the Play sprite or its fallback, switches between the Windows and Android clusters, shows the status sentence and the three chips; runs Play off the UI thread on the install the stage found (the step words and then the live timer in the session card, Force quit only after the sheet), shows the one-line summary or the refusal (with one Repair button for PATCH_NOT_READY), and hosts the Android cluster. A pending crash recovery takes over the sentence, after the last session's summary when that session kept its record.
+// WHAT: Home's behaviour (BUILD_PROMPT 5.1): fits the title, shows the Play sprite or its fallback, switches between the Windows and Android clusters, shows the status sentence and the three chips; runs Play off the UI thread on the install the stage found (the step words and then the live timer in the session card, Force quit only after the sheet), shows the one-line summary or the refusal (with one Repair button for PATCH_NOT_READY; Phase 6: the mods count in the summary and Open Mods for a refusal about mods, H2), and hosts the Android cluster. A pending crash recovery takes over the sentence, after the last session's summary when that session kept its record.
 // ROLE: Screens
 // TALKS TO: launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeSessionSection.axaml, launcher/App/Screens/HomeSessionSection.axaml.cs, launcher/App/Screens/HomeSessionWording.cs, launcher/App/Screens/HomeAndroidSection.axaml, launcher/App/Screens/HomeAndroidSection.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/GameFilesPatchWording.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/IconGlyph.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/PlayActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/PlayArguments.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/SessionLine.cs, launcher/Core/Shapes/SessionState.cs, launcher/Core/Shapes/SessionSummary.cs
 // EDIT HERE: the status sentences are the constants in SETUP and StatusSentence; the Play cluster's words are in launcher/App/Screens/HomeSessionWording.cs; every action is a settable Func so the headless tests never start a game.
@@ -56,6 +56,7 @@ public partial class HomeScreen : UserControl
         PlayButton.AddHandler(PointerPressedEvent, (_, _) => keyboardPress = false, RoutingStrategies.Tunnel);
         PlayButton.Click += (_, _) => PlayAsync(keyboardPress ? NavigationMethod.Tab : NavigationMethod.Unspecified);
         RepairButton.Click += (_, _) => RepairAsync();
+        OpenModsButton.Click += (_, _) => ModsChosen?.Invoke(this, EventArgs.Empty);
         Session.ForceQuitChosen += (_, _) => LastForceQuit = AskForceQuitAsync();
         LaunchOptionsButton.Click += (_, _) => LaunchOptionsChosen?.Invoke(this, EventArgs.Empty);
         PatchChip.Click += (_, _) => PatchChipChosen?.Invoke(this, EventArgs.Empty);
@@ -70,6 +71,13 @@ public partial class HomeScreen : UserControl
     public event EventHandler? PatchChipChosen;
 
     public event EventHandler? ProfileChipChosen;
+
+    // Phase 6: Open Mods after a refusal whose way out is in Mods (H2), and a Play that started (Mods holds its writes until SessionEnded).
+    public event EventHandler? ModsChosen;
+
+    public event EventHandler? SessionStarted;
+
+    public Button OpenMods => OpenModsButton;
 
     // Raised when a Play click ends (a refusal or a finished session): the stage reads the saves again and brings the window forward.
     public event EventHandler<ActionResult>? SessionEnded;
@@ -164,7 +172,7 @@ public partial class HomeScreen : UserControl
         if (recoveryPending && !recoveryWaiting && !playing)
         {
             // The note was answered: the last summary or refusal was about it, so Home goes back to the patch state.
-            (sessionSentence, sessionKept, RepairButton.IsVisible) = (null, false, false);
+            (sessionSentence, sessionKept, RepairButton.IsVisible, OpenModsButton.IsVisible) = (null, false, false, false);
         }
         recoveryPending = recoveryWaiting;
         gameStillRunning = recoveryWaiting && gameRunning;
@@ -219,6 +227,7 @@ public partial class HomeScreen : UserControl
         PlayButton.IsEnabled = !busy && installFolder is not null;
         AutomationProperties.SetHelpText(PlayButton, busy ? HomeSessionWording.PlayBusyHelp : installFolder is null ? HomeSessionWording.PlayNoInstallHelp : HomeSessionWording.PlayHelp);
         RepairButton.IsEnabled = !busy;
+        OpenModsButton.IsEnabled = !busy;
     }
 
     // Play: one session at a time, on the install the stage found (never a detect of its own). startedWith: how Play was pressed, so focus moves into the
@@ -239,6 +248,7 @@ public partial class HomeScreen : UserControl
         using var source = new CancellationTokenSource();
         forceQuit = source;
         SetSession(true);
+        SessionStarted?.Invoke(this, EventArgs.Empty);
         var progress = new Progress<ProgressLine>(ShowStep);
         var session = new Progress<SessionLine>(ShowSessionLine);
         var play = PlayAction;
@@ -265,7 +275,7 @@ public partial class HomeScreen : UserControl
         if (on)
         {
             sessionSentence = null;
-            RepairButton.IsVisible = false;
+            (RepairButton.IsVisible, OpenModsButton.IsVisible) = (false, false);
             Session.ShowStarting(HomeSessionWording.StepSentence(PlayActions.CheckingPatchStep));
             Session.Focus(startedWith);
         }
@@ -309,9 +319,10 @@ public partial class HomeScreen : UserControl
     private void ShowOutcome(ActionResult result)
     {
         var summary = result.Ok ? result.Data?.GetValueOrDefault(PlayActions.SessionKey) as SessionSummary : null;
-        sessionSentence = summary?.Sentence ?? HomeSessionWording.RefusalLine(result);
+        sessionSentence = summary is null ? HomeSessionWording.RefusalLine(result) : HomeSessionWording.SummaryLine(summary);
         sessionKept = summary?.SentinelKept == true;
         RepairButton.IsVisible = result.Error?.Code == ErrorCode.PatchNotReady;
+        OpenModsButton.IsVisible = HomeSessionWording.NeedsMods(result.Error?.Code);
         if (summary is not null)
         {
             ToastAction(HomeSessionWording.WelcomeToast);

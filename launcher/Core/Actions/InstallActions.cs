@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/InstallActions.cs
-// WHAT: The Install action group (BUILD_PROMPT 5.2, 7.1): detect finds the game folder and reads its engine line, check-files hashes the baseline's files against the install, Remember stores the folder the user picked, and OpenSteamVerify asks Steam to verify the game files. Never writes in the game folder.
+// WHAT: The Install action group (BUILD_PROMPT 5.2, 7.1): detect finds the game folder and reads its engine line, check-files hashes the baseline's files against the install (Phase 6: a file deployed.json records is expected only with its recorded bytes, deployed files outside the baseline are hashed too, and every deployed file is listed), Remember stores the folder the user picked, and OpenSteamVerify asks Steam to verify the game files. Never writes in the game folder.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstallSource.cs, launcher/Core/Shapes/BaselineEntry.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Rules/InstallRules.cs, launcher/Core/Rules/FileCheckRules.cs, launcher/Core/Connections/GameFolderConnection.cs, launcher/Core/Connections/RestorationFolderConnection.cs, launcher/Core/Connections/SteamConnection.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/ExplorerConnection.cs
+// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstallSource.cs, launcher/Core/Shapes/BaselineEntry.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Rules/InstallRules.cs, launcher/Core/Rules/FileCheckRules.cs, launcher/Core/Connections/GameFolderConnection.cs, launcher/Core/Connections/RestorationFolderConnection.cs, launcher/Core/Connections/SteamConnection.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/ExplorerConnection.cs, launcher/Core/Connections/ModGameFileConnection.cs, launcher/Core/Actions/ModStoreActions.cs, launcher/Core/Shapes/DeployedFile.cs, launcher/Core/Shapes/DeployedState.cs, launcher/Core/Shapes/FileDifferenceKind.cs, launcher/Core/Shapes/ModFileCheck.cs
 // EDIT HERE: the result keys and the user-facing sentences are the constants in SETUP; the search order itself is InstallRules.Candidates.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -21,7 +21,7 @@ public static class InstallActions
     private const string NotFoundInFolder = "There is no epic.exe and epic_Data folder in {0}.";
     private const string NoBaseline = "There is no restoration baseline next to this install, so changes since the restoration started cannot be checked.";
     private const string CheckStopped = "Check files was stopped before it finished; nothing was changed.";
-    private static readonly IReadOnlySet<string> NoModFiles = new HashSet<string>();   // mods own no files until Phase 6 (mods/deployed.json)
+
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // With a path only that folder is looked at (no settings, no registry). Without one: the last used folder, then the Steam libraries. Cheap: no hashing.
@@ -124,23 +124,37 @@ public static class InstallActions
             return problem;
         }
         var clock = Stopwatch.StartNew();
-        IReadOnlyList<FileDifference>? differences = Compare(install.Folder, entries!, progress, cancellation);
+        (IReadOnlyList<DeployedFile> deployed, Dictionary<string, string?> deployedHashes, int total) = DeployedOf(entries!);
+        IReadOnlyList<FileDifference>? differences = Compare(install.Folder, entries!, deployedHashes, total, progress, cancellation);
+        IReadOnlyList<ModFileCheck>? mods = differences is null ? null : ModChecks(install.Folder, entries!, deployed, differences, total, progress);
         if (differences is null)
         {
             DataFolderConnection.AppendLogLine($"InstallActions.CheckFiles: stopped by the user after {clock.Elapsed.TotalSeconds:0.0} s");
             return ActionResult.Failure(ErrorCode.Cancelled, CheckStopped);
         }
-        FileCheckResult result = FileCheckRules.Summarize(baseline!, entries!.Count, differences);
+        FileCheckResult result = FileCheckRules.Summarize(baseline!, entries!.Count, differences, deployedHashes, deployed.Count == 0 ? null : mods);
         DataFolderConnection.AppendLogLine(
             $"InstallActions.CheckFiles: hashed {result.Checked} files of {baseline} in {clock.Elapsed.TotalSeconds:0.0} s: " +
             $"{result.Expected.Count} expected, {result.Volatile.Count} volatile, {result.Unexpected.Count} unexpected");
         return ActionResult.Success(new Dictionary<string, object?> { [InstallKey] = install, [FilesKey] = result });
     }
 
-    // The newest baseline's name and rows, or the failure to return (BASELINE_MISSING or BASELINE_INVALID).
-    private static (string? Name, IReadOnlyList<BaselineEntry>? Entries, ActionResult? Problem) LoadBaseline(Install install)
+    // Phase 6: the deployed files (the record read checked: one path named twice in different case is unusable, review finding 32, so each path is one
+    // key), each one's expected hash (null while unfinished), and the progress total: the baseline rows plus the deployed files outside it, counted once.
+    private static (IReadOnlyList<DeployedFile> Deployed, Dictionary<string, string?> Hashes, int Total) DeployedOf(IReadOnlyList<BaselineEntry> entries)
     {
-        string? restoration = install.RestorationFolder;
+        IReadOnlyList<DeployedFile> deployed = ModStoreActions.ReadRecord().Record?.Files ?? [];
+        var hashes = deployed.ToDictionary(file => file.Path, file => file.State == DeployedState.Deployed ? file.Sha256 : null, StringComparer.OrdinalIgnoreCase);
+        var baseline = new HashSet<string>(entries.Select(entry => entry.Path), StringComparer.OrdinalIgnoreCase);
+        return (deployed, hashes, entries.Count + deployed.Count(file => !baseline.Contains(file.Path)));
+    }
+
+    // The newest baseline's name and rows, or the failure to return (BASELINE_MISSING or BASELINE_INVALID).
+    private static (string? Name, IReadOnlyList<BaselineEntry>? Entries, ActionResult? Problem) LoadBaseline(Install install) => BaselineIn(install.RestorationFolder);
+
+    // The newest baseline of a restoration folder (null: none), as LoadBaseline; the one lookup of check-files and BaselineHashes.
+    private static (string? Name, IReadOnlyList<BaselineEntry>? Entries, ActionResult? Problem) BaselineIn(string? restoration)
+    {
         string? name = restoration is null ? null : FileCheckRules.NewestBaseline(RestorationFolderConnection.BaselineFolderNames(restoration), DateTime.Now);
         if (restoration is null || name is null || !RestorationFolderConnection.BaselineExists(restoration, name))
         {
@@ -152,7 +166,9 @@ public static class InstallActions
     }
 
     // The differences in manifest order; null when the token was cancelled before the last file.
-    private static IReadOnlyList<FileDifference>? Compare(string folder, IReadOnlyList<BaselineEntry> entries, IProgress<ProgressLine>? progress, CancellationToken cancellation)
+    // The progress total also counts the deployed files outside the baseline (hashed after it, Phase 6).
+    private static IReadOnlyList<FileDifference>? Compare(string folder, IReadOnlyList<BaselineEntry> entries, IReadOnlyDictionary<string, string?> deployedHashes, int total,
+        IProgress<ProgressLine>? progress, CancellationToken cancellation)
     {
         var differences = new List<FileDifference>();
         for (int index = 0; index < entries.Count; index++)
@@ -161,19 +177,48 @@ public static class InstallActions
             {
                 return null;
             }
-            progress?.Report(new ProgressLine(HashingStep, index, entries.Count));
+            progress?.Report(new ProgressLine(HashingStep, index, total));
             BaselineEntry entry = entries[index];
             string? actual = GameFolderConnection.Sha256OfGameFile(folder, entry.Path);
             bool present = actual is not null || GameFolderConnection.GameFileExists(folder, entry.Path);
             long? size = present ? GameFolderConnection.SizeOfGameFile(folder, entry.Path) : null;
-            FileDifference? difference = FileCheckRules.Compare(entry, actual, size, present, FileCheckRules.OwnerOf(entry.Path, NoModFiles));
+            FileDifference? difference = FileCheckRules.Compare(entry, actual, size, present, FileCheckRules.OwnerOf(entry.Path, deployedHashes));
             if (difference is not null)
             {
                 differences.Add(difference);
             }
         }
-        progress?.Report(new ProgressLine(HashingStep, entries.Count, entries.Count));
         return differences;
+    }
+
+    // Phase 6: every deployed file with its state; a baseline row's hash is taken from the comparison, a file outside the baseline is hashed now.
+    private static IReadOnlyList<ModFileCheck> ModChecks(string folder, IReadOnlyList<BaselineEntry> entries, IReadOnlyList<DeployedFile> deployed,
+        IReadOnlyList<FileDifference> differences, int total, IProgress<ProgressLine>? progress)
+    {
+        var checks = new List<ModFileCheck>();
+        int done = entries.Count;
+        foreach (DeployedFile file in deployed)
+        {
+            BaselineEntry? row = entries.FirstOrDefault(entry => string.Equals(entry.Path, file.Path, StringComparison.OrdinalIgnoreCase));
+            FileDifference? difference = differences.FirstOrDefault(item => string.Equals(item.Path, file.Path, StringComparison.OrdinalIgnoreCase));
+            (bool present, string? actual, _, _, _) = row is null ? ModGameFileConnection.Read(folder, file.Path) : (difference?.Kind != FileDifferenceKind.Missing, difference is null ? row.Sha256 : difference.ActualSha256, null, true, false);
+            done += row is null ? 1 : 0;
+            progress?.Report(new ProgressLine(HashingStep, Math.Min(done, total), total));
+            checks.Add(FileCheckRules.ModCheckOf(file.Path, file.Owner, file.State == DeployedState.Deployed ? file.Sha256 : null, actual, present));
+        }
+        progress?.Report(new ProgressLine(HashingStep, total, total));
+        return checks;
+    }
+
+    // Phase 6: path -> SHA-256 of the newest baseline next to an install (empty for a plain Steam install or a baseline that does not read).
+    internal static IReadOnlyDictionary<string, string> BaselineHashes(string installFolder)
+    {
+        var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (BaselineEntry row in BaselineIn(GameFolderConnection.RestorationFolder(installFolder)).Entries ?? [])
+        {
+            hashes[row.Path] = row.Sha256;
+        }
+        return hashes;
     }
 
     // ===== 3. RUN: what executes when this file is used =====

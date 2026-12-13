@@ -1,7 +1,7 @@
 // FILE: launcher/Tests/Rules/FileCheckRulesTests.cs
 // WHAT: Tests the check-files rules: file owners, the unchanged, changed and missing comparison, the split into expected, volatile and unexpected, the newest baseline and the manifest checks.
 // ROLE: Tests
-// TALKS TO: launcher/Core/Rules/FileCheckRules.cs, launcher/Core/Shapes/BaselineEntry.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileDifferenceKind.cs, launcher/Core/Shapes/FileOwner.cs
+// TALKS TO: launcher/Core/Rules/FileCheckRules.cs, launcher/Core/Shapes/BaselineEntry.cs, launcher/Core/Shapes/FileCheckResult.cs, launcher/Core/Shapes/FileDifference.cs, launcher/Core/Shapes/FileDifferenceKind.cs, launcher/Core/Shapes/FileOwner.cs, launcher/Core/Shapes/ModFileCheck.cs, launcher/Core/Shapes/ModFileCheckState.cs, launcher/Core/Shapes/DeployedOwner.cs
 
 using EEH.Core.Rules;
 using EEH.Core.Shapes;
@@ -13,7 +13,7 @@ public class FileCheckRulesTests
 {
     private const string HashA = "722341E5D12A0BEADC3B5FC9CE5F019C5D7698C96D5F0C5ECB1270B5EA2E59F3";
     private const string HashB = "7DEA6F83B04B54EB65CA92E80D67BA65444B22EDA580584596F95BC01DBC04CC";
-    private static readonly IReadOnlySet<string> NoMods = new HashSet<string>();
+    private static readonly IReadOnlyDictionary<string, string?> NoMods = new Dictionary<string, string?>();
     private static readonly DateTime Now = new(2026, 12, 6, 12, 0, 0);
 
     [Theory]
@@ -31,7 +31,7 @@ public class FileCheckRulesTests
     [Fact]
     public void AModFileIsOwnedByTheMod()
     {
-        Assert.Equal(FileOwner.Mod, FileCheckRules.OwnerOf("epic_Data/sharedassets2.assets", new HashSet<string> { @"EPIC_DATA\sharedassets2.assets" }));
+        Assert.Equal(FileOwner.Mod, FileCheckRules.OwnerOf("epic_Data/sharedassets2.assets", new Dictionary<string, string?> { [@"EPIC_DATA\sharedassets2.assets"] = HashB }));
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class FileCheckRulesTests
         FileDifference missing = new("epic_Data/Managed/EEHOffline.dll", FileDifferenceKind.Missing, FileOwner.Patch, HashA, null, 1, null);
         FileDifference unreadable = missing with { Kind = FileDifferenceKind.Unreadable, ActualSize = 1 };
 
-        FileCheckResult result = FileCheckRules.Summarize("b", 156, [changed, missing, unreadable]);
+        FileCheckResult result = FileCheckRules.Summarize("b", 156, [changed, missing, unreadable], NoMods);
 
         Assert.Equal([changed], result.Expected);
         Assert.Equal([missing, unreadable], result.Unexpected);
@@ -99,7 +99,7 @@ public class FileCheckRulesTests
             new("epic.exe", FileDifferenceKind.Changed, FileOwner.Unowned, HashA, HashB, 1, 1),
         ];
 
-        FileCheckResult result = FileCheckRules.Summarize("baseline_20261205_174743", 156, differences);
+        FileCheckResult result = FileCheckRules.Summarize("baseline_20261205_174743", 156, differences, new Dictionary<string, string?> { ["epic_Data/sharedassets2.assets"] = HashB });
 
         Assert.Equal("baseline_20261205_174743", result.Baseline);
         Assert.Equal(156, result.Checked);
@@ -107,6 +107,34 @@ public class FileCheckRulesTests
         Assert.Equal([differences[0], differences[3]], result.Expected);
         Assert.Equal([differences[2]], result.Volatile);
         Assert.Equal([differences[1], differences[4]], result.Unexpected);
+    }
+
+    // Phase 6: a changed mod file is expected only with the bytes deployed.json records; other bytes were changed outside the launcher.
+    [Fact]
+    public void AModFileWithOtherBytesThanTheRecordIsUnexpected()
+    {
+        FileDifference modded = new("epic_Data/sharedassets2.assets", FileDifferenceKind.Changed, FileOwner.Mod, HashA, HashB, 1, 1);
+        var deployed = new Dictionary<string, string?> { ["EPIC_DATA/sharedassets2.assets"] = HashA };
+
+        FileCheckResult result = FileCheckRules.Summarize("b", 2, [modded], deployed);
+
+        Assert.Empty(result.Expected);
+        Assert.Equal([modded], result.Unexpected);
+    }
+
+    [Theory]
+    [InlineData("A", true, ModFileCheckState.Ok)]
+    [InlineData("B", true, ModFileCheckState.Damaged)]
+    [InlineData(null, true, ModFileCheckState.Damaged)]
+    [InlineData(null, false, ModFileCheckState.Missing)]
+    public void ADeployedFileIsOkDamagedOrMissing(string? actual, bool present, ModFileCheckState state)
+    {
+        string? hash = actual is null ? null : actual == "A" ? HashA : HashB;
+
+        ModFileCheck check = FileCheckRules.ModCheckOf("epic_Data/level1", new DeployedOwner("local.demo", "1.0.0"), HashA.ToLowerInvariant(), hash, present);
+
+        Assert.Equal(state, check.State);
+        Assert.Equal(HashA, check.ExpectedSha256);
     }
 
     [Fact]

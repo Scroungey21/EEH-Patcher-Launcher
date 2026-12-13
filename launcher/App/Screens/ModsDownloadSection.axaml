@@ -1,0 +1,30 @@
+<!--
+FILE: launcher/App/Screens/ModsDownloadSection.axaml
+WHAT: Layout of the download sheet's content (BUILD_PROMPT 5.4 "every download is shown with source and size before it starts", plan D.8; not in the concept): the download address in mono, the SHA-256 line, and while it runs the concept's .progress bar with its step words.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/ModsDownloadSection.axaml.cs
+EDIT HERE: the sheet's title, body (size and host) and buttons are set by launcher/App/Screens/ModsDownloadSection.axaml.cs through the stage's sheet.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="EEH.Launcher.Screens.ModsDownloadSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel Spacing="8" Margin="0,8,0,0">
+    <TextBlock x:Name="AddressText" Classes="mono" TextWrapping="Wrap" Foreground="{DynamicResource Text2Brush}" />
+    <TextBlock x:Name="HashText" Classes="item-sub" />
+    <StackPanel x:Name="ProgressView" IsVisible="False">
+      <Border Classes="progress" Margin="0,8,0,0">
+        <Border x:Name="ProgressFill" Classes="progress-fill">
+          <Border.RenderTransform>
+            <ScaleTransform ScaleX="0" />
+          </Border.RenderTransform>
+        </Border>
+      </Border>
+      <TextBlock x:Name="StepText" Classes="status-line" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

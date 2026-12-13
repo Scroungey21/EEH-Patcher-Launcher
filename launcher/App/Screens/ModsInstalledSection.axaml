@@ -1,0 +1,31 @@
+<!--
+FILE: launcher/App/Screens/ModsInstalledSection.axaml
+WHAT: Layout of the Mods screen's load order (BUILD_PROMPT 5.4, the concept's #modList): one group holding the reorderable rows (built in code) or the row saying none is installed, and the polite status line for moves, refusals and saves.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/ModsInstalledSection.axaml.cs, launcher/App/Design/ReorderList.cs
+EDIT HERE: the rows themselves are built in launcher/App/Screens/ModsInstalledSection.axaml.cs; their look is launcher/App/Design/ModsStyles.axaml.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.ModsInstalledSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel Spacing="8">
+    <Border Classes="group">
+      <Panel>
+        <design:ReorderList x:Name="Rows" AutomationProperties.Name="Load order" />
+        <Border x:Name="NothingRow" Classes="item" IsVisible="False">
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="NothingTitle" Classes="item-title" />
+            <TextBlock x:Name="NothingLine" Classes="item-sub" />
+          </StackPanel>
+        </Border>
+      </Panel>
+    </Border>
+    <TextBlock x:Name="OrderStatus" Classes="status-line" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+  </StackPanel>
+</UserControl>

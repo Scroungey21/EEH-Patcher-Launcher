@@ -1,5 +1,5 @@
 // FILE: launcher/Tests/Screens/GameplayScreenTests.cs
-// WHAT: Headless tests of the Gameplay and graphics screen with stubbed launch-options, graphics-set and gameplay-set actions (no install, profile or d3d9.dll is ever touched): no install says to choose one with every control off, the Locked-on rows with their badge, built-in line and switches nobody can move, Custom shown with the one-paragraph note and the core's reason while the patch cannot switch, the empty-list row, Phase 5 switches (a flip calls gameplay-set with that key, a refused flip goes back, the unlock-all row says how the premium heroes are earned, an ordinary row reads "<patch>, optional" with its help text) and the Mode segment (both choosable, a choice calls gameplay-set with the mode), the ReShade switch showing the folder's state and off for not installed and conflict, a ReShade, resolution or window change calling graphics-set on the install with only what changed, a refused change putting the shown state back with the core's sentence, and the mode handed to Home.
+// WHAT: Headless tests of the Gameplay and graphics screen with stubbed launch-options, graphics-set and gameplay-set actions (no install, profile or d3d9.dll is ever touched): no install says to choose one with every control off, the Locked-on rows with their badge, built-in line and switches nobody can move, Custom shown with the one-paragraph note and the core's reason while the patch cannot switch, the empty-list row, Phase 5 switches (a flip calls gameplay-set with that key, a refused flip goes back, the unlock-all row says how the premium heroes are earned, an ordinary row reads "<patch>, optional" with its help text) and the Mode segment (both choosable, a choice calls gameplay-set with the mode), the ReShade switch showing the folder's state and off for not installed and conflict, a ReShade, resolution or window change calling graphics-set on the install with only what changed, a refused change putting the shown state back with the core's sentence, the mode handed to Home, and (Phase 6, decision H1) Faithful asking before it switches gameplay mods off, with Open Mods enabled.
 // ROLE: Tests
 // TALKS TO: launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/GameplayWording.cs, launcher/App/Design/SwitchControl.cs, launcher/App/Design/Spring.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/ProfileDisplay.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/GameplayArguments.cs, launcher/Core/Rules/GameplayRules.cs, launcher/Core/Actions/FlagsActions.cs
 // EDIT HERE: Options builds the launch options a test needs (two locked Gameplay rows, one Comfort row, the patch unable to switch, ReShade off, 1920 x 1080 fullscreen).
@@ -204,6 +204,40 @@ public sealed class GameplayScreenTests
         Assert.Equal(Avalonia.Automation.Peers.AutomationControlType.Group, peer.GetAutomationControlType());
         Assert.True(peer.IsControlElement());
         Assert.True(screen.LeverOf(Roll.Patch)!.IsChecked);
+    }
+
+    // Phase 6, Faithful means none (H1): with gameplay mods on, Faithful asks first naming them; No puts Custom back and changes nothing, yes calls gameplay-set.
+    [AvaloniaFact]
+    public void FaithfulAsksBeforeSwitchingGameplayModsOff()
+    {
+        var screen = Open(Options(gameplay: [Rate], comfort: [], flagsSupported: true) with { GameplayMods = ["Bravo"] });
+        var asked = new List<(string Title, string Body)>();
+        bool answer = false;
+        screen.ConfirmAction = (title, body, _, _) =>
+        {
+            asked.Add((title, body));
+            return Task.FromResult(answer);
+        };
+        var calls = new List<GameplayArguments>();
+        screen.SetGameplayAction = wanted =>
+        {
+            calls.Add(wanted);
+            return Found(Options(gameplay: [Rate with { On = false }], comfort: [], flagsSupported: true));
+        };
+        bool saved = false;
+        screen.ModeSaved += (_, _) => saved = true;
+        screen.Mode.Choose(GameplayWording.FaithfulKey);
+        GameFilesScreenTests.Wait(screen.LastChange);
+        Assert.Equal([(GameplayWording.FaithfulModsTitle, GameplayWording.FaithfulModsBody(["Bravo"]))], asked);
+        Assert.Contains("Bravo is switched off", asked[0].Body);
+        Assert.Empty(calls);
+        Assert.Equal(GameplayWording.CustomKey, screen.Mode.SelectedKey);
+        answer = true;
+        screen.Mode.Choose(GameplayWording.FaithfulKey);
+        GameFilesScreenTests.Wait(screen.LastChange);
+        Assert.Equal([new GameplayArguments(Path: Folder, Mode: GameplayWording.FaithfulKey)], calls);
+        Assert.True(saved);
+        Assert.True(screen.FindControl<Button>("ModsButton")!.IsEnabled);
     }
 
     // The ReShade switch shows the folder's state: off and disabled with the reason when d3d9.dll is missing or both names exist.

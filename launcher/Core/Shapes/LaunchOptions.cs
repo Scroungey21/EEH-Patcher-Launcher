@@ -13,7 +13,8 @@ namespace EEH.Core.Shapes;
 // (patched_verified by a verify record) and the switch catalogue ships with it: only then are the rows switches and does Play accept a profile with a switch off;
 // FlagsReason says why not (null when supported). ReShade is the game folder's state now (the profile's wish is applied at Play). Resolutions is what
 // the Display select offers: the monitor's modes when they can be read, else the concept's three. Arguments is the exact list Play passes to epic.exe,
-// in restoration/tools/eeh/game.py's order (-screen-fullscreen, -screen-width, -screen-height).
+// in restoration/tools/eeh/game.py's order (-screen-fullscreen, -screen-width, -screen-height). GameplayMods (Phase 6, H1) names the enabled mods of class
+// gameplay_modification in load order (null or empty when none): they make the mode Custom, and choosing Faithful switches them off after a question.
 public sealed record LaunchOptions(
     [property: JsonPropertyName("profileId"), JsonPropertyOrder(1)] string ProfileId,
     [property: JsonPropertyName("mode"), JsonPropertyOrder(2)] GameplayMode Mode,
@@ -26,7 +27,8 @@ public sealed record LaunchOptions(
     [property: JsonPropertyName("resolutions"), JsonPropertyOrder(9)] IReadOnlyList<DisplayResolution> Resolutions,
     [property: JsonPropertyName("arguments"), JsonPropertyOrder(10)] IReadOnlyList<string> Arguments,
     [property: JsonPropertyName("flagsSupported"), JsonPropertyOrder(11)] bool FlagsSupported = false,
-    [property: JsonPropertyName("flagsReason"), JsonPropertyOrder(12)] string? FlagsReason = null)
+    [property: JsonPropertyName("flagsReason"), JsonPropertyOrder(12)] string? FlagsReason = null,
+    [property: JsonPropertyName("gameplayMods"), JsonPropertyOrder(13)] IReadOnlyList<string>? GameplayMods = null)
 {
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // (none: a record only)

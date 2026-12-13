@@ -35,4 +35,6 @@ EDIT HERE: an icon is one StreamGeometry; SVG circles and rounded rectangles are
   <StreamGeometry x:Key="IconCheck">M5.5,12.5 L9.5,16.5 L18.5,7.5</StreamGeometry>
   <StreamGeometry x:Key="IconLock">M7.5,10.5 H16.5 A2,2 0 0 1 18.5,12.5 V18 A2,2 0 0 1 16.5,20 H7.5 A2,2 0 0 1 5.5,18 V12.5 A2,2 0 0 1 7.5,10.5 Z M8.5,10.5 V8 A3.5,3.5 0 0 1 15.5,8 V10.5</StreamGeometry>
   <StreamGeometry x:Key="IconSearch">M5,11 A6,6 0 1 0 17,11 A6,6 0 1 0 5,11 M20,20 L15.5,15.5</StreamGeometry>
+  <!-- the concept's grip: six dots of radius 1.6, drawn filled (IconGlyph.IsFilled) -->
+  <StreamGeometry x:Key="IconGrip">M7.4,6 A1.6,1.6 0 1 0 10.6,6 A1.6,1.6 0 1 0 7.4,6 Z M13.4,6 A1.6,1.6 0 1 0 16.6,6 A1.6,1.6 0 1 0 13.4,6 Z M7.4,12 A1.6,1.6 0 1 0 10.6,12 A1.6,1.6 0 1 0 7.4,12 Z M13.4,12 A1.6,1.6 0 1 0 16.6,12 A1.6,1.6 0 1 0 13.4,12 Z M7.4,18 A1.6,1.6 0 1 0 10.6,18 A1.6,1.6 0 1 0 7.4,18 Z M13.4,18 A1.6,1.6 0 1 0 16.6,18 A1.6,1.6 0 1 0 13.4,18 Z</StreamGeometry>
 </ResourceDictionary>

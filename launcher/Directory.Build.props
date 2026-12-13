@@ -8,7 +8,7 @@ EDIT HERE: the Version line, at every phase stop (BUILD_PROMPT section 13): <ful
 <Project>
   <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
   <PropertyGroup>
-    <Version>0.0.2</Version>
+    <Version>0.0.3</Version>
   </PropertyGroup>
 
   <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->

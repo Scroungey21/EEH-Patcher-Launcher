@@ -1,5 +1,5 @@
 // FILE: launcher/Tests/Screens/GameFilesPatchSectionTests.cs
-// WHAT: Headless tests of the Game files patch section with stubbed actions (no game folder is ever touched): which buttons each state offers, Verify's steps and verdict, Remove patch and Roll back asking the sheet first (nothing runs on Cancel), the toasts, the Roll back list (newest first, deploy backups included, the files in place not offered), GAME_RUNNING shown plainly, everything off while an operation or Check files runs, late progress never overwriting the result, the interrupted operation said once (the note only labels its buttons), the status line hidden while empty, the seconds shown while an operation runs, a roll back's backup titled with its own time and its target on its own line, the help text of the roll back that would change nothing, and the row of a backup whose record cannot be read.
+// WHAT: Headless tests of the Game files patch section with stubbed actions (no game folder is ever touched): which buttons each state offers, Verify's steps and verdict, Remove patch and Roll back asking the sheet first (nothing runs on Cancel), the toasts, the Roll back list (newest first, deploy backups included, the files in place not offered), GAME_RUNNING shown plainly, everything off while an operation or Check files runs, late progress never overwriting the result, the interrupted operation said once (the note only labels its buttons), the status line hidden while empty, the seconds shown while an operation runs, a roll back's backup titled with its own time and its target on its own line, the help text of the roll back that would change nothing, the row of a backup whose record cannot be read, and (Phase 6) Remove patch passing the sheet's "Also revert all mods first" switch on.
 // ROLE: Tests
 // TALKS TO: launcher/App/Screens/GameFilesPatchSection.axaml, launcher/App/Screens/GameFilesPatchSection.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/Tests/Screens/GameFilesScreenTests.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Actions/BackupActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Rules/PatchStateRules.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstallSource.cs, launcher/Core/Shapes/PatchEvidence.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/BackupEntry.cs, launcher/Core/Shapes/BackupFile.cs, launcher/Core/Shapes/BackupKind.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/PatchOperationResult.cs, launcher/Core/Shapes/PatchCounts.cs, launcher/Core/Shapes/PatchOutcome.cs, launcher/Core/Shapes/PatchState.cs, launcher/Core/Shapes/FileChange.cs, launcher/Core/Shapes/VerifyResult.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/App/Screens/GameFilesPatchWording.cs
 // EDIT HERE: the install folder is one that does not exist (C:\eeh-no-such-install), and GameFilesScreenTests.Open stubs every action to fail the test when called; a test opts in to the ones it needs.
@@ -141,11 +141,38 @@ public sealed class GameFilesPatchSectionTests
         Assert.False(Named<TextBlock>(section, "OperationStatus").IsVisible);
         BackupEntry made = Backup("20261206_170556", BackupKind.Launcher, Removal, PatchOperation.RemovePatch, Live, Helper, PatchState.PatchedVerified);
         section.ConfirmAction = (_, _, _, _) => Task.FromResult(true);
-        section.RemovePatchAction = (folder, _) => Operation(PatchOperation.RemovePatch, made);
+        section.RemovePatchAction = (folder, _, _) => Operation(PatchOperation.RemovePatch, made);
         GameFilesScreenTests.Wait(section.RemovePatchAsync());
         Assert.Equal("Patch removed. The replaced files are kept as the newest backup.", Status(section));
         Assert.True(Named<TextBlock>(section, "OperationStatus").IsVisible);
         Assert.Equal(["Patch removed"], toasts);
+    }
+
+    // Phase 6: while mods own game files, Remove patch's sheet carries "Also revert all mods first" (on); the switch's answer goes to remove-patch.
+    [AvaloniaFact]
+    public void RemovePatchPassesTheRevertModsSwitchOn()
+    {
+        var (_, section) = Open(State());
+        section.ModsApplied = true;
+        var asked = new List<(string Option, bool On)>();
+        bool answer = true;
+        section.ConfirmWithOptionAction = (_, _, _, _, option, on) =>
+        {
+            asked.Add((option, on));
+            return Task.FromResult((true, answer));
+        };
+        var reverts = new List<bool>();
+        section.RemovePatchAction = (_, revert, _) =>
+        {
+            reverts.Add(revert);
+            return Operation(PatchOperation.RemovePatch, null);
+        };
+        GameFilesScreenTests.Wait(section.RemovePatchAsync());
+        answer = false;
+        GameFilesScreenTests.Wait(section.RemovePatchAsync());
+        Assert.Equal([(GameFilesPatchWording.RevertModsOption, true), (GameFilesPatchWording.RevertModsOption, true)], asked);
+        Assert.Equal([true, false], reverts);
+        Assert.Equal("Also revert all mods first", GameFilesPatchWording.RevertModsOption);
     }
 
     // The list is shown in the action's order (newest first) with the deploy backups; the backup equal to the files in place is not offered.
@@ -199,7 +226,7 @@ public sealed class GameFilesPatchSectionTests
         Button remove = Named<Button>(section, "RemovePatchButton");
         remove.Focus(Avalonia.Input.NavigationMethod.Tab);
         section.ConfirmAction = (_, _, _, _) => Task.FromResult(true);
-        section.RemovePatchAction = (_, _) => Operation(PatchOperation.RemovePatch, null);
+        section.RemovePatchAction = (_, _, _) => Operation(PatchOperation.RemovePatch, null);
         screen.PatchChanged += (_, _) => screen.Show(State(PatchState.Original, helper: null));
         GameFilesScreenTests.Wait(section.RemovePatchAsync());
         GameFilesScreenTests.Wait(section.BackupsLoading);

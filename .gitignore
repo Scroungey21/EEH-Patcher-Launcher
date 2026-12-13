@@ -65,3 +65,11 @@ launcher/concept/assets/
 
 # Per-phase test builds of the launcher (launcher/releases/EEH-Launcher-v<version>), never committed
 launcher/releases/
+
+# Local tool environments (UnityPy venv for building test texture mods, Phase 6); never committed
+.tools/
+/restoration/runs
+/restoration
+/launcher/Tests
+/launcher/Tests
+/launcher/Tests
