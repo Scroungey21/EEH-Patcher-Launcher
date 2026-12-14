@@ -272,6 +272,14 @@ partial class Program
             purchased.Body.GetILProcessor().InsertAfter(grant, Instruction.Create(OpCodes.Call, Hook("SaveProgress")));
         });
 
+        ApplyAndroid("save locally sold items after removal", () =>
+        {
+            var sold = Method("Inventory", "OnSellItemHandler");
+            var removal = sold.Body.Instructions.Single(instruction =>
+                instruction.Operand is MethodReference called && called.DeclaringType.Name == "Inventory" && called.Name == "RemoveItem");
+            sold.Body.GetILProcessor().InsertAfter(removal, Instruction.Create(OpCodes.Call, Hook("SaveProgress")));
+        });
+
         ApplyAndroid("local progress and Android background saves", () =>
         {
             var syncProgress = Method("AccountProgress", "SynchronizeWithServer");

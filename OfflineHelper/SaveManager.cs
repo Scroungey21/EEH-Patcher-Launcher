@@ -16,6 +16,10 @@ namespace EEHOffline
     {
         private const int LifePotionBaseId = 22;
         private const int ManaPotionBaseId = 23;
+        private const int LifePotionFivePackId = 24;
+        private const int LifePotionTenPackId = 25;
+        private const int ManaPotionFivePackId = 26;
+        private const int ManaPotionTenPackId = 27;
 
         private static Assembly _asm;
         private static Assembly Asm
@@ -316,11 +320,28 @@ namespace EEHOffline
 
             // serialize the bought item; the client's OnBuyItemHandler grants it via AddGeneratedItems
             int count = (int)baseItem.GetType().GetField("defaultItemOrCount").GetValue(baseItem);
-            // The catalogue stores zero for a single potion, but the grant handler uses it as a literal count.
-            if (count == 0 && (itemId == LifePotionBaseId || itemId == ManaPotionBaseId))
-                count = 1;
+            int grantId = itemId;
+            // AddGeneratedItems credits potion counters only for the two single-potion IDs.
+            switch (itemId)
+            {
+                case LifePotionBaseId:
+                case ManaPotionBaseId:
+                    if (count == 0)
+                        count = 1;
+                    break;
+                case LifePotionFivePackId:
+                case LifePotionTenPackId:
+                    grantId = LifePotionBaseId;
+                    count = itemId == LifePotionFivePackId ? 5 : 10;
+                    break;
+                case ManaPotionFivePackId:
+                case ManaPotionTenPackId:
+                    grantId = ManaPotionBaseId;
+                    count = itemId == ManaPotionFivePackId ? 5 : 10;
+                    break;
+            }
             var createM = invGameItemT.GetMethod("Create", BindingFlags.Static | BindingFlags.Public);
-            object gameItem = createM.Invoke(null, new object[] { itemId, count });
+            object gameItem = createM.Invoke(null, new object[] { grantId, count });
             respParams[Wire.C_ListOfItem] = new List<Dictionary<byte, object>> { Wire.ItemDict(gameItem) };
 
             Debug.Log("[LocalServer] BuyItem: sold " + itemName + " (id=" + itemId + ") x" + count + " for " + pGold + "g/" + pCrystal + "c/" + pTeeth
