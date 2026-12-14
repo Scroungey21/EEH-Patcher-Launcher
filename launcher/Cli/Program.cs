@@ -29,6 +29,7 @@ public static class Program
     private static readonly Dictionary<string, Func<JsonElement, JsonLineProgress, ActionResult>> Commands = new()
     {
         [VersionCommand] = WithArguments<EmptyArguments>((arguments, progress) => HealthActions.GetVersion()),
+        ["health"] = WithArguments<InstallArguments>((arguments, progress) => HealthActions.Read(arguments.Path)),
         ["detect"] = WithArguments<InstallArguments>((arguments, progress) => InstallActions.Detect(arguments.Path)),
         ["check-files"] = WithArguments<InstallArguments>((arguments, progress) => InstallActions.CheckFiles(arguments.Path, progress)),
         ["patch-state"] = WithArguments<InstallArguments>((arguments, progress) => PatchActions.GetPatchState(arguments.Path)),

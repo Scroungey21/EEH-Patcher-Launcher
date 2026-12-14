@@ -1,0 +1,76 @@
+<!--
+FILE: launcher/App/Screens/HealthScreen.axaml
+WHAT: Shows the dated restoration benchmark, category scores and open issues.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/HealthScreen.axaml.cs, launcher/Core/Shapes/HealthCategory.cs, launcher/Core/Shapes/HealthIssue.cs
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shapes="using:EEH.Core.Shapes" x:Class="EEH.Launcher.Screens.HealthScreen">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- Functions live in the code-behind. -->
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel Spacing="16">
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Classes="section-title" Text="Restoration benchmark" TextWrapping="Wrap" VerticalAlignment="Center"
+                 AutomationProperties.HeadingLevel="2" />
+      <Button Grid.Column="1" x:Name="RefreshButton" Classes="btn" Content="Refresh"
+              AutomationProperties.Name="Refresh health report" Margin="12,0,0,0" />
+    </Grid>
+    <TextBlock x:Name="RefreshStatus" Classes="status-line" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <Border x:Name="BenchmarkGroup" Classes="group" IsVisible="False" Padding="16">
+      <StackPanel Spacing="12">
+        <StackPanel Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock x:Name="OverallScore" FontFamily="{DynamicResource FontDisplay}" FontSize="40"
+                       FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
+            <TextBlock Text="out of 100" Classes="item-title" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+          </StackPanel>
+          <TextBlock x:Name="BenchmarkDetails" Classes="item-sub" TextWrapping="Wrap" />
+          <TextBlock x:Name="StaleNotice" Classes="item-sub" Text="The test ledger has been updated since this snapshot."
+                     TextWrapping="Wrap" IsVisible="False" />
+        </StackPanel>
+        <ItemsControl x:Name="CategoryRows">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="shapes:HealthCategory">
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,5">
+                <StackPanel Spacing="2" Margin="0,0,12,0">
+                  <TextBlock Text="{Binding Title}" Classes="item-title" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Weight, StringFormat='{}{0:0.#}% of overall score'}" Classes="item-sub" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding Score, StringFormat='{}{0:0.##} / 100'}" Classes="item-title" VerticalAlignment="Center" />
+                <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Maximum="100" Value="{Binding Score}" Margin="0,4,0,0" Height="5"
+                             Foreground="{DynamicResource LinkBrush}" Background="{DynamicResource LineStrongBrush}"
+                             AutomationProperties.Name="{Binding Title}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="item-sub" Text="Only features whose latest automated test passed count."
+                   TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+    <TextBlock x:Name="BenchmarkNotice" TextWrapping="Wrap" Classes="status-line" IsVisible="False" />
+    <StackPanel x:Name="IssueSection" Spacing="8" IsVisible="False">
+      <TextBlock x:Name="IssueHeading" Classes="section-title" Text="Open issues" AutomationProperties.HeadingLevel="2" />
+      <TextBlock x:Name="IssueNotice" TextWrapping="Wrap" Classes="status-line" IsVisible="False" />
+      <Border x:Name="IssueGroup" Classes="group" IsVisible="False">
+        <ItemsControl x:Name="IssueRows">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="shapes:HealthIssue">
+              <Border Classes="item">
+                <StackPanel Spacing="3">
+                  <TextBlock Text="{Binding Title}" Classes="item-title" TextWrapping="Wrap" />
+                  <WrapPanel>
+                    <TextBlock Text="{Binding Id}" Classes="item-sub" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding Severity, StringFormat='{}{0} severity'}" Classes="item-sub" />
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

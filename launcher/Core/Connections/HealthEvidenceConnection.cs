@@ -1,0 +1,37 @@
+// FILE: launcher/Core/Connections/HealthEvidenceConnection.cs
+// WHAT: Reads the two bounded restoration health files and observes the test ledger timestamp.
+// ROLE: Connections
+// TALKS TO: launcher/Core/Connections/FileSystemConnection.cs
+
+// ===== 1. SETUP: imports, settings, connections, tools =====
+using System.IO;
+
+namespace EEH.Core.Connections;
+
+internal static class HealthEvidenceConnection
+{
+    private const int MaximumReportBytes = 2 * 1024 * 1024;
+    private const string ReportFolder = "data";
+
+    // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
+    public static (bool Present, byte[]? Bytes) Benchmark(string? restoration) => Read(restoration, "benchmark_latest.json");
+
+    public static (bool Present, byte[]? Bytes) Issues(string? restoration) => Read(restoration, "issues.json");
+
+    public static DateTimeOffset? LedgerWrittenUtc(string? restoration) =>
+        restoration is null ? null : FileSystemConnection.WrittenUtc(Path.Combine(restoration, ReportFolder, "results.jsonl"));
+
+    private static (bool Present, byte[]? Bytes) Read(string? restoration, string name)
+    {
+        if (restoration is null)
+        {
+            return (false, null);
+        }
+        string path = Path.Combine(restoration, ReportFolder, name);
+        var read = FileSystemConnection.ReadEnd(path, MaximumReportBytes);
+        return read is { Whole: true } ? (true, read.Value.Tail) : (read is not null || FileSystemConnection.Exists(path), null);
+    }
+
+    // ===== 3. RUN: what executes when this file is used =====
+    // Observes the selected install only when Health is opened or refreshed.
+}

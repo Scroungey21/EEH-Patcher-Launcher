@@ -10,6 +10,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -70,8 +71,38 @@ public sealed class SegmentedControl : Border
         button.Classes.Add(SegmentClass);
         button.Classes.Set(SelectedClass, segments.Count == 0);
         AutomationProperties.SetName(button, automationName ?? label ?? key);
+        button.KeyDown += OnSegmentKeyDown;
         segments.Add(button);
         row.Children.Add(button);
+    }
+
+    private void OnSegmentKeyDown(object? sender, KeyEventArgs args)
+    {
+        if (sender is not Segment focused || args.KeyModifiers != KeyModifiers.None)
+        {
+            return;
+        }
+        var available = segments.Where(segment => segment.IsEffectivelyEnabled).ToList();
+        int current = available.IndexOf(focused);
+        if (current < 0)
+        {
+            return;
+        }
+        int next = args.Key switch
+        {
+            Key.Left => (current + available.Count - 1) % available.Count,
+            Key.Right => (current + 1) % available.Count,
+            Key.Home => 0,
+            Key.End => available.Count - 1,
+            _ => -1,
+        };
+        if (next >= 0)
+        {
+            Segment target = available[next];
+            Choose((string)target.Tag!);
+            target.Focus(NavigationMethod.Directional);
+            args.Handled = true;
+        }
     }
 
     public void Choose(string key)

@@ -1,0 +1,16 @@
+Upstream license texts for bundled dependencies. Other notices are copied from restored packages at release build time.
+
+AssetRipper.TextureDecoder.txt
+https://raw.githubusercontent.com/AssetRipper/AssetRipper.TextureDecoder/42ec3e8ed74f9c3f062e114866d29976fcea116b/LICENSE
+
+Avalonia.txt
+https://raw.githubusercontent.com/AvaloniaUI/Avalonia/f82550b9cd828c89a362de308cf57e433b6f147f/licence.md
+
+MicroCom.Runtime.txt
+https://raw.githubusercontent.com/kekekeks/MicroCom/cd2fa3c89525fbe7b46bd13f9ec8c77bd829e815/LICENSE
+
+Tmds.DBus.Protocol.txt
+https://raw.githubusercontent.com/tmds/Tmds.DBus/b4a7fed0b878f74cb54f7cca84d2889af4e596ba/COPYING
+
+Mono.Cecil.txt
+https://raw.githubusercontent.com/jbevain/cecil/0.11.6/LICENSE.txt

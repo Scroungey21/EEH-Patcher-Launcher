@@ -1,6 +1,6 @@
 # Architecture: EEH Restoration launcher
 
-The human map of `launcher/`. The machine-readable rules are in `launcher/architecture-rules.json`, the specification is in `launcher/BUILD_PROMPT.md`, and decisions are recorded in `launcher/DECISIONS.md`. This map covers Phase 7 (v0.0.4).
+The human map of `launcher/`. The machine-readable rules are in `launcher/architecture-rules.json`, the specification is in `launcher/BUILD_PROMPT.md`, and decisions are recorded in `launcher/DECISIONS.md`. This map covers Phase 8 (v0.0.5).
 
 ## 1. Contract
 
@@ -656,3 +656,22 @@ The launcher art pipeline uses the same asset reader and SkiaSharp in-process. T
 - `launcher/Tests/Actions/AssetExtractionTests.cs` — Tests safe output, replacement, cancellation and Unity 4 parsing through the extraction action.
 - `launcher/Tests/Actions/SdkStatusTests.cs` — Checks all SDK rows with explicit paths and metadata from scratch fixtures.
 - `launcher/Tests/Smoke/extract_smoke.py` — Verifies Phase 7 against the Windows install with scratch outputs, checks the install fingerprint and records the extraction outcome.
+
+## 15. Phase 8 Health and keyboard navigation
+
+The Health action detects the selected install, reads bounded benchmark and issue reports, and compares the ledger write time with the snapshot date. It returns a typed report for the CLI and desktop. Missing and unreadable inputs have independent states and the UI omits unavailable scores. Only open issue summaries are exposed.
+
+The Health panel uses the standard panel, theme tokens and reduced-motion behavior. Escape returns focus to the rail when it closes a focused panel. Arrow keys, Home and End select enabled options in segmented controls. The local release builder packages the published app and dependency notices for Windows.
+
+- `launcher/Core/Actions/HealthActions.cs` — The Health action group; for now it holds the one action Phase 0 needs, reporting the core version.
+- `launcher/Core/Connections/HealthEvidenceConnection.cs` — Reads the two bounded restoration health files and observes the test ledger timestamp.
+- `launcher/Core/Rules/HealthRules.cs` — Validates a benchmark snapshot and selects open issue summaries from restoration evidence.
+- `launcher/Core/Shapes/HealthBenchmark.cs` — A dated benchmark snapshot with its overall score, coverage, failures and category scores.
+- `launcher/Core/Shapes/HealthCategory.cs` — The benchmark score, weight and label for one category.
+- `launcher/Core/Shapes/HealthEvidenceState.cs` — Indicates whether a restoration evidence file could supply a report.
+- `launcher/Core/Shapes/HealthIssue.cs` — The fields of an open issue shown in the launcher and CLI.
+- `launcher/Core/Shapes/HealthReport.cs` — A read-only view of available benchmark and issue evidence for one install.
+- `launcher/App/Screens/HealthScreen.axaml` — Shows the dated restoration benchmark, category scores and open issues.
+- `launcher/App/Screens/HealthScreen.axaml.cs` — Loads and renders diagnostic evidence without blocking the desktop or manufacturing a score.
+- `launcher/Tests/Screens/HealthScreenTests.cs` — Exercises Health rendering, missing evidence, keyboard refresh and focus return.
+- `launcher/Tests/Smoke/health_smoke.py` — Verifies the Health CLI against the restoration snapshots and a stock-install fixture, then records the smoke in the local ledger.

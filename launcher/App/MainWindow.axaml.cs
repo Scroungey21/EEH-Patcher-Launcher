@@ -1,8 +1,8 @@
 // FILE: launcher/App/MainWindow.axaml.cs
 // WHAT: The stage's behaviour: shows the art (and reloads it after extract-art), opens and closes the one panel along the same path while the art crossfades to its blurred copy, shows the Game files, Saves, Mods (Phase 6), Gameplay and graphics, Tools, Logs and Settings screens in it, runs patch-state in the background and hands the result to Home, Game files, Saves, Mods, Gameplay and graphics and Logs (again after every patch operation and after Home's Repair), lets launcher/App/MainWindowWiring.cs wire the screens to each other and launcher/App/MainWindowFrame.cs run the window's own frame (minimise, maximise, close, drag), hosts the one confirmation sheet (also the Android import's, handed to Home's Android cluster) and the toast stack and places them over the open panel, switches theme (Dark, Light, or System following Windows) and platform, honours reduced motion, and keeps the panel and overlays fitted to the window.
 // ROLE: Screens
-// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs, launcher/App/Screens/ModsScreen.axaml, launcher/App/Screens/ModsScreen.axaml.cs, launcher/App/MainWindowWiring.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/Install.cs, launcher/App/MainWindowFrame.cs
-// EDIT HERE: the panel motion values (the concept's setPanel) and the placeholder line of the screen not built yet (Health) is in SETUP; a new screen is hosted in FillPanel; Ctrl+Shift+L flips Dark and Light for the demo.
+// TALKS TO: launcher/App/MainWindow.axaml, launcher/App/Design/ArtLayer.axaml, launcher/App/Design/ArtLayer.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/GlassSurface.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/App/Design/Toast.cs, launcher/App/Design/NavRail.axaml, launcher/App/Design/NavRail.axaml.cs, launcher/App/Design/Spring.cs, launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/App/Screens/HomeScreen.axaml, launcher/App/Screens/HomeScreen.axaml.cs, launcher/App/Screens/GameFilesScreen.axaml, launcher/App/Screens/GameFilesScreen.axaml.cs, launcher/App/Screens/LogsScreen.axaml, launcher/App/Screens/LogsScreen.axaml.cs, launcher/App/Screens/SavesScreen.axaml, launcher/App/Screens/SavesScreen.axaml.cs, launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/SettingsScreen.axaml, launcher/App/Screens/SettingsScreen.axaml.cs, launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs, launcher/App/Screens/ModsScreen.axaml, launcher/App/Screens/ModsScreen.axaml.cs, launcher/App/MainWindowWiring.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/Install.cs, launcher/App/MainWindowFrame.cs, launcher/App/Screens/HealthScreen.axaml, launcher/App/Screens/HealthScreen.axaml.cs
+// EDIT HERE: the panel motion values are in SETUP; a new screen is hosted in FillPanel. Ctrl+Shift+L flips Dark and Light for the demo.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia;
@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     public const string FilesKey = "files";
     public const string SavesKey = "saves";
     public const string SettingsKey = "settings";
+    public const string HealthKey = "health";
     private const string AndroidKey = "android";
     private const string ReducedMotionClass = "reduced-motion";
     private const double PanelLift = -18;
@@ -36,10 +37,6 @@ public partial class MainWindow : Window
     private const double PanelTitleLineHeight = 1.1;
     private const string LogsKey = "logs";
     private const string ToolsKey = "tools";
-    private static readonly Dictionary<string, string> ScreenLines = new()
-    {
-        ["health"] = "Health will show the restoration score and the open issues. Not built yet.",
-    };
 
     private readonly Spring panel;
     private readonly Spring blur;
@@ -99,6 +96,7 @@ public partial class MainWindow : Window
     public SettingsScreen SettingsView => Settings;
 
     public ToolsScreen ToolsView => Tools;
+    public HealthScreen HealthView => Health;
 
     public ModsScreen ModsView => Mods;
 
@@ -165,16 +163,25 @@ public partial class MainWindow : Window
     private void FillPanel(string key, bool wasOpen)
     {
         PanelTitle.Text = Rail.NameOf(key);
-        PanelLine.Text = ScreenLines.GetValueOrDefault(key, string.Empty);
-        PanelLine.IsVisible = ScreenLines.ContainsKey(key);
         Gameplay.IsVisible = key == TuningKey;
         Settings.IsVisible = key == SettingsKey;
         GameFiles.IsVisible = key == FilesKey;
         Logs.IsVisible = key == LogsKey;
         Saves.IsVisible = key == SavesKey;
         Tools.IsVisible = key == ToolsKey;
+        Health.IsVisible = key == HealthKey;
         Mods.IsVisible = key == NavRail.ModsKey;
-        _ = key switch { LogsKey => Logs.RefreshAsync(), SavesKey => Saves.RefreshAsync(), TuningKey => Gameplay.RefreshAsync(), SettingsKey => Settings.RefreshAsync(), ToolsKey => Tools.RefreshAsync(), NavRail.ModsKey => Mods.OpenAsync(), _ => Task.CompletedTask };
+        _ = key switch
+        {
+            LogsKey => Logs.RefreshAsync(),
+            SavesKey => Saves.RefreshAsync(),
+            TuningKey => Gameplay.RefreshAsync(),
+            SettingsKey => Settings.RefreshAsync(),
+            ToolsKey => Tools.RefreshAsync(),
+            HealthKey => Health.RefreshAsync(),
+            NavRail.ModsKey => Mods.OpenAsync(),
+            _ => Task.CompletedTask,
+        };
         PanelScroll.Offset = default;
         if (wasOpen)
         {
@@ -244,7 +251,7 @@ public partial class MainWindow : Window
     private void WireEvents()
     {
         Rail.ItemChosen += (_, key) => ShowScreen(key);
-        PanelClose.Click += (_, _) => ShowScreen(NavRail.HomeKey);
+        PanelClose.Click += (_, _) => ClosePanel();
         MainWindowWiring.Wire(this);
         PlatformSwitch.SelectionChanged += (_, key) => SetPlatform(key);
         PanelScroll.ScrollChanged += (_, _) => headFade.To(PanelScroll.Offset.Y > 0 ? 1 : 0);
@@ -255,6 +262,13 @@ public partial class MainWindow : Window
         {
             settings.ColorValuesChanged += (_, _) => FollowSystemTheme();
         }
+    }
+
+    private void ClosePanel()
+    {
+        Button? opener = ScreenPanel.IsKeyboardFocusWithin ? Rail.FindItem(screen) : null;
+        ShowScreen(NavRail.HomeKey);
+        opener?.Focus(NavigationMethod.Tab);
     }
 
     private void FollowSystemTheme()
@@ -312,9 +326,16 @@ public partial class MainWindow : Window
         Saves.InstallFolder = install?.Folder;
         Gameplay.InstallFolder = install?.Folder;
         Mods.InstallFolder = install?.Folder;
+        if (Health.InstallFolder != install?.Folder)
+        {
+            Health.InstallFolder = install?.Folder;
+            if (Health.IsVisible)
+            {
+                _ = Health.RefreshAsync();
+            }
+        }
         _ = Mods.RefreshAsync();
     }
-
     // Reads patch-state (an exception becomes a failed result); a test replaces it with a stub. Runs on a worker thread.
     public Func<string?, ActionResult> ReadPatchStateAction { get; set; } =
         folder => ActionResult.Guarded(() => PatchActions.GetPatchState(folder), problem => $"The game files could not be read: {problem}");
@@ -344,7 +365,6 @@ public partial class MainWindow : Window
         }
     }
 
-
     // ===== 3. RUN: what executes when this file is used =====
     // Escape answers an open sheet with Cancel, else closes the open panel (the concept's keydown); Ctrl+Shift+L flips Dark and Light (demo only, until Settings is built).
     protected override void OnKeyDown(KeyEventArgs arguments)
@@ -357,7 +377,7 @@ public partial class MainWindow : Window
         }
         else if (arguments.Key == Key.Escape && IsPanelOpen)
         {
-            ShowScreen(NavRail.HomeKey);
+            ClosePanel();
             arguments.Handled = true;
         }
         else if (themeShortcut)

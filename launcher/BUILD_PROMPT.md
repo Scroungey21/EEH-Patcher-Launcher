@@ -194,7 +194,7 @@ How it behaves:
 - **Extraction CLI:** `extract` accepts a game `path`, an absolute `output` folder, optional `kinds` and `sources`, and an `existing` policy (`skip` by default, or `replace` for files whose current hash matches the manifest). Send `cancel` on standard input to stop while keeping completed files. The output manifest is `eeh-extract.json`.
 
 ### 5.7 Health
-Score and per-category bars from `restoration/data/benchmark_latest.json`, the sentence "Only features whose latest automated test passed count", and open issues from `restoration/data/issues.json`. Read-only.
+The Health screen and `eeh-core health [--json-args {"path":"<install>"}]` read `restoration/data/benchmark_latest.json` and `restoration/data/issues.json` from the selected install. Health displays the score, dated coverage, category bars and issue summaries. It flags test ledger updates newer than the saved benchmark. Absent and invalid files are shown independently. A standard install without restoration data has no benchmark score. Health opens and refreshes the report read-only.
 
 ### 5.8 Logs
 Sources: Game (`epic_Data/output_log.txt`), Launcher (its own log, §9), Patcher (last report). Filter with highlight, copy, open folder.
