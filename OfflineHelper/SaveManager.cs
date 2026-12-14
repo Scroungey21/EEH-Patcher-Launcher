@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
@@ -660,9 +659,16 @@ namespace EEHOffline
                     try
                     {
                         var inventoryT = asm.GetType("Inventory");
-                        var createDollM = inventoryT.GetMethods(BindingFlags.Static | BindingFlags.Public)
-                            .First(m => m.Name == "CreateDoll" && m.GetParameters().Length == 4 &&
-                                        m.GetParameters()[0].ParameterType.Name == "HeroView");
+                        MethodInfo createDollM = null;
+                        foreach (var method in inventoryT.GetMethods(BindingFlags.Static | BindingFlags.Public))
+                        {
+                            if (method.Name != "CreateDoll") continue;
+                            var parameters = method.GetParameters();
+                            if (parameters.Length != 4 || parameters[0].ParameterType.Name != "HeroView") continue;
+                            createDollM = method;
+                            break;
+                        }
+                        if (createDollM == null) throw new MissingMethodException("Inventory.CreateDoll");
 
                         GameObject root3d = uiInvT.GetField("root3d").GetValue(uiInv) as GameObject;
                         Camera invCam = uiInvT.GetField("inventoryCam").GetValue(uiInv) as Camera;
@@ -739,7 +745,7 @@ namespace EEHOffline
             Type unitStatsT = unitStats.GetType();
 
             var invStatT = asm.GetType("InvStat");
-            var identifierT = invStatT.GetNestedType("Identifier");
+            var identifierT = invStatT.Assembly.GetType(invStatT.FullName + "+Identifier");
             var statToStringM = invStatT.GetMethod("StatToString", BindingFlags.Static | BindingFlags.Public);
             var getBonusStringM = invStatT.GetMethod("GetStatBonusString", BindingFlags.Static | BindingFlags.NonPublic);
 
@@ -1051,7 +1057,8 @@ namespace EEHOffline
                 catch (Exception dex) { Debug.Log("[ExpGrant] could not consume flag (" + dex.Message + ") -> NOT crediting; will retry next launch"); return true; }
                 _grantApplied = true;
 
-                int party = abs ? 0 : (int)Math.Round(g * 0.3, MidpointRounding.AwayFromZero);
+                double share = g * 0.3;
+                int party = abs ? 0 : (int)(share >= 0 ? Math.Floor(share + 0.5) : Math.Ceiling(share - 0.5));
                 var sb = new System.Text.StringBuilder();
                 sb.Append("[ExpGrant] ").Append(abs ? (absForce ? "absforce-set" : "abs-set") : ("leader+" + g + " / party+" + party)).Append(" leaderHid=").Append(leaderHeroId);
                 for (int hid = 0; hid < 4; hid++)

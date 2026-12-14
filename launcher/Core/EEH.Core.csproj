@@ -40,6 +40,11 @@ TALKS TO: patcher/IlPatcher/IlPatcher.csproj, OfflineHelper/EEHOffline.csproj
     <MSBuild Projects="$(HelperProject)" Targets="Rebuild" Properties="$(PatchToolProperties)" RemoveProperties="$(PatchToolRemovedProperties)">
       <Output TaskParameter="TargetOutputs" ItemName="HelperAssembly" />
     </MSBuild>
+    <MSBuild Projects="$(HelperProject)" Targets="Build"
+             Properties="$(PatchToolProperties);EEH_ANDROID_HELPER=true;EEH_ANDROID_BUNDLE=true"
+             RemoveProperties="$(PatchToolRemovedProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="AndroidHelperAssembly" />
+    </MSBuild>
     <!-- Phase 5: the switch catalogue Patcher\flags.json, written by the patcher just built (catalogue-only mode, no assembly read) into its own output
          folder, so the *.json glob below ships it with the patcher it came from. -->
     <Exec Command="&quot;%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)IlPatcher.exe&quot; --catalogue &quot;%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)flags.json&quot;" />
@@ -47,6 +52,7 @@ TALKS TO: patcher/IlPatcher/IlPatcher.csproj, OfflineHelper/EEHOffline.csproj
       <PatcherFile Include="%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)*.dll;%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)*.exe;%(PatcherAssembly.RootDir)%(PatcherAssembly.Directory)*.json" />
       <None Include="@(PatcherFile)" Link="Patcher\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
       <None Include="@(HelperAssembly)" Link="Patcher\Helper\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+      <None Include="@(AndroidHelperAssembly)" Link="Patcher\Android\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 

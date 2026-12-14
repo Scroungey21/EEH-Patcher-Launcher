@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/HomeAndroidSection.axaml.cs
 // WHAT: Home's Android cluster behaviour (BUILD_PROMPT 5.1, 5.1.1): reads the imported builds (android-list) at start-up and after every import or removal and shows the newest one (or the waiting line), its first warning and "Add the OBB file" when the main OBB is missing; "Add the Android build" presents the import section in the stage's sheet and drives it: Import runs android-import off the UI thread with the progress bar and Stop (Escape too), then shows the result with its warnings ("Add the OBB file" there too), asks the rust replace question for ANDROID_VERSION_EXISTS and repeats with replace, shows any other refusal under the sources, and asks the rust remove question before android-remove. "Add the OBB file" lists every stored APK of the newest build under Separate files, so the OBB the user adds completes it.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/HomeAndroidSection.axaml, launcher/App/Screens/HomeAndroidImportSection.axaml, launcher/App/Screens/HomeAndroidImportSection.axaml.cs, launcher/App/Screens/HomeAndroidWording.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/AndroidImportArguments.cs, launcher/Core/Shapes/AndroidVersionArguments.cs, launcher/Core/Shapes/AndroidImportResult.cs, launcher/Core/Shapes/AndroidBuildEntry.cs, launcher/Core/Shapes/AndroidFileRole.cs, launcher/Core/Shapes/AndroidSourceKind.cs, launcher/Core/Shapes/AndroidWarning.cs, launcher/Core/Shapes/AndroidWarningKind.cs, launcher/Core/Shapes/ProgressLine.cs
+// TALKS TO: launcher/App/Screens/HomeAndroidSection.axaml, launcher/App/Screens/HomeAndroidExportSection.axaml, launcher/App/Screens/HomeAndroidExportSection.axaml.cs, launcher/Core/Actions/AndroidExportActions.cs, launcher/Core/Shapes/AndroidExportArguments.cs, launcher/App/Screens/HomeAndroidImportSection.axaml, launcher/App/Screens/HomeAndroidImportSection.axaml.cs, launcher/App/Screens/HomeAndroidWording.cs, launcher/App/Design/Sheet.axaml, launcher/App/Design/Sheet.axaml.cs, launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/AndroidImportArguments.cs, launcher/Core/Shapes/AndroidVersionArguments.cs, launcher/Core/Shapes/AndroidImportResult.cs, launcher/Core/Shapes/AndroidBuildEntry.cs, launcher/Core/Shapes/AndroidFileRole.cs, launcher/Core/Shapes/AndroidSourceKind.cs, launcher/Core/Shapes/AndroidWarning.cs, launcher/Core/Shapes/AndroidWarningKind.cs, launcher/Core/Shapes/ProgressLine.cs
 // EDIT HERE: every action is a settable Func and the sheet is handed in by the stage, so the headless tests never import, remove or open a dialog; what each sheet button means in each state is the answer handler set by ShowChoose, RunImportAsync, ShowResult, ShowReplace and ShowRemove.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -31,6 +31,7 @@ public partial class HomeAndroidSection : UserControl
         InitializeComponent();
         AddButton.Click += (_, _) => LastOpen = OpenAsync(obb: false);
         ObbButton.Click += (_, _) => LastOpen = OpenAsync(obb: true);
+        ExportButton.Click += (_, _) => LastOpen = OpenExportAsync();
         importer.InputsChanged += (_, _) => FollowInputs();
         importer.RemoveChosen += (_, entry) => ShowRemove(entry);
         ShowHome();
@@ -46,6 +47,7 @@ public partial class HomeAndroidSection : UserControl
         (arguments, progress, cancellation) => AndroidActions.Import(arguments, progress, cancellation);
 
     public Func<AndroidVersionArguments, ActionResult> RemoveAction { get; set; } = AndroidActions.Remove;
+    public Func<AndroidExportArguments, IProgress<ProgressLine>, string, string, ActionResult> ExportAction { get; set; } = AndroidExportActions.Export;
 
     // The sheet's content (its phone list and pickers are its own settable Funcs).
     public HomeAndroidImportSection ImportSection => importer;
@@ -58,6 +60,7 @@ public partial class HomeAndroidSection : UserControl
     public Task LastImport { get; private set; } = Task.CompletedTask;
 
     public Task LastRemove { get; private set; } = Task.CompletedTask;
+    public Task LastExport { get; private set; } = Task.CompletedTask;
 
     public string Line => MainLine.Text ?? string.Empty;
 
@@ -96,11 +99,60 @@ public partial class HomeAndroidSection : UserControl
         WarningLine.Text = newest?.Build.Warnings.FirstOrDefault()?.Message ?? string.Empty;
         WarningLine.IsVisible = WarningLine.Text.Length > 0;
         ObbButton.IsVisible = newest is not null && LacksMainObb(newest.Build.Warnings);
+        ExportButton.IsVisible = ExportableBuild() is not null;
         AutomationProperties.SetName(ObbButton, newest is null ? HomeAndroidWording.AddObbName : HomeAndroidWording.AddObbNameFor(newest.Build));
         AddButton.Classes.Set(PrimaryClass, newest is null);
     }
 
     private static bool LacksMainObb(IReadOnlyList<AndroidWarning> warnings) => warnings.Any(warning => warning.Code == AndroidWarningKind.MainObbMissing);
+
+    private AndroidBuildEntry? ExportableBuild() => builds.FirstOrDefault(entry => AndroidExportActions.CanExport(entry.Build));
+
+    private async Task OpenExportAsync()
+    {
+        if (ImportSheet is not { IsOpen: false } sheet || ExportableBuild() is not { } entry) return;
+        var form = new HomeAndroidExportSection();
+        bool done = false;
+        form.InputsChanged += (_, _) => sheet.SetConfirmEnabled(LastExport.IsCompleted && form.Ready);
+        Task shown = sheet.PresentAsync(HomeAndroidWording.ExportWord, HomeAndroidWording.ExportBody, form,
+            HomeAndroidWording.ExportWord, form.FirstStop, confirmed =>
+            {
+                if (!LastExport.IsCompleted) return;
+                if (!confirmed || done)
+                {
+                    sheet.Finish();
+                    return;
+                }
+                if (!form.Ready) return;
+                LastExport = RunExportAsync(sheet, form, entry.Build.VersionCode, () => done = true);
+            });
+        sheet.SetConfirmEnabled(false);
+        await shown;
+        form.ClearPassphrases();
+    }
+
+    private async Task RunExportAsync(Sheet sheet, HomeAndroidExportSection form, int version, Action finished)
+    {
+        AndroidExportArguments arguments = form.Arguments(version);
+        (string store, string key) = form.ReadPassphrases();
+        form.ClearPassphrases();
+        sheet.SetConfirmEnabled(false);
+        sheet.Change(HomeAndroidWording.ExportWord, HomeAndroidWording.ExportBody, HomeAndroidWording.ExportWord, false, null, null);
+        form.ShowStatus(HomeAndroidWording.ExportRunning, editable: false);
+        var progress = new Progress<ProgressLine>(line => form.ShowStatus(line.Step, editable: false));
+        ActionResult result = await Task.Run(() => ActionResult.Guarded(
+            () => ExportAction(arguments, progress, store, key), HomeAndroidWording.StoppedSentence));
+        if (result.Ok)
+        {
+            finished();
+            form.ShowStatus($"{HomeAndroidWording.ExportDone}\n{result.Data?.GetValueOrDefault("folder")}", editable: false, showFields: false);
+            sheet.Change(HomeAndroidWording.ExportWord, HomeAndroidWording.ExportBody, "Done", false, null, null);
+            sheet.SetConfirmEnabled(true);
+            return;
+        }
+        form.ShowStatus(result.Error?.Message ?? HomeAndroidWording.ExportFailed, editable: true);
+        sheet.Change(HomeAndroidWording.ExportWord, HomeAndroidWording.ExportBody, HomeAndroidWording.ExportWord, false, HomeAndroidWording.CancelWord, form.FirstStop);
+    }
 
     // Presents the import section in the stage's sheet (obb: straight to Separate files with the newest build's stored APKs listed).
     private async Task OpenAsync(bool obb)

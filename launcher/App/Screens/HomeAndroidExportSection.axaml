@@ -1,0 +1,48 @@
+<!--
+FILE: launcher/App/Screens/HomeAndroidExportSection.axaml
+WHAT: The Android export sheet's output path, signing tools, keystore and passphrases.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/HomeAndroidExportSection.axaml.cs
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="EEH.Launcher.Screens.HomeAndroidExportSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- Field handling lives in the code-behind. -->
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel Spacing="10">
+    <StackPanel x:Name="Fields" Spacing="8">
+      <StackPanel Spacing="3">
+        <TextBlock Text="New output folder" />
+        <TextBox x:Name="DestinationBox" AutomationProperties.Name="New output folder" />
+      </StackPanel>
+      <CheckBox x:Name="EmbedExpansionBox" Content="Include the expansion in the APK" />
+      <StackPanel Spacing="3">
+        <TextBlock Text="Android SDK build-tools folder" />
+        <TextBox x:Name="BuildToolsBox" AutomationProperties.Name="Android SDK build-tools folder" />
+      </StackPanel>
+      <StackPanel Spacing="3">
+        <TextBlock Text="Java executable" />
+        <TextBox x:Name="JavaBox" AutomationProperties.Name="Java executable" />
+      </StackPanel>
+      <StackPanel Spacing="3">
+        <TextBlock Text="Keystore file" />
+        <TextBox x:Name="KeyStoreBox" AutomationProperties.Name="Keystore file" />
+      </StackPanel>
+      <StackPanel Spacing="3">
+        <TextBlock Text="Key alias" />
+        <TextBox x:Name="AliasBox" AutomationProperties.Name="Key alias" />
+      </StackPanel>
+      <StackPanel Spacing="3">
+        <TextBlock Text="Keystore passphrase" />
+        <TextBox x:Name="StorePasswordBox" PasswordChar="●" AutomationProperties.Name="Keystore passphrase" />
+      </StackPanel>
+      <StackPanel Spacing="3">
+        <TextBlock Text="Key passphrase (if different)" />
+        <TextBox x:Name="KeyPasswordBox" PasswordChar="●" AutomationProperties.Name="Key passphrase (if different)" />
+      </StackPanel>
+    </StackPanel>
+    <TextBlock x:Name="ExportStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" IsVisible="False" />
+  </StackPanel>
+</UserControl>

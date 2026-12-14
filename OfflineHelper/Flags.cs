@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using System.Threading;
 using UnityEngine;
 
 namespace EEHOffline
@@ -98,7 +97,7 @@ namespace EEHOffline
         }
 
         // ---- Lazy state (no initialisers: see the header) ----
-        private static object _gate;
+        private static readonly object Gate = new object();
         private static volatile bool _loaded;
         private static string _root;
         private static Dictionary<string, bool> _values;
@@ -185,16 +184,10 @@ namespace EEHOffline
 
         // ---- Loading ----
 
-        private static object Gate()
-        {
-            if (_gate == null) Interlocked.CompareExchange(ref _gate, new object(), null);
-            return _gate;
-        }
-
         private static void EnsureLoaded()
         {
             if (_loaded) return;
-            lock (Gate())
+            lock (Gate)
             {
                 if (_loaded) return;
                 string root = _root ?? GuessRoot();
@@ -210,14 +203,18 @@ namespace EEHOffline
 
         private static string GuessRoot()
         {
+#if EEH_ANDROID
+            try { return Application.persistentDataPath; }
+#else
             try { return Directory.GetParent(Application.dataPath).FullName; }
+#endif
             catch { return null; }
         }
 
         private static void Load(string root)
         {
             string path = Path.Combine(root, FileName);
-            var values = new Dictionary<string, bool>(StringComparer.Ordinal);
+            var values = new Dictionary<string, bool>();
             var ignored = new List<string>();
             string state;
             try { state = ReadInto(path, values, ignored); }
@@ -237,7 +234,8 @@ namespace EEHOffline
         private static string ReadInto(string path, Dictionary<string, bool> values, List<string> ignored)
         {
             if (!File.Exists(path)) return "absent";
-            if (new FileInfo(path).Length > MaxFileBytes) return "malformed(larger than " + MaxFileBytes + " bytes)";
+            using (var stream = File.OpenRead(path))
+                if (stream.Length > MaxFileBytes) return "malformed(larger than " + MaxFileBytes + " bytes)";
             byte[] bytes = File.ReadAllBytes(path);
             string text;
             try { text = new UTF8Encoding(false, true).GetString(bytes); }
@@ -251,7 +249,7 @@ namespace EEHOffline
             }
             foreach (string key in file.NonBool)
                 ignored.Add(key + (IsKnown(key) ? "(not a bool)" : "(unknown, not a bool)"));
-            ignored.Sort(StringComparer.Ordinal);
+            ignored.Sort(string.CompareOrdinal);
             return "loaded";
         }
 
@@ -313,7 +311,7 @@ namespace EEHOffline
         private static void NoteIfUnknown(string key)
         {
             if (IsKnown(key)) return;
-            lock (Gate())
+            lock (Gate)
             {
                 if (_unknownAsked == null) _unknownAsked = new List<string>();
                 string k = key ?? "(null)";

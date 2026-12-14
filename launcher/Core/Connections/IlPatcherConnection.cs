@@ -43,6 +43,13 @@ public static class IlPatcherConnection
 
     public static string ShippedHelperPath => Path.Combine(AppContext.BaseDirectory, PatcherFolderName, HelperFolderName, HelperName);
 
+    public static string ShippedAndroidHelperPath => Path.Combine(AppContext.BaseDirectory, PatcherFolderName, "Android", HelperName);
+
+    public static (int? ExitCode, string Text, string? Problem) RunAndroid(string original, string unsignedApk, string? expansion = null) =>
+        Execute(ShippedPatcherPath, expansion is null
+            ? ["--android", original, ShippedAndroidHelperPath, unsignedApk]
+            : ["--android", original, ShippedAndroidHelperPath, unsignedApk, expansion]);
+
     // Phase 5: the switch catalogue the build wrote next to the shipped patcher (Patcher\flags.json); its text, or null when missing or unreadable.
     public static string ShippedCataloguePath => Path.Combine(AppContext.BaseDirectory, PatcherFolderName, CatalogueName);
 
@@ -196,7 +203,7 @@ public static class IlPatcherConnection
             ?? throw new InvalidOperationException($"{library} has no entry point.");
         string[] passed = arguments.Skip(1).ToArray();
         object? returned = entry.Invoke(null, entry.GetParameters().Length == 0 ? null : [passed]);
-        return returned is int code ? code : 0;
+        return returned is int code ? code : Environment.ExitCode;
     }
 
     private static (int? ExitCode, string Text, string? Problem) Follow(Process process)

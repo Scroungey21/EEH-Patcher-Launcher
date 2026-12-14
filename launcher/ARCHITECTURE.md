@@ -516,6 +516,30 @@ Written by the Phase 4 design stage (2026-12-07); every later Phase 4 stage buil
 
 ## 9. Phase 9a Android import: shared definitions
 
+Phase 9b adds `launcher/Core/Shapes/AndroidExportArguments.cs`, `launcher/Core/Actions/AndroidExportActions.cs` and `launcher/Core/Connections/AndroidExportConnection.cs`. The action checks the imported Android 1.6.7 build under the library lock. The connection calls the shipped Mono patcher, signs the APK using local Android SDK tools and a user-provided key, and publishes the verified APK alongside the unchanged expansion in a new folder. Signing passphrases are supplied through environment variables.
+
+The Android home section opens a signing form for a compatible import through `launcher/App/Screens/HomeAndroidExportSection.axaml` and `launcher/App/Screens/HomeAndroidExportSection.axaml.cs`. It clears passphrase fields when signing starts and passes them only to the local signing tool.
+
+### Export the offline APK
+
+Import the XAPK through Android Builds or `eeh-core android-import` first. The exporter supports the 1.6.7 base APK and version 914 main expansion. Run `eeh-core android-export --json-args <json>` with the following fields. Set `EEH_ANDROID_KEYSTORE_PASSWORD` in the launching process and set `EEH_ANDROID_KEY_PASSWORD` if the signing key uses its own passphrase. The example paths identify files on the local machine.
+
+```json
+{
+  "versionCode": 914,
+  "destinationFolder": "D:/Exports/Elements-Android",
+  "buildToolsFolder": "C:/Android/Sdk/build-tools/36.0.0",
+  "javaPath": "C:/Java/bin/java.exe",
+  "keyStorePath": "D:/Signing/elements.p12",
+  "keyAlias": "elements",
+  "embedExpansion": false
+}
+```
+
+The default export creates a new folder containing `elements-offline.apk` and a byte-identical copy of `main.914.com.gamevil.elements.obb`. Place the OBB in `Android/obb/com.gamevil.elements/`. Select **Include the expansion in the APK** in the launcher or set `"embedExpansion": true` in the CLI to produce a single signed APK. That option verifies the original build 914 expansion, places the game files in the APK, and uses app-specific storage for saves. Android requires the original signing certificate to update an existing publisher-signed installation, so use a separate test profile for the locally signed export.
+
+Build 914 includes 32-bit x86 and ARMv7 Unity runtimes and targets Android API 23. A 64-bit-only device cannot run either runtime. Android 15 also requires apps to target API 24 or newer for a fresh standard installation. [Android 15 installation changes](https://developer.android.com/about/versions/15/behavior-changes-all)
+
 Written by the Phase 9a design stage (2026-12-07); every later Phase 9a stage builds on these. The reasons are in `launcher/DECISIONS.md`. Files that later stages add are named here without the `launcher/` prefix until they exist (builder A: Core, CLI and core tests; builder B: the app; builder C: the smoke). Phase 9b (the Android patch) is [ASK] and not part of this phase.
 
 **Phase 9a real-file policy.** The reference XAPK (the user's file in their Downloads folder) is read, never modified, moved or deleted, and only by the Integrate demo and the Verify re-run; every builder, reviewer, fix stage and test uses small fixture APK, XAPK and OBB files the tests generate (a test-side writer makes the binary AndroidManifest.xml; no byte of the real APK is ever copied into the repository). Its contents are publisher content: never in the repository, never committed, never sent anywhere; scratch copies live in the Phase 9a scratch folder and are deleted by the stage that made them. The imported build in the real data folder (`%LOCALAPPDATA%\EEHRestoration\android\914\`) is product behaviour and is allowed. adb on the real phone: only `adb devices`, `adb shell pm path`, `adb shell stat`, `adb shell ls` and `adb pull` (read only), only in the Integrate and Verify stages and only when a phone is attached; never install, uninstall, push, `shell rm`, root, `kill-server`, or anything that writes to the phone. Builders and tests run the fake adb (`launcher/Tests/FakeAndroidDebugBridge/`, built as `eeh-fake-adb` and copied as `adb.exe`; renamed from the planned Tests/FakeAdb because "Adb" is not a full word).

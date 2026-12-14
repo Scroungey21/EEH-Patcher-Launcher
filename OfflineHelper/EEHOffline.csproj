@@ -10,13 +10,23 @@
   <PropertyGroup>
     <EEH_GAME_FOLDER Condition="'$(EEH_GAME_FOLDER)' == ''">$(MSBuildThisFileDirectory)..</EEH_GAME_FOLDER>
     <GameUnityEngine>$([System.IO.Path]::Combine($(EEH_GAME_FOLDER), 'epic_Data', 'Managed', 'UnityEngine.dll'))</GameUnityEngine>
+    <GameUnityEngine Condition="'$(EEH_ANDROID_MANAGED)' != ''">$([System.IO.Path]::Combine($(EEH_ANDROID_MANAGED), 'UnityEngine.dll'))</GameUnityEngine>
+    <EEH_ANDROID_HELPER Condition="'$(EEH_ANDROID_MANAGED)' != ''">true</EEH_ANDROID_HELPER>
+    <DefineConstants Condition="'$(EEH_ANDROID_HELPER)' == 'true'">$(DefineConstants);EEH_ANDROID</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(EEH_ANDROID_BUNDLE)' == 'true'">
+    <OutputPath>bin\Android\</OutputPath>
+    <IntermediateOutputPath>obj\Android\</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(EEH_ANDROID_HELPER)' == 'true'">
+    <Compile Remove="LogBackup.cs;TestDriver.cs;TestDriver.Probes.cs" />
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">
       <HintPath>$(GameUnityEngine)</HintPath>
     </Reference>
   </ItemGroup>
   <Target Name="RequireGameUnityEngine" BeforeTargets="ResolveAssemblyReferences">
-    <Error Condition="!Exists('$(GameUnityEngine)')" Text="EEHOffline needs the game's own UnityEngine.dll, not found at $(GameUnityEngine). Set EEH_GAME_FOLDER to your Elements: Epic Heroes folder (the one holding epic.exe), or build with -p:EEH_GAME_FOLDER=&lt;that folder&gt;." />
+    <Error Condition="!Exists('$(GameUnityEngine)')" Text="EEHOffline needs the game's UnityEngine.dll. Set EEH_GAME_FOLDER to the Windows installation or EEH_ANDROID_MANAGED to the APK's extracted Managed directory. Expected path $(GameUnityEngine)." />
   </Target>
 </Project>

@@ -190,7 +190,7 @@ namespace EEHOffline
             foreach (DictionaryEntry kv in wireMobsKill)
             {
                 short key = Convert.ToInt16(kv.Key);
-                ushort count = Convert.ToUInt16(kv.Value);
+                ushort count = checked((ushort)Convert.ToInt32(kv.Value));
                 result[NewMobTypeLevel(key)] = count;
             }
             return result;

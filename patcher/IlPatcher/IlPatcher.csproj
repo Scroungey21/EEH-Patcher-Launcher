@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -9,6 +9,8 @@
 
   <ItemGroup>
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <Compile Include="../../launcher/Core/Rules/AndroidManifestRules.cs" Link="AndroidManifestRules.cs" />
+    <Compile Include="../../launcher/Core/Shapes/AndroidManifestFacts.cs" Link="AndroidManifestFacts.cs" />
   </ItemGroup>
 
 </Project>

@@ -7,6 +7,9 @@ namespace EEHOffline
     {
         public short ReturnCode;
         public Dictionary<byte, object> Params;
+#if EEH_ANDROID
+        internal Action AndroidCommit;
+#endif
 
         public static HandlerResult Ok(Dictionary<byte, object> p = null)
             => new HandlerResult { ReturnCode = 0, Params = p ?? new Dictionary<byte, object>() };
@@ -72,6 +75,13 @@ namespace EEHOffline
                 case "ConnectAuth": return HandlerResult.Ok();
                 case "DisConnectAuth": return HandlerResult.Ok();
                 case "ChangeName": return ChangeName(req);
+#if EEH_ANDROID
+                case "GetGeneratedName": return AndroidSession.GeneratedName();
+                case "GetGeneratedNames": return AndroidSession.GeneratedNames();
+                case "FinishLevel": return AndroidSession.FinishLevel(req);
+                case "Equip":
+                case "UnEquip": return HandlerResult.Ok();
+#endif
                 case "SyncStorage": return HandlerResult.Ok();
 
                 // ==== Tier 2: social / rating / telemetry / ads stubs ====

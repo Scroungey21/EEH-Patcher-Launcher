@@ -114,10 +114,21 @@ namespace EEHOffline
                 }
             }
 
+#if EEH_ANDROID
+            if (Rename(tmp, _path) != 0)
+                throw new IOException("eeh_local: could not replace the database");
+#else
             if (File.Exists(_path)) File.Delete(_path);
             File.Move(tmp, _path);
+#endif
             Existed = true;
         }
+
+#if EEH_ANDROID
+        // Same-directory rename replaces the previous complete save as one filesystem operation.
+        [System.Runtime.InteropServices.DllImport("libc.so", EntryPoint = "rename")]
+        private static extern int Rename(string source, string destination);
+#endif
 
         private void Load()
         {
@@ -137,7 +148,7 @@ namespace EEHOffline
                     Account.Gold = r.ReadInt32(); Account.Crystal = r.ReadInt32(); Account.Teeth = r.ReadInt32();
                     Account.HealthPotions = r.ReadInt32(); Account.ManaPotions = r.ReadInt32();
                     Account.FinishedLevel = r.ReadInt32(); Account.LocalQuestStatus = r.ReadInt32();
-                    Account.ClientData = ReadBytes(r);
+                    Account.ClientData = ReadBytes(r, fs);
                     Account.StorageVersion = r.ReadInt32();
                 }
 
@@ -178,7 +189,7 @@ namespace EEHOffline
                 for (int i = 0; i < ns; i++)
                 {
                     long key = r.ReadInt64();
-                    byte[] val = ReadBytes(r);
+                    byte[] val = ReadBytes(r, fs);
                     StorageKv[key] = val;
                 }
             }
@@ -199,10 +210,25 @@ namespace EEHOffline
             w.Write(b != null ? b.Length : -1);
             if (b != null) w.Write(b);
         }
-        private static byte[] ReadBytes(BinaryReader r)
+        private static byte[] ReadBytes(BinaryReader r, Stream stream)
         {
             int len = r.ReadInt32();
-            return len < 0 ? null : r.ReadBytes(len);
+            if (len < 0) return null;
+#if EEH_ANDROID
+            if (len > stream.Length - stream.Position)
+                throw new EndOfStreamException("eeh_local: truncated blob");
+            var bytes = new byte[len];
+            int offset = 0;
+            while (offset < len)
+            {
+                int count = stream.Read(bytes, offset, len - offset);
+                if (count == 0) throw new EndOfStreamException("eeh_local: truncated blob");
+                offset += count;
+            }
+            return bytes;
+#else
+            return r.ReadBytes(len);
+#endif
         }
         private static void WriteStrDict(BinaryWriter w, Dictionary<string, string> d)
         {

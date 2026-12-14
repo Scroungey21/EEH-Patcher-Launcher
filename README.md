@@ -27,6 +27,12 @@ You need **Windows 10 or 11 (64-bit)** and your own Steam installation of *Eleme
 
 The download includes the desktop launcher, the patcher, and `eeh-core`. It runs with its bundled .NET runtime. The game and the launcher's artwork come from your own Steam installation.
 
+## Play on Android
+
+Use the Windows launcher's **Android Builds** section to import your own *Elements: Epic Heroes* 1.6.7 XAPK (build 914). **Export offline APK** signs a patched copy with your local signing key. Choose a separate APK and expansion file or include the expansion in a single APK. You'll need the Android SDK Build-Tools and Java to sign the export. [Android export details](launcher/ARCHITECTURE.md#export-the-offline-apk)
+
+Android tests covered guest creation, Riverfall, the first three campaign missions, and saving across a restart. The game comes with 32-bit Unity runtimes and needs a compatible Android device or emulator.
+
 ## What the launcher looks like
 
 This tour opens Game files, Mods, Gameplay and graphics, Logs, and Settings. Game files can rebuild and verify the patch from the original assembly.

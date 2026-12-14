@@ -36,7 +36,7 @@ namespace EEHOffline
         private const char ByteOrderMark = '\uFEFF';
 
         // Bool values by key, ordinal. Empty when Error is set.
-        public readonly Dictionary<string, bool> Values = new Dictionary<string, bool>(StringComparer.Ordinal);
+        public readonly Dictionary<string, bool> Values = new Dictionary<string, bool>();
 
         // Keys whose (last) value was valid JSON but not a bool, in first-seen order. Empty when Error is set.
         public readonly List<string> NonBool = new List<string>();

@@ -1,10 +1,11 @@
 // FILE: launcher/Core/Rules/AndroidManifestRules.cs
-// WHAT: Reads an APK's binary AndroidManifest.xml (AXML) from its bytes (BUILD_PROMPT 5.1.1 [DEFAULT] "read in Rules"): the package, versionCode, versionName and split of the first <manifest> element, or one plain problem sentence. Pure: no file is opened here; every offset is bounds-checked and nothing throws. The string pool is never decoded as a whole: names are compared in place and at most four short values are decoded, so a crafted pool (many offsets to one huge string) cannot make it allocate more than the bytes it was given.
+// WHAT: Reads package metadata from binary AndroidManifest.xml and removes specified permission declarations for offline export. Pure: no file is opened here. Names are compared in place and the string pool is never decoded as a whole.
 // ROLE: Rules
 // TALKS TO: launcher/Core/Shapes/AndroidManifestFacts.cs
 // EDIT HERE: the chunk types, resource ids, the value length cap and sentences are the constants in SETUP; the format is described in launcher/ARCHITECTURE.md section 9 "binary manifest".
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
+using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
 using EEH.Core.Shapes;
@@ -21,6 +22,7 @@ public static class AndroidManifestRules
     private const ushort PoolType = 0x0001;
     private const ushort ResourceMapType = 0x0180;
     private const ushort StartElementType = 0x0102;
+    private const ushort EndElementType = 0x0103;
     private const int PoolHeaderBytes = 28;
     private const int ElementExtensionBytes = 20;
     private const int AttributeBytes = 20;
@@ -54,6 +56,92 @@ public static class AndroidManifestRules
             return (null, NotBinary);
         }
         return Walk(bytes, U16(bytes, 2), (int)U32(bytes, 4));
+    }
+
+    // Remove complete permission elements and retain the original pool, resource IDs and all other XML nodes.
+    // WHY LONG: one walk tracks the root depth, string pool and paired start/end nodes before copying the kept bytes.
+    public static (byte[]? Manifest, string? Problem) RemovePermissions(byte[] bytes, IReadOnlySet<string> permissions)
+    {
+        if (Read(bytes).Problem is string problem) return (null, problem);
+        int cursor = U16(bytes, 2);
+        int end = (int)U32(bytes, 4);
+        if (end != bytes.Length) return (null, Damaged);
+
+        PoolView? pool = null;
+        int depth = 0;
+        var removed = new List<(int Start, int End)>();
+        var matched = new HashSet<string>(StringComparer.Ordinal);
+        while (cursor < end)
+        {
+            if (ChunkAt(bytes, cursor, end) is not (ushort type, int header, int size))
+                return (null, Damaged);
+
+            int next = cursor + size;
+            int element = cursor + header;
+            if (type == PoolType)
+            {
+                pool = ReadPool(bytes, cursor, header, size);
+                if (pool is null) return (null, Damaged);
+            }
+            else if (type == StartElementType)
+            {
+                if (pool is not PoolView strings || element + ElementExtensionBytes > next)
+                    return (null, Damaged);
+                uint name = U32(bytes, element + 4);
+                if (depth == 1 && (Is(bytes, strings, name, "uses-permission") ||
+                    Is(bytes, strings, name, "uses-permission-sdk-23") || Is(bytes, strings, name, "uses-permission-sdk-m")) &&
+                    PermissionName(bytes, element, next, strings) is string permission && permissions.Contains(permission))
+                {
+                    if (ChunkAt(bytes, next, end) is not (EndElementType, int closeHeader, int closeSize) ||
+                        closeHeader + 8 > closeSize || U32(bytes, next + closeHeader + 4) != name)
+                        return (null, Damaged);
+                    removed.Add((cursor, next + closeSize));
+                    matched.Add(permission);
+                    cursor = next + closeSize;
+                    continue;
+                }
+                depth++;
+            }
+            else if (type == EndElementType)
+            {
+                if (--depth < 0) return (null, Damaged);
+            }
+            cursor = next;
+        }
+        if (depth != 0) return (null, Damaged);
+        if (matched.Count != permissions.Count) return (null, "its expected permission declarations are missing");
+        if (removed.Count == 0) return (bytes, null);
+
+        var result = new byte[end - removed.Sum(span => span.End - span.Start)];
+        int source = 0;
+        int destination = 0;
+        foreach (var span in removed)
+        {
+            int length = span.Start - source;
+            bytes.AsSpan(source, length).CopyTo(result.AsSpan(destination));
+            destination += length;
+            source = span.End;
+        }
+        bytes.AsSpan(source).CopyTo(result.AsSpan(destination));
+        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(4), (uint)result.Length);
+        return (result, null);
+    }
+
+    private static string? PermissionName(byte[] bytes, int element, int end, PoolView pool)
+    {
+        int start = element + U16(bytes, element + 8);
+        int width = U16(bytes, element + 10);
+        int count = U16(bytes, element + 12);
+        if (start < element + ElementExtensionBytes || width < AttributeBytes || (long)start + (long)width * count > end)
+            return null;
+        for (int index = 0; index < count; index++)
+        {
+            int attribute = start + index * width;
+            if (Is(bytes, pool, U32(bytes, attribute), AndroidNamespace) &&
+                Is(bytes, pool, U32(bytes, attribute + 4), "name"))
+                return ValueText(bytes, bytes[attribute + 15], U32(bytes, attribute + 16), U32(bytes, attribute + 8), pool);
+        }
+        return null;
     }
 
     // Walks the chunks after the file header: the string pool and resource map are kept, the first start element must be <manifest>.

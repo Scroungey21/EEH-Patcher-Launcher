@@ -28,13 +28,14 @@
 !/launcher/tools/build_release.py
 /launcher/concept/assets/
 
-# The patch the launcher builds from source: the IL patcher (two files) and the in-game helper EEHOffline
+# The patch the launcher builds from source: the IL patcher and the in-game helper EEHOffline
 !/patcher/
 /patcher/*
 !/patcher/IlPatcher/
 /patcher/IlPatcher/*
 !/patcher/IlPatcher/IlPatcher.csproj
 !/patcher/IlPatcher/Program.cs
+!/patcher/IlPatcher/Program.Android.cs
 !/OfflineHelper/
 
 # Local credentials, settings, logs and raw capture folders.
@@ -45,6 +46,8 @@ re-agent.yaml
 *.pem
 *.pfx
 *.p12
+*.jks
+*.keystore
 *.user
 *.suo
 *.log
@@ -53,6 +56,12 @@ re-agent.yaml
 **/.idea/
 /docs/media/raw/
 /docs/media/private/
+
+# Local Android game packages, expansion files, and APK signing sidecars.
+*.apk
+*.xapk
+*.obb
+*.idsig
 
 # Build outputs and caches
 **/bin/

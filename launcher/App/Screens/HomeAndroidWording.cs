@@ -14,7 +14,12 @@ namespace EEH.Launcher.Screens;
 public static class HomeAndroidWording
 {
     public const string WaitingLine = "Waiting for the Android build. Add it from an APK, an XAPK, separate files, a folder or your phone so it can be inspected, patched and tested. Windows keeps working meanwhile.";
-    public const string PatchLine = "Playing it needs the Android patch, which is not built yet.";
+    public const string PatchLine = "Offline export supports Android 1.6.7 with its main OBB.";
+    public const string ExportWord = "Export offline APK";
+    public const string ExportBody = "Sign with a local key. Include the expansion for a single installable APK.";
+    public const string ExportRunning = "Building and signing the APK…";
+    public const string ExportDone = "The signed Android export is ready.";
+    public const string ExportFailed = "The Android export could not be completed.";
     public const string AddName = "Add the Android build";
     public const string AddObbName = "Add the OBB file";
     public const string SheetBody = "Choose where the build comes from. The launcher only reads your files; it never changes them.";

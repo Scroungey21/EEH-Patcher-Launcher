@@ -178,6 +178,9 @@ namespace EEHOffline
             return HandlerResult.Ok(new Dictionary<byte, object>
             {
                 [Wire.C_Heroes] = new List<Dictionary<byte, object>>(),
+#if EEH_ANDROID
+                [Wire.C_Inventory] = Wire.ItemDictList(GameTypes.CommonItems()),
+#endif
             });
         }
 

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-class Program
+partial class Program
 {
     // Usage: IlPatcher <original Assembly-CSharp.dll(.orig)> <output dll> [--report <json>]
     //                  [--helper <EEHOffline.dll>] [--catalogue <flags.json>]
@@ -72,6 +72,11 @@ class Program
 
     static void Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "--android")
+        {
+            RunAndroidCommand(args);
+            return;
+        }
         string? reportPath = null;
         string? cataloguePath = null;
         var pos = new List<string>();

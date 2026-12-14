@@ -23,7 +23,10 @@ RUNTIME = "win-x64"
 MANIFEST_NAME = "eeh-launcher-files.json"
 SUMS_NAME = "SHA256SUMS.txt"
 DROPPED_SUFFIXES = (".pdb",)
-REQUIRED_PROGRAMS = ("EEH.Launcher.exe", "eeh-core.exe", "hostfxr.dll", "Patcher/IlPatcher.dll", "Patcher/Helper/EEHOffline.dll", "Patcher/flags.json")
+REQUIRED_PROGRAMS = (
+    "EEH.Launcher.exe", "eeh-core.exe", "hostfxr.dll", "Patcher/IlPatcher.dll",
+    "Patcher/Helper/EEHOffline.dll", "Patcher/Android/EEHOffline.dll", "Patcher/flags.json",
+)
 VERSION_PATTERN = re.compile(r"<LauncherVersion>\s*([0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}[a-z]?)\s*</LauncherVersion>")
 HASH_BLOCK = 1024 * 1024
 NOTICE_PACKAGES = {

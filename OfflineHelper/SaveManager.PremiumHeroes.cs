@@ -346,7 +346,7 @@ namespace EEHOffline
                     : null;
                 if (show == null || hide == null) return GameAlert(title, message);
                 Array actions = Array.CreateInstance(actionT, 1);
-                actions.SetValue(Delegate.CreateDelegate(actionT, hide), 0);
+                actions.SetValue(Delegate.CreateDelegate(actionT, hide.DeclaringType, hide.Name), 0);
                 string ok = LanguageText("General.OK", null, "OK");
                 show.Invoke(null, new object[] { title, message, actions, new string[] { ok }, Enum.Parse(soundT, "Click") });
                 return true;

@@ -36,6 +36,8 @@ EDIT HERE: the buttons are the concept's .btn-primary.btn-large (44 high; a plai
       </TextBlock>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button x:Name="ExportButton" Classes="btn btn-primary" Height="44" Padding="20,0" CornerRadius="12" IsVisible="False"
+              Content="Export offline APK" AutomationProperties.Name="Export offline APK" />
       <Button x:Name="ObbButton" Classes="btn btn-primary" Height="44" Padding="20,0" CornerRadius="12" IsVisible="False"
               AutomationProperties.Name="Add the OBB file">
         <StackPanel Orientation="Horizontal" Spacing="8">

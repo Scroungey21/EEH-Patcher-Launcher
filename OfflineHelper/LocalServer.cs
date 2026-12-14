@@ -36,6 +36,10 @@ namespace EEHOffline
         {
             if (_installed) return;
             _installed = true;
+#if EEH_ANDROID
+            try { Flags.Preload(Application.persistentDataPath); }
+            catch (Exception ex) { Debug.Log("[EEHFlags] preload skipped: " + ex.Message); }
+#else
             LogBackup.Ensure();   // rolling per-session log backup (independent of the choke-point swap)
             // Phase 5 runtime switches: hand Flags the game root (the parent of epic_Data, the same root
             // TestDriver and NetGuard use) and load eeh_flags.json now, so its one [EEHFlags] evidence
@@ -44,6 +48,7 @@ namespace EEHOffline
             try { Flags.Preload(System.IO.Directory.GetParent(Application.dataPath).FullName); }
             catch (Exception ex) { Debug.Log("[EEHFlags] preload skipped: " + ex.Message); }
             TestDriver.EnsureIfRequested();   // automated QA only: inert unless eeh_test/scenario.txt exists
+#endif
             try
             {
                 OpenStore();
@@ -63,8 +68,10 @@ namespace EEHOffline
                     return;
                 }
 
-                var mi = typeof(LocalServer).GetMethod("Dispatch", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-                var del = Delegate.CreateDelegate(prop.PropertyType, mi);
+                var del = new Func<byte, Dictionary<byte, object>, bool, bool>(Dispatch);
+#if EEH_ANDROID
+                AndroidReplyQueue.Initialize();
+#endif
                 prop.SetValue(null, del, null);
                 Debug.Log("[LocalServer] Install: RequestAction -> LocalServer.Dispatch (choke point captured)");
             }
@@ -81,6 +88,7 @@ namespace EEHOffline
             try
             {
                 string dir = Application.persistentDataPath;
+                System.IO.Directory.CreateDirectory(dir);
                 string path = System.IO.Path.Combine(dir, "eeh_local.db");
                 Store = Db.Open(path);
                 bool wasNew = (Store == null) ? true : (Store.Existed == false);
@@ -110,7 +118,11 @@ namespace EEHOffline
                 if (result != null)
                 {
                     Debug.Log("[LocalServer] << op=" + code + " (" + name + ") -> handled rc=" + result.ReturnCode + " resp={" + Dump(result.Params) + "}");
+#if EEH_ANDROID
+                    AndroidReplyQueue.Deliver(code, result, name == "Equip" || name == "UnEquip");
+#else
                     Wire.Respond(code, result.ReturnCode, result.Params ?? Wire.Empty());
+#endif
                     return true;
                 }
                 Debug.Log("[LocalServer] << op=" + code + " (" + name + ") -> no handler (log-only)");
@@ -135,7 +147,7 @@ namespace EEHOffline
             {
                 if (!first) sb.Append(", ");
                 first = false;
-                sb.Append(kv.Key).Append('=');
+                sb.Append((int)kv.Key).Append('=');
                 if (kv.Value == null) { sb.Append("null"); continue; }
                 var s = kv.Value.ToString();
                 if (s.Length > 40) s = s.Substring(0, 40) + "..";

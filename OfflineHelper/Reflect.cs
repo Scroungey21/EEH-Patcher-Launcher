@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Reflection;
 
 namespace EEHOffline
@@ -53,22 +52,29 @@ namespace EEHOffline
 
         public static MethodInfo Method(Type t, string name, int argCount = -1)
         {
-            var ms = t.GetMethods(All).Where(m => m.Name == name);
-            if (argCount >= 0) ms = ms.Where(m => m.GetParameters().Length == argCount);
-            return ms.FirstOrDefault();
+            foreach (var method in t.GetMethods(All))
+                if (method.Name == name && (argCount < 0 || method.GetParameters().Length == argCount))
+                    return method;
+            return null;
         }
 
         public static MethodInfo Method(Type t, string name, params Type[] argTypes)
         {
-            return t.GetMethods(All).FirstOrDefault(m =>
+            foreach (var method in t.GetMethods(All))
             {
-                if (m.Name != name) return false;
-                var ps = m.GetParameters();
-                if (ps.Length != argTypes.Length) return false;
+                if (method.Name != name) continue;
+                var ps = method.GetParameters();
+                if (ps.Length != argTypes.Length) continue;
+                bool matches = true;
                 for (int i = 0; i < ps.Length; i++)
-                    if (argTypes[i] != null && ps[i].ParameterType != argTypes[i]) return false;
-                return true;
-            });
+                {
+                    if (argTypes[i] == null || ps[i].ParameterType == argTypes[i]) continue;
+                    matches = false;
+                    break;
+                }
+                if (matches) return method;
+            }
+            return null;
         }
 
         public static object GetField(object instance, Type t, string name) => Field(t, name).GetValue(instance);

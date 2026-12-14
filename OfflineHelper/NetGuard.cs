@@ -24,8 +24,13 @@ namespace EEHOffline
         {
             if (_deadUrl == null)
             {
+#if EEH_ANDROID
+                string p = Path.Combine(Application.persistentDataPath, "eeh_offline_no_such_file");
+                _deadUrl = "file://" + p;
+#else
                 string p = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "eeh_offline_no_such_file");
                 _deadUrl = "file:///" + p.Replace('\\', '/');
+#endif
             }
             return _deadUrl;
         }
@@ -53,7 +58,9 @@ namespace EEHOffline
 
         public static WWW Open(string url) { return new WWW(Route(url)); }
         public static WWW Open(string url, WWWForm form) { return new WWW(Route(url), form); }
+#if !EEH_ANDROID
         public static WWW Open(string url, byte[] postData) { return new WWW(Route(url), postData); }
         public static WWW Open(string url, byte[] postData, Hashtable headers) { return new WWW(Route(url), postData, headers); }
+#endif
     }
 }
