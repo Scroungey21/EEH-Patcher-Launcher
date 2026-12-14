@@ -14,6 +14,9 @@ namespace EEHOffline
     // SaveManager.PremiumHeroes.cs. Every member the patcher injects keeps its name and signature.
     public static partial class SaveManager
     {
+        private const int LifePotionBaseId = 22;
+        private const int ManaPotionBaseId = 23;
+
         private static Assembly _asm;
         private static Assembly Asm
         {
@@ -313,6 +316,9 @@ namespace EEHOffline
 
             // serialize the bought item; the client's OnBuyItemHandler grants it via AddGeneratedItems
             int count = (int)baseItem.GetType().GetField("defaultItemOrCount").GetValue(baseItem);
+            // The catalogue stores zero for a single potion, but the grant handler uses it as a literal count.
+            if (count == 0 && (itemId == LifePotionBaseId || itemId == ManaPotionBaseId))
+                count = 1;
             var createM = invGameItemT.GetMethod("Create", BindingFlags.Static | BindingFlags.Public);
             object gameItem = createM.Invoke(null, new object[] { itemId, count });
             respParams[Wire.C_ListOfItem] = new List<Dictionary<byte, object>> { Wire.ItemDict(gameItem) };

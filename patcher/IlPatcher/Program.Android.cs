@@ -264,6 +264,14 @@ partial class Program
             confirm.Body.GetILProcessor().InsertBefore(lookup, Instruction.Create(OpCodes.Call, module.ImportReference(grant)));
         });
 
+        ApplyAndroid("save locally purchased items after the grant", () =>
+        {
+            var purchased = Method("Inventory", "OnBuyItemHandler");
+            var grant = purchased.Body.Instructions.Single(instruction =>
+                instruction.Operand is MethodReference called && called.DeclaringType.Name == "AccountState" && called.Name == "AddGeneratedItems");
+            purchased.Body.GetILProcessor().InsertAfter(grant, Instruction.Create(OpCodes.Call, Hook("SaveProgress")));
+        });
+
         ApplyAndroid("local progress and Android background saves", () =>
         {
             var syncProgress = Method("AccountProgress", "SynchronizeWithServer");
