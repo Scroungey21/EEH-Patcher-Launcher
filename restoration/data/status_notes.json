@@ -1,9 +1,0 @@
-{
-  "_comment": "Documented decisions per inventory item (read by tools/inventory.py). 'status'+'reason' apply only to items with no test row. 'scope' states what a passing test did NOT exercise; 'cap': 'partial' holds the item at partial until that gap is tested. Written 2026-12-05 from the save/load runs (tools/saveload.py).",
-  "system:save.persist_progress": {"cap": "partial", "scope": "restart tested on FinishedLevel only (10 -> 11 survived); hero exp/level did not change in the run (forced victory, no kills), so their persistence is unproven"},
-  "system:save.persist_currency": {"cap": "partial", "scope": "restart tested on gold only (merchant purchase); crystal and teeth did not change in the run"},
-  "system:save.persist_inventory": {"cap": "partial", "scope": "restart tested on the shared item bag (common items, bought item came back); equipped items did not change in the run"},
-  "system:save.kill_resilience": {"scope": "hard kill (TerminateProcess) after the purchase and mission finish; a kill landing inside a write is not timed or tested"},
-  "system:merchant.buy": {"scope": "driven through Inventory.BuyItem (the call the shop's Buy button makes) with no shop UI open; the shop screen itself is not exercised"},
-  "system:map.progression": {"scope": "next mission opened from its map flag and finished with a forced victory; combat is not exercised"}
-}

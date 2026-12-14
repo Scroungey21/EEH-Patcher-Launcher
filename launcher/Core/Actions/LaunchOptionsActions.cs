@@ -198,14 +198,15 @@ public static class LaunchOptionsActions
     }
 
     // Play's ReShade step: the profile's wish applied when ReShade is on or off (never refused: not installed or a conflict stays as it is and is logged);
-    // returns the state the game starts with. The caller holds the install's lock.
-    internal static ReshadeState ApplyReshadeWish(string installFolder, bool wantOn)
+    // no wish (null, a profile whose switch was never chosen) leaves the folder as found. Returns the state the game starts with. The caller holds the
+    // install's lock.
+    internal static ReshadeState ApplyReshadeWish(string installFolder, bool? wantOn)
     {
         ReshadeState state = ReshadeStateOf(installFolder);
-        bool? switchTo = ReshadeRules.SwitchTo(state, wantOn);
+        bool? switchTo = wantOn is bool wish ? ReshadeRules.SwitchTo(state, wish) : null;
         bool switched = switchTo is not null && SwitchReshade(installFolder, switchTo.Value);
         ReshadeState after = switchTo is null ? state : ReshadeStateOf(installFolder);
-        DataFolderConnection.AppendLogLine($"LaunchOptionsActions.ApplyReshadeWish: {installFolder}: {state}, wish {(wantOn ? "on" : "off")}: {(switchTo is null ? "nothing to rename" : switched ? "renamed" : "rename FAILED")}, now {after}");
+        DataFolderConnection.AppendLogLine($"LaunchOptionsActions.ApplyReshadeWish: {installFolder}: {state}, wish {(wantOn is null ? "none (left as found)" : wantOn.Value ? "on" : "off")}: {(switchTo is null ? "nothing to rename" : switched ? "renamed" : "rename FAILED")}, now {after}");
         return after;
     }
 

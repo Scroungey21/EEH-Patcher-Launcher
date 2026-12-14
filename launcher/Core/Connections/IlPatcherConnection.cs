@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/IlPatcherConnection.cs
-// WHAT: The repository's IlPatcher (BUILD_PROMPT 3, 5.2): where the shipped patcher, helper and switch catalogue are (Patcher\, Patcher\Helper\ and Patcher\flags.json next to the program), which patcher build a program is (the SHA-256 of its IlPatcher.dll), and one patcher run out of process (Assembly-CSharp.dll.orig into an output folder, checked against the helper it will run with) with its report, output hash, IL check and patcher.log. Stops only the process it started.
+// WHAT: The repository's IlPatcher (BUILD_PROMPT 3, 5.2): where the shipped patcher, helper and switch catalogue are (Patcher\, Patcher\Helper\ and Patcher\flags.json next to the program), which patcher build a program is (the SHA-256 of its IlPatcher.dll), and one patcher run out of process (since 2026-12-13, in a self-contained release, inside eeh-core's patcher-host, which runs IlPatcher.dll on the release's own runtime) (Assembly-CSharp.dll.orig into an output folder, checked against the helper it will run with) with its report, output hash, IL check and patcher.log. Stops only the process it started.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Shapes/PatcherRun.cs, launcher/Core/Shapes/PatchOutcome.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/ProcessJobConnection.cs
 // EDIT HERE: the folder and file names, the validation line and the time limit are the constants in SETUP. IlPatcher runs out of process because its
@@ -9,6 +9,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
+using System.Runtime.Loader;
 using System.Text;
 using System.Text.Json;
 using EEH.Core.Shapes;
@@ -28,6 +30,12 @@ public static class IlPatcherConnection
     private const string HelperName = "EEHOffline.dll";
     private const string CatalogueName = "flags.json";
     private const string ValidationMarker = "[validate] all branch/switch/handler targets present";
+    // 2026-12-13, the self-contained release: IlPatcher.exe is a framework-dependent .NET host and finds no runtime on a PC without .NET, so where the
+    // program's own folder holds the runtime (hostfxr.dll next to it) the shipped patcher runs inside "eeh-core patcher-host <IlPatcher.dll> ...",
+    // which uses that runtime; IlPatcher.dll itself (and so the patcher's identity) is unchanged.
+    public const string HostCommand = "patcher-host";
+    private const string AppLocalRuntimeName = "hostfxr.dll";
+    private const string HostProgramName = "eeh-core.exe";
     private static readonly TimeSpan RunLimit = TimeSpan.FromSeconds(300);
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
@@ -125,7 +133,8 @@ public static class IlPatcherConnection
     // when it could not be started; a run past RunLimit is stopped and reported.
     private static (int? ExitCode, string Text, string? Problem) Execute(string program, IReadOnlyList<string> arguments)
     {
-        var start = new ProcessStartInfo(program)
+        (string started, IReadOnlyList<string> passed) = HostedOrDirect(program, arguments);
+        var start = new ProcessStartInfo(started)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -135,7 +144,7 @@ public static class IlPatcherConnection
             StandardErrorEncoding = Encoding.UTF8,
             WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(program)) ?? AppContext.BaseDirectory,
         };
-        foreach (string argument in arguments)
+        foreach (string argument in passed)
         {
             start.ArgumentList.Add(argument);
         }
@@ -149,6 +158,45 @@ public static class IlPatcherConnection
         {
             return (null, string.Empty, $"IlPatcher could not be started ({program}): {problem.Message}");
         }
+    }
+
+    // The shipped patcher in a self-contained program folder runs through eeh-core's patcher-host (same arguments after the IlPatcher.dll path); any
+    // other patcher (a test's, or one beside a framework-dependent build) runs as it is.
+    private static (string Program, IReadOnlyList<string> Arguments) HostedOrDirect(string program, IReadOnlyList<string> arguments)
+    {
+        string host = Path.Combine(AppContext.BaseDirectory, HostProgramName);
+        bool shipped = string.Equals(Path.GetFullPath(program), Path.GetFullPath(ShippedPatcherPath), StringComparison.OrdinalIgnoreCase);
+        bool appLocal = File.Exists(Path.Combine(AppContext.BaseDirectory, AppLocalRuntimeName)) && File.Exists(host);
+        string library = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(program))!, PatcherLibraryName);
+        if (!shipped || !appLocal)
+        {
+            return (program, arguments);
+        }
+        DataFolderConnection.AppendLogLine($"IlPatcherConnection.Execute: the self-contained release runs the patcher through {host} {HostCommand}");
+        return (host, [HostCommand, library, .. arguments]);
+    }
+
+    // eeh-core patcher-host: runs IlPatcher.dll's entry point in this process with the given arguments (its other assemblies, Mono.Cecil, are found
+    // next to it), and returns its exit code; IlPatcher's own Environment.Exit ends this process with its code. arguments[0] is the IlPatcher.dll path.
+    public static int RunHosted(IReadOnlyList<string> arguments)
+    {
+        if (arguments.Count == 0 || !File.Exists(arguments[0]))
+        {
+            Console.Error.WriteLine($"usage: eeh-core {HostCommand} <IlPatcher.dll> <patcher arguments>");
+            return 2;
+        }
+        string library = Path.GetFullPath(arguments[0]);
+        string folder = Path.GetDirectoryName(library)!;
+        AssemblyLoadContext.Default.Resolving += (context, name) =>
+        {
+            string candidate = Path.Combine(folder, name.Name + ".dll");
+            return File.Exists(candidate) ? context.LoadFromAssemblyPath(candidate) : null;
+        };
+        MethodInfo entry = AssemblyLoadContext.Default.LoadFromAssemblyPath(library).EntryPoint
+            ?? throw new InvalidOperationException($"{library} has no entry point.");
+        string[] passed = arguments.Skip(1).ToArray();
+        object? returned = entry.Invoke(null, entry.GetParameters().Length == 0 ? null : [passed]);
+        return returned is int code ? code : 0;
     }
 
     private static (int? ExitCode, string Text, string? Problem) Follow(Process process)
@@ -232,5 +280,5 @@ public static class IlPatcherConnection
     }
 
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: called by launcher/Core/Actions/PatchActions.cs)
+    // (none: called by launcher/Core/Actions/PatchActions.cs; RunHosted by eeh-core's patcher-host through PatchActions.HostPatcher)
 }

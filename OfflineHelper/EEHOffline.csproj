@@ -5,10 +5,18 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
+  <!-- The game's own UnityEngine.dll is a game file and is never committed. By default the repository is the game folder;
+       a clone anywhere else names the game folder with the EEH_GAME_FOLDER environment variable or -p:EEH_GAME_FOLDER=<folder>. -->
+  <PropertyGroup>
+    <EEH_GAME_FOLDER Condition="'$(EEH_GAME_FOLDER)' == ''">$(MSBuildThisFileDirectory)..</EEH_GAME_FOLDER>
+    <GameUnityEngine>$([System.IO.Path]::Combine($(EEH_GAME_FOLDER), 'epic_Data', 'Managed', 'UnityEngine.dll'))</GameUnityEngine>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">
-      <HintPath>..\epic_Data\Managed\UnityEngine.dll</HintPath>
+      <HintPath>$(GameUnityEngine)</HintPath>
     </Reference>
   </ItemGroup>
+  <Target Name="RequireGameUnityEngine" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GameUnityEngine)')" Text="EEHOffline needs the game's own UnityEngine.dll, not found at $(GameUnityEngine). Set EEH_GAME_FOLDER to your Elements: Epic Heroes folder (the one holding epic.exe), or build with -p:EEH_GAME_FOLDER=&lt;that folder&gt;." />
+  </Target>
 </Project>
-

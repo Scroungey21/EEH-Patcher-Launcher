@@ -4,9 +4,10 @@
 # The harness (restoration/), the launcher tests, research folders and loose scripts stay on disk, untracked.
 /*
 
-# The repository page: README and its screenshots and GIFs
+# The repository page: README, its screenshots and GIFs, and the LICENSE once one is chosen
 !/.gitignore
 !/README.md
+!/LICENSE
 !/docs/
 
 # The launcher; its tests, per-phase test builds, extracted publisher art and the discipline checker stay local

@@ -16,13 +16,12 @@ public static class HealthActions
     private const string UnknownVersion = "unknown";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
-    // The core version is the informational version stamped into this assembly at build time.
-    public static ActionResult GetVersion()
-    {
-        var stamp = typeof(HealthActions).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
-        string version = stamp?.InformationalVersion ?? UnknownVersion;
-        return ActionResult.Success(new Dictionary<string, object?> { [VersionKey] = version });
-    }
+    // The core version is the informational version stamped into this assembly at build time (2026-12-13: the user's syntax, "0.0.3a"; anything
+    // after a '+' dropped).
+    public static string CoreVersion =>
+        (typeof(HealthActions).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? UnknownVersion).Split('+')[0];
+
+    public static ActionResult GetVersion() => ActionResult.Success(new Dictionary<string, object?> { [VersionKey] = CoreVersion });
 
     // ===== 3. RUN: what executes when this file is used =====
     // (none: actions run only when a screen or the CLI calls them)

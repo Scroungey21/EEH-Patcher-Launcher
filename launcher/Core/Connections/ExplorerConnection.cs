@@ -1,8 +1,8 @@
 // FILE: launcher/Core/Connections/ExplorerConnection.cs
-// WHAT: The Windows shell: shows a file in its folder (or a folder) in Explorer, opens Steam's own "Verify integrity" address for this game, and (Phase 9a, Tools "Set up") opens Google's Android platform-tools page in the default browser. Starts the shell and lets go: it never waits for, holds or closes what it started.
+// WHAT: The Windows shell: shows a file in its folder (or a folder) in Explorer, opens Steam's own "Verify integrity" address for this game, and (Phase 9a, Tools "Set up") opens Google's Android platform-tools page in the default browser, and (2026-12-13) the launcher's own GitHub release page. Starts the shell and lets go: it never waits for, holds or closes what it started.
 // ROLE: Connections
-// TALKS TO: launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/SteamConnection.cs
-// EDIT HERE: the only addresses it opens are the two constants in SETUP (steam://validate and the platform-tools page); it takes no address from outside, and it never downloads anything.
+// TALKS TO: launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/SteamConnection.cs, launcher/Core/Connections/LauncherUpdateSourceConnection.cs
+// EDIT HERE: the only addresses it opens are constants (steam://validate, the platform-tools page and LauncherUpdateSourceConnection.ReleasePage); it takes no address from outside, and it never downloads anything.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.ComponentModel;
@@ -46,6 +46,13 @@ public static class ExplorerConnection
         return Start(new ProcessStartInfo(PlatformToolsAddress) { UseShellExecute = true }, $"open {PlatformToolsAddress}");
     }
 
+    // 2026-12-13: hands the launcher's GitHub release page to the shell (always GitHub's, never the test override): the user downloads a new release
+    // there when the launcher cannot update itself in place.
+    public static bool OpenLauncherReleasePage()
+    {
+        return Start(new ProcessStartInfo(LauncherUpdateSourceConnection.ReleasePage) { UseShellExecute = true }, $"open {LauncherUpdateSourceConnection.ReleasePage}");
+    }
+
     private static bool Start(ProcessStartInfo start, string description)
     {
         try
@@ -62,5 +69,5 @@ public static class ExplorerConnection
     }
 
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: called by launcher/Core/Actions/LogsActions.cs, launcher/Core/Actions/InstallActions.cs and launcher/Core/Actions/ToolsActions.cs)
+    // (none: called by launcher/Core/Actions/LogsActions.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/ToolsActions.cs and launcher/Core/Actions/LauncherUpdateActions.cs)
 }

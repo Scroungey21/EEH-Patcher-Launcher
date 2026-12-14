@@ -12,7 +12,7 @@ A standalone desktop launcher for the offline restoration of *Elements: Epic Her
 
 - **Users:** one person on one PC, playing alone, offline. No accounts, no telemetry, no servers of ours.
 - **Platforms:** Windows first. Android is a second platform shown in the same app (§5.1) whose pipeline starts only once the APK is provided (ISS-012). Linux via Proton is a stretch goal, not a requirement.
-- **Non-goals:** no online play, no store, no auto-update of the game, no cloud saves. The launcher never contacts the network except when the user refreshes a mod repository (§5.4, §6.6).
+- **Non-goals:** no online play, no store, no auto-update of the game, no cloud saves. The launcher never contacts the network except when the user refreshes a mod repository (§5.4, §6.6). (2026-12-13, user: it also contacts reshade.me and GitHub for the optional ReShade add-on, and GitHub for launcher updates, only with the user's switches: an install, update or check the user asked for, and the daily check at start only while its Settings switch is on; with "Install launcher updates automatically" on, that check also downloads a newer launcher release.)
 
 ## 2. Uncertainty tags (only these two)
 
@@ -185,6 +185,7 @@ How it behaves:
 - **Gameplay changes** and **Comfort** lists come from `patch_classes.json` (classes `gameplay_modification` and `qol`). Since §11 phase 5 they are real switches (§7.7) while the patch can switch (patched and verified by this launcher; otherwise they show "Locked on" with the reason, Repair); Faithful mode turns every gameplay modification off and leaves the comfort switches as they are. A bundled "Faithful" profile (every switch off, a save of its own) is seeded once at the app's first start after adoption; "Main" keeps every change on. Faithful is still not the exact original in the ways §7.7 lists.
 - **Faithful means none** (user, 2026-12-12): Faithful also requires that no mod of class `gameplay_modification` is enabled. Choosing Faithful switches such mods off in the profile; enabling one makes the profile Custom.
 - **Graphics:** ReShade on/off (rename `d3d9.dll` to `d3d9.dll.eeh-disabled` and back, the method the harness uses), resolution and window mode as launch arguments, texture packs via Mods.
+- **ReShade is optional** (user, 2026-12-13): a separate add-on that changes how the game looks, never part of the restoration; new profiles and Faithful have no `reshade` wish (null, fix stage 2026-12-13), so Play leaves the folder's ReShade as found until the user switches it. With none installed an "Install ReShade (optional)" row replaces the switch: after a sheet naming the sources, the approximate size, "not affiliated with ReShade" and that ReShade publishes no list of file fingerprints, the launcher downloads the official setup from reshade.me (ReShade32.dll from its appended ZIP becomes `d3d9.dll`) and the standard shaders from crosire/reshade-shaders (slim branch), writes a minimal `ReShade.ini` and records every file it wrote with its SHA-256. Only that install is updated (a check at most once a day at start behind a Settings switch, on by default, then "ReShade x.y.z is available" with Update) and removed (only unchanged files). A ReShade the user installed shows as "installed by you" and is changed only by "Let the launcher manage ReShade", which backs their files up first. Never while the game runs. CLI: reshade-status, reshade-install, reshade-update, reshade-adopt, reshade-remove.
 
 ### 5.6 Tools
 - **Extract game assets:** textures, audio, models, text into a chosen folder, read-only on the game files. [DEFAULT] engine: UnityPy (already used by the project for BuildSettings), run by the UnityPy connection behind the `extract` action; it needs a local Python with UnityPy, which Tools reports like the other SDKs.
@@ -197,7 +198,7 @@ Score and per-category bars from `restoration/data/benchmark_latest.json`, the s
 Sources: Game (`epic_Data/output_log.txt`), Launcher (its own log, §9), Patcher (last report). Filter with highlight, copy, open folder.
 
 ### 5.9 Settings
-Appearance (Dark by default, Light, System; panels only), return to launcher when the game closes (on), backups to keep (30; pruning only after a newer backup is verified), automatic repository check (off), game folder, data folder.
+Appearance (Dark by default, Light, System; panels only), return to launcher when the game closes (on), backups to keep (30; pruning only after a newer backup is verified), automatic repository check (off), game folder, data folder. (2026-12-13, user: check for ReShade updates (on) and check for launcher updates (on): once a day at start from this project's GitHub Releases, with Check now, "Launcher <version> is available" on Home and Settings, Download and restart (SHA-256 checked against the release's SHA256SUMS.txt, swapped on restart, rolled back on failure, never while the game runs) and Go back to the previous version once; a folder that cannot be written opens the release page instead. Fix stage, 2026-12-13: "Install launcher updates automatically" (on): the daily check also downloads a newer release, checks it against SHA256SUMS.txt and installs it when the user closes the launcher; the swap stages each file and renames it into place with the two programs last, and an interrupted swap is put back by the release's updater at the next start. ReShade updates are never downloaded on their own: its check only reports.)
 
 ## 6. Safety rules (non-negotiable)
 
@@ -206,7 +207,7 @@ Appearance (Dark by default, Light, System; panels only), return to launcher whe
 3. No permanent deletion of a save without a final backup; Reset is always undoable.
 4. Never touch the save while `epic.exe` runs; refuse and say why.
 5. Crash safety: the sentinel (§7.6) is written before any multi-step operation and removed after; on start, a leftover sentinel triggers the recovery note (§5.3).
-6. Network: none, except an explicit repository refresh or a download the user started. The game itself stays blocked by NetGuard.
+6. Network: none, except an explicit repository refresh or a download the user started. The game itself stays blocked by NetGuard. (2026-12-13: also the optional ReShade add-on's check and downloads, §5.5, and the launcher's own update check and download from this project's GitHub Releases, §5.9, through the same connection and address rules; no token, User-Agent `EEH-Launcher/<version>`.)
 7. Never close Steam or any process other than the game the launcher started (and only after asking).
 8. The faithful restoration must stay playable with zero mods and zero optional modifications.
 9. Never report a feature as working without evidence; launcher self-tests write to the same ledger (§12).
@@ -328,6 +329,7 @@ The pieces:
   Each is read in one connection file and re-read when the system reports a settings change.
 - **Single instance:** a named mutex. A second launch brings the running window forward.
 - **Packaging** [DEFAULT]: `dotnet publish -r win-x64 --self-contained -p:PublishSingleFile=true`. No installer in v1. The launcher can be 64-bit even though the game is 32-bit.
+  (2026-12-13, user: the end user needs no .NET and no Python. The release is self-contained for win-x64 as one folder, not single-file: `EEH.Launcher.exe` and `eeh-core.exe` share one runtime in that folder, and `Patcher\`, `Patcher\Helper\` and `Bridge\` stay files on disk; single-file would bundle them away and carry the runtime twice. The shipped IlPatcher stays framework-dependent with unchanged bytes and runs inside `eeh-core patcher-host` on the release's runtime. No VC++ redistributable is needed (the native libraries import only Windows DLLs and the Universal CRT); ReShade's `d3dcompiler_47.dll` ships with Windows 10 and 11. Python with UnityPy stays optional for art extraction; the app falls back without it. The release is `EEH-Launcher-v<version>-win-x64.zip` with `SHA256SUMS.txt`, built by `launcher/tools/build_release.py`, §13.)
 - **Tests:** xUnit for `Rules`, and `Avalonia.Headless` for screen tests (the rail, name tag, panel open and close, sheet focus, keyboard-only paths).
 - **Logging:** one plain line per outside call, to `launcher.log` and to the debug output.
 - **Checker:** `tools/check_discipline.py`, dependency-free Python like the rest of `restoration/tools`. It reads C# and AXAML with regular expressions, and its header states that limit.
@@ -359,6 +361,8 @@ launcher/
   Tests/                     EEH.Tests.csproj (xUnit rules, Avalonia.Headless screens) and per-phase smoke scripts
   tools/check_discipline.py  the code-discipline checker
 ```
+
+What git tracks (user, 2026-12-13): the root `.gitignore` is a whitelist of what an end user needs, `README.md`, `docs/`, `launcher/` without `Tests/`, `tools/`, `releases/` and `concept/assets/`, `patcher/IlPatcher/IlPatcher.csproj` and `Program.cs`, and `OfflineHelper/`. Tests, checker, `restoration/`, research folders and root scripts stay on disk, untracked. A clean clone builds `launcher/Launcher.Release.slnx` (no tests); `launcher/Launcher.slnx` with the tests is the local development solution.
 
 ## 11. Phases (each ends in something you can show)
 
@@ -397,8 +401,9 @@ What was built (files), checker result, tests run and their results, what was de
 
 **Version and test build at every stop (user, 2026-12-08).**
 - Version syntax `<full version>.<major stable update>.<minor update><bugfix>`. The bugfix is a letter after the minor number (`0.0.2a`) [DEFAULT, confirm]. Phases 0-4 and 9a are `v0.0.1`. Each later phase adds one minor update (`0.0.2`, `0.0.3`, …), fixes between phases add a bugfix letter, and finishing every phase of §11 makes `v0.1.0`.
-- The version lives in one place, `launcher/Directory.Build.props` (`<Version>`), and is stamped on `EEH.Launcher.exe` and `eeh-core.exe`.
+- The version lives in one place, `launcher/Directory.Build.props` (`<Version>`), and is stamped on `EEH.Launcher.exe` and `eeh-core.exe`. (2026-12-13: `<LauncherVersion>` holds the user's syntax, for example `0.0.3a`, and becomes the InformationalVersion the launcher shows and compares; `<Version>` is its numeric twin with the bugfix letter as a fourth number (`0.0.3.1`), because .NET's AssemblyVersion and FileVersion take numbers only. Never pass `-p:Version` on the command line.)
 - At the end of every phase (after the commit), publish the app and the CLI from the committed sources (from the repository itself with a clean working tree, not an exported copy: the build embeds its source path, so a copy elsewhere ships an `EEHOffline.dll` whose hash differs from the deployed helper and the install reads as outdated), Release, `win-x64`, framework-dependent, into `launcher/releases/EEH-Launcher-v<version>/` (git-ignored), start it once to check it opens, and give the user the path.
+- (2026-12-13, user: from now on the test build is the self-contained release ZIP instead of the framework-dependent folder.) Build it with `python -B launcher/tools/build_release.py --output launcher/releases/v<version>` from the clean repository: it publishes `launcher/App/EEH.Launcher.csproj` and `launcher/Cli/EEH.Cli.csproj` with `dotnet publish -c Release -r win-x64 --self-contained true -o <folder>` into one folder, deletes the `*.pdb` files, writes `eeh-launcher-files.json`, packs `EEH-Launcher-v<version>-win-x64.zip` (forward-slash names, never Compress-Archive) and writes `SHA256SUMS.txt`. Check the ZIP with `EEH_RELEASE_ZIP=<zip> dotnet test launcher/Launcher.slnx --no-build --filter LauncherReleaseZipTests`, check that `Patcher\IlPatcher.dll` and `Patcher\Helper\EEHOffline.dll` in the folder hash the same as the dev build, and that `eeh-core.exe patch-state` run from the folder reads the real install as before. A GitHub release (tag `v<version>`, assets the ZIP and SHA256SUMS.txt, not a draft or prerelease) is what the launcher's update check finds; publishing one is the user's step.
 
 ## 14. Open questions for the user
 

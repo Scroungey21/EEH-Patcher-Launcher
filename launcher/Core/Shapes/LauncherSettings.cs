@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Shapes/LauncherSettings.cs
-// WHAT: The launcher's own settings file %LOCALAPPDATA%\EEHRestoration\settings.json: the last used game folder (BUILD_PROMPT 5.2 search order, 5.9), from Phase 3 how many save backups to keep per profile, from Phase 4 whether to return to the launcher, and from Phase 9a the adb.exe the user pointed to.
+// WHAT: The launcher's own settings file %LOCALAPPDATA%\EEHRestoration\settings.json: the last used game folder (BUILD_PROMPT 5.2 search order, 5.9), from Phase 3 how many save backups to keep per profile, from Phase 4 whether to return to the launcher, and from Phase 9a the adb.exe the user pointed to, from Phase 6 the repositories and their check, and from 2026-12-13 the ReShade and launcher update checks.
 // ROLE: Shapes
 // TALKS TO: launcher/Core/Shapes/RepositorySetting.cs
 // EDIT HERE: later settings of BUILD_PROMPT 5.9 (appearance) become more properties here.
@@ -17,13 +17,22 @@ namespace EEH.Core.Shapes;
 // PATH has no adb.exe. Null (left out of the file) when the user never chose one.
 // Repositories (Phase 6, BUILD_PROMPT 5.4 Browse): the repository indexes the user added, none by default; null (left out) when there are none.
 // RepositoryCheck (Phase 6, BUILD_PROMPT 5.9 "automatic repository check (off)"): null means off; on, one background refresh at start-up, no download.
+// ReshadeUpdateCheck (2026-12-13, the optional ReShade add-on): null means on; on, at most one check a day at start-up for a ReShade the launcher
+// installed (never for one installed by the user, never a download); false turns it off.
+// LauncherUpdateCheck (2026-12-13, the launcher's own updates): null means on; on, at most one read of the launcher's GitHub releases a day at start-up,
+// never a download by itself; false turns it off (Check now in Settings still works).
+// LauncherAutoInstall (fix stage, 2026-12-13, the user's "auto update ... swap on restart"): null means on; on, a newer release the start-up check finds
+// is downloaded, checked against SHA256SUMS.txt and staged, and swapped in when the launcher closes; false leaves it to the Download and restart button.
 public sealed record LauncherSettings(
     [property: JsonPropertyName("gameFolder")] string? GameFolder = null,
     [property: JsonPropertyName("backupsToKeep")] int? BackupsToKeep = null,
     [property: JsonPropertyName("returnToLauncher"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ReturnToLauncher = null,
     [property: JsonPropertyName("adbPath"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AdbPath = null,
     [property: JsonPropertyName("repositories"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<RepositorySetting>? Repositories = null,
-    [property: JsonPropertyName("repositoryCheck"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? RepositoryCheck = null)
+    [property: JsonPropertyName("repositoryCheck"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? RepositoryCheck = null,
+    [property: JsonPropertyName("reshadeUpdateCheck"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ReshadeUpdateCheck = null,
+    [property: JsonPropertyName("launcherUpdateCheck"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? LauncherUpdateCheck = null,
+    [property: JsonPropertyName("launcherAutoInstall"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? LauncherAutoInstall = null)
 {
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // (none: a record only)

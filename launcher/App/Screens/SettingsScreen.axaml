@@ -1,14 +1,15 @@
 <!--
 FILE: launcher/App/Screens/SettingsScreen.axaml
-WHAT: Layout of the Settings screen (BUILD_PROMPT 5.9), as far as it is built: Appearance (Dark, Light, System; panels only), "Return to launcher when the game closes" and (Phase 6) "Check mod repositories automatically", with a line naming the settings not built yet.
+WHAT: Layout of the Settings screen (BUILD_PROMPT 5.9), as far as it is built: Appearance (Dark, Light, System; panels only), "Return to launcher when the game closes", (Phase 6) "Check mod repositories automatically" and (2026-12-13) "Check for ReShade updates" and the launcher's own update group (launcher/App/Screens/SettingsUpdateSection.axaml), with a line naming the settings not built yet.
 ROLE: Screens
-TALKS TO: launcher/App/Screens/SettingsScreen.axaml.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs
+TALKS TO: launcher/App/Screens/SettingsScreen.axaml.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs, launcher/App/Screens/SettingsUpdateSection.axaml, launcher/App/Screens/SettingsUpdateSection.axaml.cs
 EDIT HERE: the order is BUILD_PROMPT 5.9's; the other settings (backups to keep, game folder, data folder) come with their phases.
 -->
 <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:design="using:EEH.Launcher.Design"
+             xmlns:screens="using:EEH.Launcher.Screens"
              x:Class="EEH.Launcher.Screens.SettingsScreen">
   <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
   <!-- (none: functions live in the code-behind) -->
@@ -41,11 +42,26 @@ EDIT HERE: the order is BUILD_PROMPT 5.9's; the other settings (backups to keep,
                                 AutomationProperties.Name="Check mod repositories automatically" />
           <StackPanel VerticalAlignment="Center">
             <TextBlock Classes="item-title" Text="Check mod repositories automatically" />
-            <TextBlock Classes="item-sub" Text="Off: the launcher stays fully offline unless you ask" />
+            <TextBlock Classes="item-sub" Text="Off: repositories are read only when you open Browse or press Refresh" />
           </StackPanel>
         </DockPanel>
       </Border>
     </Border>
+    <!-- 2026-12-13, the optional ReShade add-on: the daily update check, on by default, only for a ReShade the launcher installed -->
+    <Border Classes="group">
+      <Border Classes="item">
+        <DockPanel>
+          <design:SwitchControl x:Name="ReshadeCheckSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" IsChecked="True"
+                                AutomationProperties.Name="Check for ReShade updates" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Classes="item-title" Text="Check for ReShade updates" />
+            <TextBlock Classes="item-sub" Text="Once a day at start, only for a ReShade the launcher installed; never downloads on its own" TextWrapping="Wrap" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Border>
+    <!-- 2026-12-13, the launcher's own updates: the daily check switch, the version row, Download and restart, Go back, Check now -->
+    <screens:SettingsUpdateSection x:Name="UpdateGroup" />
     <TextBlock x:Name="SettingsStatus" Classes="status-line" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
   </StackPanel>
 </UserControl>

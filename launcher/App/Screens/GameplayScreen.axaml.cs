@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/GameplayScreen.axaml.cs
-// WHAT: The Gameplay and graphics screen's behaviour (BUILD_PROMPT 5.5, Phase 5): reads launch-options for the install the stage found off the UI thread and shows the mode (Faithful when every gameplay change is off, with the line of what still differs from the original; both segments work while the patch can switch, and choosing one runs gameplay-set with that mode), the note with the reason while the patch cannot switch, the Gameplay changes and Comfort rows (real switches that run gameplay-set for one key; locked-on rows with the "Locked on" badge while the patch cannot switch; the unlock-all row says how the unreleased heroes are earned when it is off), the ReShade switch (off and disabled when ReShade is not installed or in conflict) and the Display selects with the exact launch arguments. A change runs graphics-set or gameplay-set off the UI thread (the ReShade rename at once; the display and the switches in the active profile) and shows the result or the refusal; the stage hears the mode for Home's chip.
+// WHAT: The Gameplay and graphics screen's behaviour (BUILD_PROMPT 5.5, Phase 5): reads launch-options for the install the stage found off the UI thread and shows the mode (Faithful when every gameplay change is off, with the line of what still differs from the original; both segments work while the patch can switch, and choosing one runs gameplay-set with that mode), the note with the reason while the patch cannot switch, the Gameplay changes and Comfort rows (real switches that run gameplay-set for one key; locked-on rows with the "Locked on" badge while the patch cannot switch; the unlock-all row says how the unreleased heroes are earned when it is off), the ReShade row (2026-12-13: the optional add-on, launcher/App/Screens/GameplayReshadeSection.axaml.cs; after an install or a take-over the active profile's wish is set on, so Play keeps it), the ReShade switch (hidden when no ReShade is installed, disabled in conflict) and the Display selects with the exact launch arguments. A change runs graphics-set or gameplay-set off the UI thread (the ReShade rename at once; the display and the switches in the active profile) and shows the result or the refusal; the stage hears the mode for Home's chip.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayWording.cs, launcher/App/Design/PanelItem.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Actions/FlagsActions.cs, launcher/Core/Shapes/GameplayArguments.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/GameplayMode.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/ReshadeState.cs
+// TALKS TO: launcher/App/Screens/GameplayScreen.axaml, launcher/App/Screens/GameplayWording.cs, launcher/App/Screens/GameplayReshadeSection.axaml.cs, launcher/App/Design/PanelItem.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DisplayResolution.cs, launcher/Core/Actions/FlagsActions.cs, launcher/Core/Shapes/GameplayArguments.cs, launcher/Core/Shapes/GameplayEntry.cs, launcher/Core/Shapes/GameplayMode.cs, launcher/Core/Shapes/GraphicsArguments.cs, launcher/Core/Shapes/LaunchOptions.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/App/Screens/GameplayReshadeSection.axaml, launcher/Core/Actions/ReshadeInstallActions.cs
 // EDIT HERE: every action is a settable Func so the headless tests never read a game folder; the sentences are in launcher/App/Screens/GameplayWording.cs.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -37,6 +37,8 @@ public partial class GameplayScreen : UserControl
         ResolutionSelect.SelectionChanged += (_, _) => Changed(SizeArguments());
         WindowSelect.SelectionChanged += (_, _) => Changed(new GraphicsArguments(Windowed: WindowSelect.SelectedIndex == 0));
         ModsButton.Click += (_, _) => ModsChosen?.Invoke(this, EventArgs.Empty);
+        ReshadeAddOn.AnnounceAction = Announce;
+        ReshadeAddOn.Changed += (_, operation) => ReshadeChanged(operation);
         Show(null, GameplayWording.NoInstallLine);
     }
 
@@ -72,6 +74,11 @@ public partial class GameplayScreen : UserControl
 
     public SwitchControl Reshade => ReshadeSwitch;
 
+    // The optional ReShade add-on's row (the stage hands it the sheet and the toast; the app's desktop start allows its daily check).
+    public GameplayReshadeSection ReshadeSection => ReshadeAddOn;
+
+    public bool ReshadeSwitchShown => ReshadeSwitchRow.IsVisible;
+
     public ComboBox Resolution => ResolutionSelect;
 
     public ComboBox WindowMode => WindowSelect;
@@ -95,12 +102,17 @@ public partial class GameplayScreen : UserControl
             {
                 installFolder = value;
                 Loading = LoadAsync();
+                ReshadeAddOn.InstallFolder = value;
             }
         }
     }
 
     // The stage calls it when the screen opens.
-    public Task RefreshAsync() => Loading = LoadAsync();
+    public Task RefreshAsync()
+    {
+        ReshadeAddOn.RefreshAsync();
+        return Loading = LoadAsync();
+    }
 
     private async Task LoadAsync()
     {
@@ -175,6 +187,7 @@ public partial class GameplayScreen : UserControl
     {
         ReshadeState state = shown?.Reshade ?? ReshadeState.NotInstalled;
         ReshadeSwitch.IsChecked = state == ReshadeState.On;
+        ReshadeSwitchRow.IsVisible = state != ReshadeState.NotInstalled;
         ReshadeLine.Text = GameplayWording.ReshadeLine(state);
         AutomationProperties.SetHelpText(ReshadeSwitch, ReshadeLine.Text);
         IReadOnlyList<DisplayResolution> sizes = shown?.Resolutions ?? [];
@@ -255,6 +268,20 @@ public partial class GameplayScreen : UserControl
         var arguments = new GameplayArguments(Path: installFolder, Mode: key);
         await ChangeAsync(() => set(arguments), GameplayWording.GameplaySavingLine, GameplayWording.GameplayOutcome);
         ModeSaved?.Invoke(this, EventArgs.Empty);
+    }
+
+    // After the add-on row wrote the game folder: an install or a take-over sets the active profile's wish on (a new profile has it off, and Play
+    // would rename the new d3d9.dll away); an update or a remove reads the options again.
+    private void ReshadeChanged(string operation)
+    {
+        if (installFolder is not null && operation is ReshadeInstallActions.InstallOperation or ReshadeInstallActions.AdoptOperation)
+        {
+            var set = SetGraphicsAction;
+            GraphicsArguments asked = new(Path: installFolder, Reshade: true);
+            LastChange = ChangeAsync(() => set(asked), GameplayWording.SwitchingLine, result => result.Ok ? string.Empty : GameplayWording.Outcome(result, true));
+            return;
+        }
+        Loading = LoadAsync();
     }
 
     private bool CanChange() => !showing && !running && options is not null && installFolder is not null;

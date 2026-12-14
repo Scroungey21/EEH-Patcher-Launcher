@@ -22,6 +22,10 @@ TALKS TO: patcher/IlPatcher/IlPatcher.csproj, OfflineHelper/EEHOffline.csproj
     <!-- Release whatever the launcher's configuration, and no git queries (no commit hash in the version, no Source Link commit in the PDB id that the DLL
          embeds), so the bytes change only with the sources: Debug and Release eeh-core ship the same helper, and it equals the deployed EEHOffline.dll. -->
     <PatchToolProperties>Configuration=Release;IncludeSourceRevisionInInformationalVersion=false;EnableSourceLink=false;EnableSourceControlManagerQueries=false</PatchToolProperties>
+    <!-- A publish passes its runtime, self-contained and output settings as global properties, which would reach the patch tools too (another obj
+         folder, so another embedded PDB path and other DLL bytes, and the install would read as patched_outdated). They are removed for these builds,
+         so a self-contained release ships the very IlPatcher.dll and EEHOffline.dll a plain build makes. -->
+    <PatchToolRemovedProperties>RuntimeIdentifier;SelfContained;PublishDir;PublishSingleFile;PublishReadyToRun;PublishTrimmed;_CommandLineDefinedRuntimeIdentifier;_CommandLineDefinedSelfContained;_CommandLineDefinedOutputPath;OutputPath;OutDir</PatchToolRemovedProperties>
   </PropertyGroup>
 
   <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
@@ -29,11 +33,11 @@ TALKS TO: patcher/IlPatcher/IlPatcher.csproj, OfflineHelper/EEHOffline.csproj
        queries on would leave outputs an incremental build keeps), then lists their outputs as None items so they land in Patcher\ and Patcher\Helper\
        of Core and of every program that references Core (Cli, App, Tests), like Bridge\extract_art.py. Skipped in design-time builds. -->
   <Target Name="BuildPatchTools" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'">
-    <MSBuild Projects="$(PatcherProject);$(HelperProject)" Targets="Restore" Properties="$(PatchToolProperties);PatchToolRestore=true" />
-    <MSBuild Projects="$(PatcherProject)" Targets="Rebuild" Properties="$(PatchToolProperties)">
+    <MSBuild Projects="$(PatcherProject);$(HelperProject)" Targets="Restore" Properties="$(PatchToolProperties);PatchToolRestore=true" RemoveProperties="$(PatchToolRemovedProperties)" />
+    <MSBuild Projects="$(PatcherProject)" Targets="Rebuild" Properties="$(PatchToolProperties)" RemoveProperties="$(PatchToolRemovedProperties)">
       <Output TaskParameter="TargetOutputs" ItemName="PatcherAssembly" />
     </MSBuild>
-    <MSBuild Projects="$(HelperProject)" Targets="Rebuild" Properties="$(PatchToolProperties)">
+    <MSBuild Projects="$(HelperProject)" Targets="Rebuild" Properties="$(PatchToolProperties)" RemoveProperties="$(PatchToolRemovedProperties)">
       <Output TaskParameter="TargetOutputs" ItemName="HelperAssembly" />
     </MSBuild>
     <!-- Phase 5: the switch catalogue Patcher\flags.json, written by the patcher just built (catalogue-only mode, no assembly read) into its own output

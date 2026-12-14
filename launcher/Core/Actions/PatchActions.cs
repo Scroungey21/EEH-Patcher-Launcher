@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Actions/PatchActions.cs
-// WHAT: The Patch action group (BUILD_PROMPT 5.2, 7.4): patch-state decides the state from hashes and the evidence (verify records, the restoration folder, the backups, a left-over journal); verify re-patches the original into a work folder and compares bytes; repair re-patches and puts the fresh patch and the shipped helper in place; remove-patch puts the original back and removes the helper (Phase 5: then the switch file eeh_flags.json; Phase 6: with revertMods every mod is reverted first, critique H5). PatcherLogPath finds the last patcher log for the Logs screen.
+// WHAT: The Patch action group (BUILD_PROMPT 5.2, 7.4): patch-state decides the state from hashes and the evidence (verify records, the restoration folder, the backups, a left-over journal); verify re-patches the original into a work folder and compares bytes; repair re-patches and puts the fresh patch and the shipped helper in place; remove-patch puts the original back and removes the helper (Phase 5: then the switch file eeh_flags.json; Phase 6: with revertMods every mod is reverted first, critique H5). PatcherLogPath finds the last patcher log for the Logs screen; HostPatcher (2026-12-13) is eeh-core's patcher-host.
 // ROLE: Actions
 // TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/PatchEvidence.cs, launcher/Core/Shapes/PatchJournal.cs, launcher/Core/Shapes/PatchOperation.cs, launcher/Core/Shapes/PatchOperationResult.cs, launcher/Core/Shapes/PatchStatus.cs, launcher/Core/Shapes/PatcherRun.cs, launcher/Core/Shapes/PatchVerifyRecord.cs, launcher/Core/Shapes/PatchWriteTarget.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/RepairArguments.cs, launcher/Core/Shapes/VerifyArguments.cs, launcher/Core/Shapes/VerifyResult.cs, launcher/Core/Rules/BackupRules.cs, launcher/Core/Rules/PatchStateRules.cs, launcher/Core/Rules/PatchOperationRules.cs, launcher/Core/Connections/GameFolderConnection.cs, launcher/Core/Connections/RestorationFolderConnection.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/FlagFileConnection.cs, launcher/Core/Connections/IlPatcherConnection.cs, launcher/Core/Connections/PatchFolderConnection.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Actions/PatchEvidenceActions.cs, launcher/Core/Actions/PatchWriteActions.cs, launcher/Core/Actions/FlagFileActions.cs, launcher/Core/Actions/ModApplyActions.cs, launcher/Core/Shapes/RemovePatchArguments.cs
 // EDIT HERE: the evidence (which hashes count as earlier builds) is launcher/Core/Actions/PatchEvidenceActions.cs; the state table is PatchStateRules.Decide; the shared write sequence is launcher/Core/Actions/PatchWriteActions.cs.
@@ -347,6 +347,12 @@ public static class PatchActions
     {
         return hash is null ? "none" : hash[..Math.Min(ShortHashLength, hash.Length)];
     }
+
+    // 2026-12-13, eeh-core patcher-host (the self-contained release's way to run IlPatcher.dll on its own runtime; launcher/Core/Connections/IlPatcherConnection.cs
+    // starts it): the patcher's exit code. Not a JSON-lines command: the patcher's own output is the output.
+    public const string HostCommand = IlPatcherConnection.HostCommand;
+
+    public static int HostPatcher(IReadOnlyList<string> arguments) => IlPatcherConnection.RunHosted(arguments);
 
     // ===== 3. RUN: what executes when this file is used =====
     // (none: called by launcher/Cli/Program.cs, by the app's stage and screens, and PatcherLogPath by launcher/Core/Actions/LogsActions.cs)

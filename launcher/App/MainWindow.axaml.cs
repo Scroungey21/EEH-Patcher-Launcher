@@ -25,7 +25,7 @@ public partial class MainWindow : Window
     public const string TuningKey = "tuning";
     public const string FilesKey = "files";
     public const string SavesKey = "saves";
-    private const string SettingsKey = "settings";
+    public const string SettingsKey = "settings";
     private const string AndroidKey = "android";
     private const string ReducedMotionClass = "reduced-motion";
     private const double PanelLift = -18;

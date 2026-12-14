@@ -1,14 +1,17 @@
 <!--
 FILE: launcher/Directory.Build.props
-WHAT: Sets the launcher's one version number (the app, eeh-core and every assembly under launcher/); MSBuild reads it for every project under launcher/.
+WHAT: Sets the launcher's one version (the app, eeh-core and every assembly under launcher/); MSBuild reads it for every project under launcher/. LauncherVersion is the user's display version (<full>.<major stable>.<minor><bugfix letter>, for example 0.0.3a), stamped as InformationalVersion, which the app, eeh-core, the User-Agent and the update check read; Version (and so AssemblyVersion and FileVersion) is its numeric twin, because .NET's version numbers cannot hold a letter.
 ROLE: build
 TALKS TO: nothing
-EDIT HERE: the Version line, at every phase stop (BUILD_PROMPT section 13): <full version>.<major stable update>.<minor update><bugfix letter>; v0.1.0 when every phase is done.
+EDIT HERE: the two lines LauncherVersion and Version, at every phase stop and every bugfix release (BUILD_PROMPT section 13): the letter becomes the fourth number (a = 1, b = 2, none = 0), so 0.0.3a is 0.0.3.1 and 0.0.4 is 0.0.4.0; v0.1.0 when every phase is done. Never pass -p:Version on a command line: a global property also reaches the patch tools Core builds.
 -->
 <Project>
   <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
   <PropertyGroup>
-    <Version>0.0.3</Version>
+    <LauncherVersion>0.0.3a</LauncherVersion>
+    <Version>0.0.3.1</Version>
+    <InformationalVersion>$(LauncherVersion)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
   <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->

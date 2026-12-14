@@ -1,5 +1,5 @@
 // FILE: launcher/App/App.axaml.cs
-// WHAT: Starts the stage: reads the art and Lithos through the Appearance actions, registers the display font, prepares the profile store (Phase 5: adoption of "Main", profiles from before Phase 5 given every switch on, the bundled Faithful profile seeded once), opens the window, asks it to read the patch state, the saves (profiles, backups and the crash-recovery report: report only, nothing is restored), the settings, the imported Android builds and (Phase 6) the cached mod repository lists with the start-up check the user may have switched on, once it is open, brings it to the front after a game session when "Return to launcher when the game closes" is on and when a second start of the launcher asks, runs extract-art in the background when the art folder is incomplete (then reloads the art), and applies the Windows motion, transparency and contrast settings (read at start and again on change).
+// WHAT: Starts the stage: reads the art and Lithos through the Appearance actions, registers the display font, prepares the profile store (Phase 5: adoption of "Main", profiles from before Phase 5 given every switch on, the bundled Faithful profile seeded once), opens the window, asks it to read the patch state, the saves (profiles, backups and the crash-recovery report: report only, nothing is restored), the settings, the imported Android builds and (Phase 6) the cached mod repository lists with the start-up check the user may have switched on, allows the optional ReShade add-on's daily update check (only for a ReShade the launcher installed, with its switch on), once it is open, brings it to the front after a game session when "Return to launcher when the game closes" is on and when a second start of the launcher asks, runs extract-art in the background when the art folder is incomplete (then reloads the art), and applies the Windows motion, transparency and contrast settings (read at start and again on change).
 // ROLE: Screens
 // TALKS TO: launcher/App/App.axaml, launcher/App/MainWindow.axaml, launcher/App/MainWindow.axaml.cs, launcher/App/Design/DataFolderFonts.cs, launcher/App/Design/Spring.cs, launcher/Core/Actions/AppearanceActions.cs, launcher/Core/Actions/InstanceActions.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/Core/Shapes/ArtExtraction.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/SystemAppearance.cs
 // EDIT HERE: which tokens the accessibility settings replace is the two lists in SETUP (the concept's @media blocks).
@@ -30,6 +30,9 @@ public partial class App : Application
     private string lastAppearance = string.Empty;
     private bool lithosRegistered;
     private bool extracting;
+
+    // True once Settings started the updater and closed the app (launcher/App/Program.cs then starts no second one at exit).
+    public bool UpdaterStarted { get; private set; }
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     public override void Initialize()
@@ -84,6 +87,10 @@ public partial class App : Application
         stage.Opened += async (_, _) => await stage.SettingsView.RefreshAsync();
         // Phase 6: the cached repository lists, and the one unprompted check only when "Check mod repositories automatically" is on (off by default).
         stage.Opened += async (_, _) => await stage.ModsView.CheckAtStartAsync();
+        // 2026-12-13: the optional ReShade add-on's daily update check, once, the first time the install is known; it contacts reshade.me and GitHub
+        // only when the launcher installed that ReShade and "Check for ReShade updates" is on (it never touches a ReShade the user installed).
+        stage.GameplayView.ReshadeSection.CheckAtStartEnabled = true;
+        WireLauncherUpdates(stage);
         stage.Opened += async (_, _) => await stage.HomeView.AndroidSection.LoadAsync();
         stage.HomeView.SessionEnded += (_, result) => ReturnAfterSession(result);
         ApplySystemAppearance();
@@ -93,6 +100,19 @@ public partial class App : Application
             PlatformSettings.ColorValuesChanged += (_, _) => ApplySystemAppearance();
         }
         return stage;
+    }
+
+    // 2026-12-13: the launcher's own daily update check (GitHub's release list of this project, at most once a day, only while "Check for launcher
+    // updates" is on; with "Install launcher updates automatically" on it also stages a newer release); after Download and restart or Go back started
+    // the updater, the app closes so the updater can swap its files.
+    private void WireLauncherUpdates(MainWindow window)
+    {
+        window.SettingsView.UpdateSection.CheckAtStartEnabled = true;
+        window.SettingsView.UpdateSection.CloseAction = () =>
+        {
+            UpdaterStarted = true;
+            (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+        };
     }
 
     private void RegisterDisplayFont(byte[]? lithos)

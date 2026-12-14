@@ -318,4 +318,58 @@ public enum ErrorCode
     // Phase 6. The download's size or SHA-256 is not the index's; the file was deleted and nothing was installed.
     [JsonStringEnumMemberName("REPOSITORY_DOWNLOAD_MISMATCH")]
     RepositoryDownloadMismatch,
+
+    // ReShade add-on (2026-12-13). Install or update was refused because the game folder holds a ReShade the launcher did not install ("installed by
+    // you"); the launcher changes it only through reshade-adopt, which backs it up first. Nothing was changed.
+    [JsonStringEnumMemberName("RESHADE_USER_INSTALLED")]
+    ReshadeUserInstalled,
+
+    // ReShade add-on (2026-12-13). Update or remove was asked for, but the launcher did not install the ReShade of this game folder (none, or not its
+    // bytes). Nothing was changed.
+    [JsonStringEnumMemberName("RESHADE_NOT_MANAGED")]
+    ReshadeNotManaged,
+
+    // ReShade add-on (2026-12-13). reshade.me or GitHub could not be reached, answered with an error, took too long, redirected where the address
+    // rule refuses, or sent more than the size limit. Nothing was changed in the game folder.
+    [JsonStringEnumMemberName("RESHADE_UNREACHABLE")]
+    ReshadeUnreachable,
+
+    // ReShade add-on (2026-12-13). What was downloaded is not what the launcher expects: no version on the page, no ZIP or no ReShade32.dll in the
+    // setup, no Shaders folder in the shaders ZIP, or an unsafe entry. Nothing was changed in the game folder.
+    [JsonStringEnumMemberName("RESHADE_PACKAGE_INVALID")]
+    ReshadePackageInvalid,
+
+    // ReShade add-on (2026-12-13). A game file could not be written, removed or checked; every file of the operation was put back as it was (the
+    // message says so, or names what could not be put back).
+    [JsonStringEnumMemberName("RESHADE_WRITE_FAILED")]
+    ReshadeWriteFailed,
+
+    // Launcher updates (2026-12-13). GitHub could not be reached, answered with an error (a missing repository or a rate limit too), took too long,
+    // redirected where the address rule refuses, or sent more than the size limit. Nothing was changed.
+    [JsonStringEnumMemberName("UPDATE_UNREACHABLE")]
+    UpdateUnreachable,
+
+    // Launcher updates (2026-12-13). What GitHub sent is not a usable release: unreadable release JSON or SHA256SUMS.txt, an unsafe ZIP entry, or a
+    // release folder whose manifest is missing, for another version or does not match its files. Nothing was changed in the launcher's folder.
+    [JsonStringEnumMemberName("UPDATE_INVALID")]
+    UpdateInvalid,
+
+    // Launcher updates (2026-12-13). The downloaded ZIP's SHA-256 is not the one SHA256SUMS.txt gives; the download was deleted. Nothing was changed.
+    [JsonStringEnumMemberName("UPDATE_HASH_MISMATCH")]
+    UpdateHashMismatch,
+
+    // Launcher updates (2026-12-13). The launcher's own folder cannot be written (for example under Program Files), so it cannot update itself in
+    // place; the release page is offered instead. Nothing was changed.
+    [JsonStringEnumMemberName("UPDATE_FOLDER_NOT_WRITABLE")]
+    UpdateFolderNotWritable,
+
+    // Launcher updates (2026-12-13). The launcher's folder has no eeh-launcher-files.json (a build from source, not a release ZIP), so the launcher
+    // does not know which files are its own and never replaces any; the release page is offered instead. Nothing was changed.
+    [JsonStringEnumMemberName("UPDATE_NOT_MANAGED")]
+    UpdateNotManaged,
+
+    // Launcher updates (2026-12-13). The swap of the launcher's files failed (a file in use, a full disk, the old launcher still running); every
+    // file was put back as it was, or the message names what could not be.
+    [JsonStringEnumMemberName("UPDATE_APPLY_FAILED")]
+    UpdateApplyFailed,
 }

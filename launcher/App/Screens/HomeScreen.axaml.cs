@@ -79,6 +79,9 @@ public partial class HomeScreen : UserControl
 
     public Button OpenMods => OpenModsButton;
 
+    // 2026-12-13: "Launcher <version> is available"; launcher/App/MainWindowWiring.cs sets its words, shows it and opens Settings with it.
+    public Button LauncherUpdate => LauncherUpdateButton;
+
     // Raised when a Play click ends (a refusal or a finished session): the stage reads the saves again and brings the window forward.
     public event EventHandler<ActionResult>? SessionEnded;
 

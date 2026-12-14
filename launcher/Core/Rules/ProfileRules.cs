@@ -139,19 +139,22 @@ public static class ProfileRules
         return names.Any(other => string.Equals(other, name, StringComparison.OrdinalIgnoreCase));
     }
 
-    // A new profile's defaults (launcher/DECISIONS.md, Phase 3 design and Phase 5 new profiles): no mods, 1920 x 1080 fullscreen, ReShade on, and every
+    // A new profile's defaults (launcher/DECISIONS.md, Phase 3 design, Phase 5 new profiles and the optional ReShade of 2026-12-13): no mods, 1920 x 1080
+    // fullscreen, no ReShade wish (null: Play leaves the folder's ReShade as found; it is an optional add-on; the bundled Faithful profile is made here too), and every
     // switch of the catalogue written explicitly off (the game as shipped). Without a catalogue the map stays empty, which reads as a profile from before
     // Phase 5 (every switch on): only adoption builds on that; profile-create refuses without a catalogue (FlagFileRules.NewProfileRefusal).
     public static Profile NewProfile(string id, string name, DateTimeOffset created, FlagCatalogue? catalogue = null)
     {
         IReadOnlyDictionary<string, bool> flags = catalogue is null ? new Dictionary<string, bool>() : FlagFileRules.Uniform(catalogue, _ => false);
-        return new Profile(id, name, created, [], flags, new ProfileDisplay(DefaultWidth, DefaultHeight, false), true);
+        return new Profile(id, name, created, [], flags, new ProfileDisplay(DefaultWidth, DefaultHeight, false), null);
     }
 
-    // The adopted "Main" (Phase 5): the live save was played with every change built in, so every switch is written on.
+    // The adopted "Main" (Phase 5): the live save was played with every change built in, so every switch is written on. Its ReShade wish stays on
+    // (2026-12-13): the live game played with whatever ReShade the folder had, so Play keeps a user's ReShade as it was, and on is no change where none
+    // is installed (Play never refuses or installs).
     public static Profile AdoptedProfile(string id, DateTimeOffset created, FlagCatalogue? catalogue)
     {
-        Profile profile = NewProfile(id, AdoptedName, created);
+        Profile profile = NewProfile(id, AdoptedName, created) with { Reshade = true };
         return catalogue is null ? profile : profile with { Flags = FlagFileRules.Uniform(catalogue, _ => true) };
     }
 

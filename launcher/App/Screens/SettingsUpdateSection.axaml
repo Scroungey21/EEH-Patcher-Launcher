@@ -1,0 +1,45 @@
+<!--
+FILE: launcher/App/Screens/SettingsUpdateSection.axaml
+WHAT: Layout of the launcher's own update group in Settings (2026-12-13): the switches "Check for launcher updates" and (fix stage) "Install launcher updates automatically" (both on by default), one row built in code (Launcher <version>, or "Launcher <version> is available" with Download and restart, Open release page, Go back to <version>, Check now, and Stop while a download runs), and the group's own status line.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/SettingsUpdateSection.axaml.cs, launcher/App/Design/SwitchControl.cs
+EDIT HERE: the words are launcher/App/Screens/SettingsUpdateWording.cs; the row is built in the code-behind.
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.SettingsUpdateSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- (none: functions live in the code-behind) -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel Spacing="8">
+    <Border Classes="group">
+      <StackPanel>
+        <Border Classes="item">
+          <DockPanel>
+            <design:SwitchControl x:Name="UpdateCheckSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" IsChecked="True"
+                                  AutomationProperties.Name="Check for launcher updates" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="item-title" Text="Check for launcher updates" />
+              <TextBlock Classes="item-sub" Text="Once a day at start, from this project's GitHub releases" TextWrapping="Wrap" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Classes="item">
+          <DockPanel>
+            <design:SwitchControl x:Name="AutoInstallSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" IsChecked="True"
+                                  AutomationProperties.Name="Install launcher updates automatically" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="item-title" Text="Install launcher updates automatically" />
+              <TextBlock Classes="item-sub" Text="Downloads a newer release, checks it is whole, and installs it when you close the launcher" TextWrapping="Wrap" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <StackPanel x:Name="UpdateRows" />
+      </StackPanel>
+    </Border>
+    <TextBlock x:Name="UpdateStatus" Classes="status-line" IsVisible="False" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+  </StackPanel>
+</UserControl>

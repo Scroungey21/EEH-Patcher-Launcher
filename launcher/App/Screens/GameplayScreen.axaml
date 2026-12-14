@@ -1,14 +1,15 @@
 <!--
 FILE: launcher/App/Screens/GameplayScreen.axaml
-WHAT: Layout of the Gameplay and graphics screen (BUILD_PROMPT 5.5, the concept's #screen-tuning): the Mode segment and its line, in faithful mode the line of what still differs from the original, the note shown while the patch cannot switch (Phase 5), the Gameplay changes and Comfort lists (rows and their switches built in code), and Graphics: the ReShade switch, the Display selects (resolution, window mode) with the launch arguments they give, and the texture pack row (Phase 6: Open Mods opens the Mods panel).
+WHAT: Layout of the Gameplay and graphics screen (BUILD_PROMPT 5.5, the concept's #screen-tuning): the Mode segment and its line, in faithful mode the line of what still differs from the original, the note shown while the patch cannot switch (Phase 5), the Gameplay changes and Comfort lists (rows and their switches built in code), and Graphics: the ReShade row (2026-12-13: the optional add-on, launcher/App/Screens/GameplayReshadeSection.axaml: install, update, remove, manage), the ReShade switch (shown only when a ReShade is there), the Display selects (resolution, window mode) with the launch arguments they give, and the texture pack row (Phase 6: Open Mods opens the Mods panel).
 ROLE: Screens
-TALKS TO: launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs, launcher/App/Design/IconGlyph.cs
+TALKS TO: launcher/App/Screens/GameplayScreen.axaml.cs, launcher/App/Screens/GameplayReshadeSection.axaml, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/SwitchControl.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Screens/GameplayReshadeSection.axaml.cs
 EDIT HERE: the order and texts are the concept's; the lists are filled by launcher/App/Screens/GameplayScreen.axaml.cs from launch-options.
 -->
 <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:design="using:EEH.Launcher.Design"
+             xmlns:screens="using:EEH.Launcher.Screens"
              x:Class="EEH.Launcher.Screens.GameplayScreen">
   <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
   <!-- (none: functions live in the code-behind) -->
@@ -52,11 +53,12 @@ EDIT HERE: the order and texts are the concept's; the lists are filled by launch
     </DockPanel>
     <Border Classes="group">
       <StackPanel>
-        <Border Classes="item">
+        <screens:GameplayReshadeSection x:Name="ReshadeAddOn" />
+        <Border x:Name="ReshadeSwitchRow" Classes="item">
           <DockPanel>
-            <design:SwitchControl x:Name="ReshadeSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="ReShade post-processing" />
+            <design:SwitchControl x:Name="ReshadeSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="ReShade (optional add-on)" />
             <StackPanel VerticalAlignment="Center">
-              <TextBlock Classes="item-title" Text="ReShade post-processing" />
+              <TextBlock Classes="item-title" Text="ReShade (optional add-on)" />
               <TextBlock x:Name="ReshadeLine" Classes="item-sub" />
             </StackPanel>
           </DockPanel>

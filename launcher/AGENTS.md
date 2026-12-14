@@ -5,10 +5,16 @@ A .NET 10 + Avalonia 12 desktop launcher for the offline restoration of *Element
 Start here: `launcher/BUILD_PROMPT.md` (the specification), `launcher/ARCHITECTURE.md` (the map), `launcher/DECISIONS.md` (the reasons), `launcher/architecture-rules.json` (the contract).
 
 ## Commands (from the repository root)
+The development commands below (`Launcher.slnx`, the tests, the checker, the release script) need `launcher/Tests/` and `launcher/tools/`, which git does not track: they exist only in the author's working copy. In a clean clone use the clean-clone line, the last one here; `Launcher.slnx` does not load there because it lists the test projects.
 - Build: `dotnet build "launcher/Launcher.slnx"`. Always pass the full solution path, because the repository root holds other C# projects.
 - Test: `dotnet test "launcher/Launcher.slnx"`
 - Check: `python launcher/tools/check_discipline.py` (`--map` prints every file with its WHAT). It must report 0 errors.
 - Console: `launcher/Cli/bin/Debug/net10.0/eeh-core.exe <command> [--json-args <json>]`
+- Release (2026-12-13): `python -B launcher/tools/build_release.py --output <empty folder>` builds the self-contained win-x64 folder, `EEH-Launcher-v<version>-win-x64.zip` and `SHA256SUMS.txt` (the exact `dotnet publish` commands are in BUILD_PROMPT section 13, so they survive without the untracked script). The version is `<LauncherVersion>` in `launcher/Directory.Build.props`; never pass `-p:Version`.
+- Clean clone (end user): `dotnet build "launcher/Launcher.Release.slnx"` (Core, Cli, App, no tests). Outside the game folder, set `EEH_GAME_FOLDER` to it first: the helper compiles against the game's own `UnityEngine.dll`.
+
+## What git tracks
+The root `.gitignore` is a whitelist: `README.md`, `docs/`, `launcher/` (without `launcher/Tests/`, `launcher/tools/`, `launcher/releases/`, `launcher/concept/assets/`), `patcher/IlPatcher/IlPatcher.csproj` and `Program.cs`, and `OfflineHelper/`. The tests, the checker, `restoration/`, research folders and root scripts stay on disk, untracked. Add a path to the whitelist only if an end user needs it to build or run the launcher.
 
 ## Rules
 - Put every file in exactly one role folder and follow the import directions in `launcher/architecture-rules.json`.

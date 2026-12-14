@@ -11,7 +11,7 @@ namespace EEH.Core.Shapes;
 // ProfileId is the profile whose flags, display and reshade values these are (the active one for launch-options). ModeChoosable is true when the
 // mode can be chosen, either segment: no gameplay row is locked on (named faithfulAvailable until the Phase 5 fix stage). FlagsSupported (Phase 5) is true when the game folder's patch was made by this launcher's patcher
 // (patched_verified by a verify record) and the switch catalogue ships with it: only then are the rows switches and does Play accept a profile with a switch off;
-// FlagsReason says why not (null when supported). ReShade is the game folder's state now (the profile's wish is applied at Play). Resolutions is what
+// FlagsReason says why not (null when supported). ReShade is the game folder's state now (the profile's wish is applied at Play; ProfileReshade null: no wish, the folder is left as found). Resolutions is what
 // the Display select offers: the monitor's modes when they can be read, else the concept's three. Arguments is the exact list Play passes to epic.exe,
 // in restoration/tools/eeh/game.py's order (-screen-fullscreen, -screen-width, -screen-height). GameplayMods (Phase 6, H1) names the enabled mods of class
 // gameplay_modification in load order (null or empty when none): they make the mode Custom, and choosing Faithful switches them off after a question.
@@ -22,7 +22,7 @@ public sealed record LaunchOptions(
     [property: JsonPropertyName("gameplay"), JsonPropertyOrder(4)] IReadOnlyList<GameplayEntry> Gameplay,
     [property: JsonPropertyName("comfort"), JsonPropertyOrder(5)] IReadOnlyList<GameplayEntry> Comfort,
     [property: JsonPropertyName("reshade"), JsonPropertyOrder(6)] ReshadeState Reshade,
-    [property: JsonPropertyName("profileReshade"), JsonPropertyOrder(7)] bool ProfileReshade,
+    [property: JsonPropertyName("profileReshade"), JsonPropertyOrder(7)] bool? ProfileReshade,
     [property: JsonPropertyName("display"), JsonPropertyOrder(8)] ProfileDisplay Display,
     [property: JsonPropertyName("resolutions"), JsonPropertyOrder(9)] IReadOnlyList<DisplayResolution> Resolutions,
     [property: JsonPropertyName("arguments"), JsonPropertyOrder(10)] IReadOnlyList<string> Arguments,

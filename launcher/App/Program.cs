@@ -1,7 +1,7 @@
 // FILE: launcher/App/Program.cs
-// WHAT: Entry point of the desktop launcher: claims the single instance first (a named mutex per data folder; a second start only asks the first one to come forward and exits 0), then builds the Avalonia application and starts it with a classic desktop lifetime.
+// WHAT: Entry point of the desktop launcher: claims the single instance first (a named mutex per data folder; a second start only asks the first one to come forward and exits 0), then (fix stage, 2026-12-13) hands an update interrupted in its own folder to that update's updater and closes, else builds the Avalonia application and starts it with a classic desktop lifetime, and after it closed starts the updater for a release the automatic install staged.
 // ROLE: Screens
-// TALKS TO: launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/Core/Actions/InstanceActions.cs
+// TALKS TO: launcher/App/App.axaml, launcher/App/App.axaml.cs, launcher/Core/Actions/InstanceActions.cs, launcher/Core/Actions/LauncherUpdateActions.cs
 // EDIT HERE: the claim is held for the whole of Main (the using), so the mutex lives as long as the launcher.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -36,6 +36,17 @@ public static class Program
             InstanceActions.SignalFirstInstance();
             return 0;
         }
-        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(arguments);
+        // Fix stage, 2026-12-13: an update interrupted in this folder is put back by its own updater first (this start closes at once; the updater
+        // starts the launcher again), and a release the automatic install staged is swapped in once this launcher has closed.
+        if (LauncherUpdateActions.RecoverAtStart(LauncherUpdateActions.OwnProcessId))
+        {
+            return 0;
+        }
+        int code = BuildAvaloniaApp().StartWithClassicDesktopLifetime(arguments);
+        if ((Application.Current as App)?.UpdaterStarted != true)
+        {
+            LauncherUpdateActions.InstallAtExit(LauncherUpdateActions.OwnProcessId);
+        }
+        return code;
     }
 }

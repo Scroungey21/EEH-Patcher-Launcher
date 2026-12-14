@@ -46,6 +46,9 @@ While a session runs the idle cluster keeps its space (the concept's visibility:
                 AutomationProperties.Name="Repair the offline patch" />
         <Button x:Name="OpenModsButton" Classes="btn" Content="Open Mods" HorizontalAlignment="Left" IsVisible="False"
                 AutomationProperties.Name="Open Mods to choose" />
+        <!-- 2026-12-13: "Launcher <version> is available" (opens Settings), shown only when a newer launcher release is known -->
+        <Button x:Name="LauncherUpdateButton" Classes="btn" HorizontalAlignment="Left" IsVisible="False"
+                AutomationProperties.Name="A newer launcher is available: open Settings" />
         <StackPanel x:Name="PlayRow" Orientation="Horizontal" Spacing="12">
           <Button x:Name="PlayButton" Classes="play" AutomationProperties.Name="Play">
             <Panel>

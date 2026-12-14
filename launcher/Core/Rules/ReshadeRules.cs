@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Rules/ReshadeRules.cs
-// WHAT: Pure decisions of the ReShade switch (BUILD_PROMPT 5.5; restoration/tools/eeh/game.py set_reshade): the state from which of d3d9.dll and d3d9.dll.eeh-disabled exist, the one rename a wish needs (never an overwrite; as a direction, the file names live only in launcher/Core/Connections/ReshadeConnection.cs), and the refusal of an explicit switch when ReShade is not installed or both files exist.
+// WHAT: Pure decisions of the ReShade switch (BUILD_PROMPT 5.5; restoration/tools/eeh/game.py set_reshade): the state from which of d3d9.dll and d3d9.dll.eeh-disabled exist, the one rename a wish needs (never an overwrite; as a direction, the file names live only in launcher/Core/Connections/ReshadeConnection.cs), the refusal of an explicit switch when ReShade is not installed or both files exist, and (2026-12-13, the optional add-on) who installed the DLL: the launcher when its record for this install names the DLL's bytes, else the user.
 // ROLE: Rules
-// TALKS TO: launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ReshadeState.cs
+// TALKS TO: launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ReshadeState.cs, launcher/Core/Shapes/ReshadeOwner.cs, launcher/Core/Shapes/ReshadeRecord.cs, launcher/Core/Shapes/ReshadeFile.cs
 // EDIT HERE: the sentences are the constants in SETUP.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -49,6 +49,20 @@ public static class ReshadeRules
         };
     }
 
+    // Who installed the DLL (2026-12-13): none without a DLL under either name; the launcher when its record is for this install (sameInstall: the
+    // record's folder is this one) and records the DLL (under its role name) with the bytes now there (d3d9.dll first, else d3d9.dll.eeh-disabled);
+    // otherwise the user (their own ReShade, or the launcher's DLL changed since).
+    public static ReshadeOwner OwnerOf(ReshadeRecord? record, bool sameInstall, string? enabledSha256, string? disabledSha256, string dllRolePath)
+    {
+        string? now = enabledSha256 ?? disabledSha256;
+        if (now is null)
+        {
+            return ReshadeOwner.None;
+        }
+        ReshadeFile? dll = sameInstall ? record?.Files.FirstOrDefault(file => string.Equals(file.Path, dllRolePath, StringComparison.OrdinalIgnoreCase)) : null;
+        return dll is not null && string.Equals(dll.Sha256, now, StringComparison.OrdinalIgnoreCase) ? ReshadeOwner.Launcher : ReshadeOwner.User;
+    }
+
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: called by launcher/Core/Actions/PlayActions.cs, launcher/Core/Actions/LaunchOptionsActions.cs and launcher/Tests/Rules/ReshadeRulesTests.cs)
+    // (none: called by launcher/Core/Actions/PlayActions.cs, launcher/Core/Actions/LaunchOptionsActions.cs, launcher/Core/Actions/ReshadeActions.cs and launcher/Tests/Rules/ReshadeRulesTests.cs)
 }

@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/RepositoryConnection.cs
-// WHAT: The launcher's only network access (Phase 6, BUILD_PROMPT 5.4 Browse, 6.6, 7.3): reads a mod repository's index (at most the given number of bytes, 30 s) and streams one mod download into a file with its SHA-256 computed while writing (at most the given number of bytes, cancelled after 60 s without data). One HttpClient: no automatic redirects (up to 3 followed by hand, each checked by the caller's rule before any connection), no cookies, no proxy, a 10 s connect limit; every connection checks the address the host name resolved to with the same rule, so an internet repository never reaches this computer or a private network and a local one never leaves this computer. With EEH_NETWORK_GUARD set (the tests), any connection to a host that is not this computer is refused before any name lookup or socket and written to that file.
+// WHAT: The launcher's only network access (Phase 6, BUILD_PROMPT 5.4 Browse, 6.6, 7.3; since 2026-12-13 also the optional ReShade add-on's page, branch JSON and downloads, and the launcher's own GitHub releases (with an Accept header for GitHub's API), each with its own limits and address rule): reads a mod repository's index (at most the given number of bytes, 30 s) and streams one mod download into a file with its SHA-256 computed while writing (at most the given number of bytes, cancelled after 60 s without data). One HttpClient: no automatic redirects (up to 3 followed by hand, each checked by the caller's rule before any connection), no cookies, no proxy, a 10 s connect limit; every connection checks the address the host name resolved to with the same rule, so an internet repository never reaches this computer or a private network and a local one never leaves this computer. With EEH_NETWORK_GUARD set (the tests), any connection to a host that is not this computer is refused before any name lookup or socket and written to that file.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Shapes/TransferOutcome.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs
 // EDIT HERE: the limits and sentences are the constants in SETUP; the address rule itself is launcher/Core/Rules/RepositoryAddressRules.cs RedirectProblem, passed in by launcher/Core/Actions/RepositoryActions.cs.
@@ -61,13 +61,16 @@ public static class RepositoryConnection
 
     // An index: its bytes (at most limit; the caller's rule refuses a full read as too large) and the address it was finally read from (after redirects),
     // or the plain reason (unreachable, a status other than 2xx, a refused redirect, 30 s passed). rule is RepositoryAddressRules.RedirectProblem.
-    public static (byte[]? Bytes, Uri? Final, string? Problem) FetchIndex(Uri address, int limit, Func<Uri, Uri, string?> rule, CancellationToken cancellation)
+    // accept (2026-12-13, GitHub's API for the launcher's own updates) is sent as the Accept header when given. locationRule (fix stage, 2026-12-13)
+    // also judges every redirect's Location, never the addresses a name resolves to (a host allowlist that refuses addresses written as numbers).
+    public static (byte[]? Bytes, Uri? Final, string? Problem) FetchIndex(Uri address, int limit, Func<Uri, Uri, string?> rule, CancellationToken cancellation, string? accept = null,
+        Func<Uri, Uri, string?>? locationRule = null)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(IndexTime);
         try
         {
-            return FetchIndexAsync(address, limit, rule, timeout.Token).GetAwaiter().GetResult();
+            return FetchIndexAsync(address, limit, (rule, locationRule), accept, timeout.Token).GetAwaiter().GetResult();
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
@@ -79,9 +82,9 @@ public static class RepositoryConnection
         }
     }
 
-    private static async Task<(byte[]? Bytes, Uri? Final, string? Problem)> FetchIndexAsync(Uri address, int limit, Func<Uri, Uri, string?> rule, CancellationToken cancellation)
+    private static async Task<(byte[]? Bytes, Uri? Final, string? Problem)> FetchIndexAsync(Uri address, int limit, (Func<Uri, Uri, string?> Rule, Func<Uri, Uri, string?>? Location) rules, string? accept, CancellationToken cancellation)
     {
-        (HttpResponseMessage? response, Uri final, string? problem) = await SendAsync(address, rule, cancellation);
+        (HttpResponseMessage? response, Uri final, string? problem) = await SendAsync(address, rules, cancellation, accept);
         if (response is null)
         {
             return (null, null, problem);
@@ -103,12 +106,14 @@ public static class RepositoryConnection
 
     // One download streamed into destination (created new; deleted again on anything but Ok): at most limit bytes are read (the caller passes the listed
     // size plus one, so a larger file shows as larger), the upper-case SHA-256 computed while writing, flushed to the disk. received gets the bytes so far.
-    public static TransferOutcome Download(Uri address, long limit, string destination, Func<Uri, Uri, string?> rule, Action<long>? received, CancellationToken cancellation)
+    // locationRule as in FetchIndex.
+    public static TransferOutcome Download(Uri address, long limit, string destination, Func<Uri, Uri, string?> rule, Action<long>? received, CancellationToken cancellation,
+        Func<Uri, Uri, string?>? locationRule = null)
     {
         TransferOutcome outcome;
         try
         {
-            outcome = DownloadAsync(address, limit, destination, rule, received, cancellation).GetAwaiter().GetResult();
+            outcome = DownloadAsync(address, limit, destination, (rule, locationRule), received, cancellation).GetAwaiter().GetResult();
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
@@ -131,11 +136,11 @@ public static class RepositoryConnection
         return outcome;
     }
 
-    private static async Task<TransferOutcome> DownloadAsync(Uri address, long limit, string destination, Func<Uri, Uri, string?> rule, Action<long>? received, CancellationToken cancellation)
+    private static async Task<TransferOutcome> DownloadAsync(Uri address, long limit, string destination, (Func<Uri, Uri, string?> Rule, Func<Uri, Uri, string?>? Location) rules, Action<long>? received, CancellationToken cancellation)
     {
         using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         stall.CancelAfter(StallTime);
-        (HttpResponseMessage? response, _, string? problem) = await SendAsync(address, rule, stall.Token);
+        (HttpResponseMessage? response, _, string? problem) = await SendAsync(address, rules, stall.Token);
         if (response is null)
         {
             return new TransferOutcome(false, 0, null, Problem: problem);
@@ -168,16 +173,21 @@ public static class RepositoryConnection
         return total;
     }
 
-    // GET with redirects followed by hand: each Location is made absolute and must pass rule(from, to) before it is requested; at most 3. The response
-    // (2xx only, headers read, body not yet) and the address it came from, or the reason.
-    private static async Task<(HttpResponseMessage? Response, Uri Final, string? Problem)> SendAsync(Uri address, Func<Uri, Uri, string?> rule, CancellationToken cancellation)
+    // GET with redirects followed by hand: each Location is made absolute and must pass rule(from, to) and the location rule before it is requested; at
+    // most 3. The response (2xx only, headers read, body not yet) and the address it came from, or the reason.
+    private static async Task<(HttpResponseMessage? Response, Uri Final, string? Problem)> SendAsync(Uri address, (Func<Uri, Uri, string?> Rule, Func<Uri, Uri, string?>? Location) rules, CancellationToken cancellation, string? accept = null)
     {
+        (Func<Uri, Uri, string?> rule, Func<Uri, Uri, string?>? locationRule) = rules;
         Uri current = address;
         for (int hop = 0; ; hop++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, current);
             request.Options.Set(RuleKey, rule);
             request.Headers.UserAgent.ParseAdd(UserAgent);
+            if (accept is not null)
+            {
+                request.Headers.Accept.ParseAdd(accept);
+            }
             HttpResponseMessage response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
             int status = (int)response.StatusCode;
             if (status is < 300 or > 399)
@@ -187,7 +197,7 @@ public static class RepositoryConnection
             }
             Uri? target = response.Headers.Location is { } location ? (location.IsAbsoluteUri ? location : new Uri(current, location)) : null;
             response.Dispose();
-            string? problem = target is null ? Format(NoLocationMessage, current.AbsoluteUri) : hop >= MaximumRedirects ? Format(TooManyMessage, address.AbsoluteUri) : rule(current, target);
+            string? problem = target is null ? Format(NoLocationMessage, current.AbsoluteUri) : hop >= MaximumRedirects ? Format(TooManyMessage, address.AbsoluteUri) : rule(current, target) ?? locationRule?.Invoke(current, target);
             DataFolderConnection.AppendLogLine($"RepositoryConnection.SendAsync: {current.AbsoluteUri} redirected to {target?.AbsoluteUri ?? "nowhere"}: {problem ?? "followed"}");
             if (problem is not null)
             {
@@ -283,5 +293,5 @@ public static class RepositoryConnection
     private static string Format(string pattern, params object[] values) => string.Format(CultureInfo.InvariantCulture, pattern, values);
 
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: called by launcher/Core/Actions/RepositoryActions.cs; the guard by launcher/Tests/NetworkGuard.cs and the tests)
+    // (none: called by launcher/Core/Actions/RepositoryActions.cs, the ReShade download actions and the launcher update actions; the guard by launcher/Tests/NetworkGuard.cs and the tests)
 }
