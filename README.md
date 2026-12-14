@@ -35,6 +35,13 @@ This tour opens Game files, Mods, Gameplay and graphics, Logs, and Settings. Gam
 
 The launcher keeps separate profiles and save backups, manages mod order, and offers optional ReShade. Tools can export textures, audio, models, text, and fonts from your game, preview textures, and check SDKs. Health shows the restoration benchmark and open issues when the installation has local restoration reports.
 
+<details>
+<summary>See the Health screen</summary>
+
+<img src="docs/media/launcher-health.png" width="820" alt="Health shows the dated restoration score, category bars, and a note about newer test evidence">
+
+</details>
+
 ## See a texture mod in the game
 
 The demo loads two mods that replace the same village textures. Move one later in the list and its colors appear in the village. The launcher can put the original files back when you take the mod out.
