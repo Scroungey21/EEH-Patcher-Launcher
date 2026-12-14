@@ -1,7 +1,6 @@
 # Whitelist. This folder is also a live install of the game, so git ignores everything at the top level
-# and tracks only what an end user needs to build and run the launcher: the launcher (App, Core, Cli and
-# their docs), the patch it builds from source (patcher/IlPatcher and OfflineHelper) and the repo page.
-# The harness (restoration/), the launcher tests, research folders and loose scripts stay on disk, untracked.
+# and tracks the launcher and patch source needed to build, edit or package it, plus the repo page.
+# The restoration harness, author test fixtures, research folders and live game stay local.
 /*
 
 # The repository page: README, its screenshots and GIFs, and the LICENSE once one is chosen
@@ -10,12 +9,24 @@
 !/LICENSE
 !/docs/
 
-# The launcher; its tests, per-phase test builds, extracted publisher art and the discipline checker stay local
+# Launcher sources, fork documentation and the standalone Windows release builder.
 !/launcher/
-/launcher/Tests/
-/launcher/releases/
+/launcher/*
+!/launcher/App/
+!/launcher/Cli/
+!/launcher/Core/
+!/launcher/concept/
+!/launcher/notices/
+!/launcher/*.md
+!/launcher/Launcher.Release.slnx
+!/launcher/Launcher.slnx
+!/launcher/Directory.Build.props
+!/launcher/Directory.Packages.props
+!/launcher/architecture-rules.json
+!/launcher/tools/
+/launcher/tools/*
+!/launcher/tools/build_release.py
 /launcher/concept/assets/
-/launcher/tools/
 
 # The patch the launcher builds from source: the IL patcher (two files) and the in-game helper EEHOffline
 !/patcher/
@@ -26,9 +37,22 @@
 !/patcher/IlPatcher/Program.cs
 !/OfflineHelper/
 
-# Secrets (plaintext API keys were found here): never commit
+# Local credentials, settings, logs and raw capture folders.
 re-agent.yaml
-**/re-agent.yaml
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.p12
+*.user
+*.suo
+*.log
+**/.vs/
+**/.vscode/
+**/.idea/
+/docs/media/raw/
+/docs/media/private/
 
 # Build outputs and caches
 **/bin/
@@ -41,6 +65,14 @@ re-agent.yaml
 *.exe
 *.zip
 *.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.reg
+*.apk
+*.xapk
+*.obb
+*.pdb
 
-# graft's local graph cache — regenerable, not committed (run `graft build`).
+# graft's local graph cache â€” regenerable, not committed (run `graft build`).
 /graft/

@@ -1,43 +1,51 @@
-# Elements: Epic Heroes — playable offline
+# Elements: Epic Heroes, playable offline
 
-If you remember heading out from the village with a party of heroes, this project is about making that possible again. *Elements: Epic Heroes* is a party-based action RPG, and the Windows Steam version depended on servers that are now gone. The offline patch gets your own copy past the old connection screen and back into the game.
+*Elements: Epic Heroes* is a party-based action RPG. The Windows Steam version used to stop at the connection screen after its servers went away. This patch brings back the offline campaign on your own copy, and the launcher handles setup.
+
+**[Download the Windows launcher](../../releases/latest)** · [Build or edit the launcher](#build-from-source)
 
 <p align="center">
-  <img src="docs/media/game-town.jpg" width="412" alt="The village hub with three heroes, shopkeepers and the portal">
-  <img src="docs/media/game-forest.jpg" width="412" alt="A party of three heroes in a forest mission">
+  <img src="docs/media/game-town.jpg" width="405" alt="The village hub with the hero party, shopkeepers and the portal">
+  <img src="docs/media/game-forest.jpg" width="405" alt="Three heroes fighting in a forest mission">
 </p>
 
 ## Back to the village
 
-Start a local campaign, put a party together, pick a mission from the map, and return to town with your progress saved on your PC. The patch handles the old sign-in, progress, and mission results on the same computer.
+Put a party together, pick a mission from the map, and come back to town with your progress saved on your PC. The patch handles the old sign-in, saves, and mission results locally.
 
-For a run closer to the original progression, use the launcher's **Faithful** profile. The restoration gives three heroes their own offline unlocks. Clear Desert to earn the Monk, Swamp for the Duelist, and Winter for the Engineer. In **Custom**, you can choose options such as skipping the tutorial or unlocking all heroes from the start.
+Use the **Faithful** profile for a run closer to the original progression. Clear Desert to earn the Monk, Swamp for the Duelist, and Winter for the Engineer. In **Custom**, you can skip the tutorial or unlock all heroes from the start.
 
-The screenshots are from the patched Windows game. Testing has covered starting fresh, loading an existing save, the Forest 1 mission flow with a scripted victory, and save recovery after a restart or crash. Quests, dungeons, economy, and later-game progression still need a wider playthrough.
+Testing has covered starting fresh, loading an existing save, the Forest 1 mission flow with a scripted victory, and saves across a restart and a forced quit. Quests, dungeons, and the later-game economy still need more playtesting.
 
-## Try it
+## Play on Windows
 
-You need Windows 10 or 11 (64-bit) and your own Steam installation of *Elements: Epic Heroes* (app 410490).
+You need **Windows 10 or 11 (64-bit)** and your own Steam installation of *Elements: Epic Heroes* (app 410490).
 
-The [Releases page](../../releases) is where packaged downloads will go. The first GitHub Release is still pending. You can [build from source](#build-from-source) today.
+1. Download the launcher ZIP and `SHA256SUMS.txt` from [GitHub Releases](../../releases/latest). Compare the ZIP with the published checksum using PowerShell's `Get-FileHash`.
+2. Extract the ZIP into a folder you can write to, separate from the game. Open `EEH.Launcher.exe` and let it find your Steam copy.
+3. Open **Game files** and choose **Repair** to apply the offline patch. Pick a profile and press **Play**. The launcher backs up your save before starting the game.
 
-1. Open `EEH.Launcher.exe` and let it find your Steam copy, or choose the folder containing `epic.exe`.
-2. In **Game files**, check the patch status. Use **Repair** to apply the offline patch, or **Verify** to check a patch that's already installed.
-3. Pick a profile and press **Play**. The launcher backs up your save before starting the game. **Remove patch** in Game files restores the original game assembly.
+The download includes the desktop launcher, the patcher, and `eeh-core`. It runs with its bundled .NET runtime. The game and the launcher's artwork come from your own Steam installation.
 
-## Saves, mods, and the launcher
+## What the launcher looks like
 
-The launcher keeps separate saves and settings for different runs, with backups you can restore. It also handles patch verification and rollback, ZIP mods and load order, optional ReShade, and its own updates.
+This tour opens Game files, Mods, Gameplay and graphics, Logs, and Settings. Game files can rebuild and verify the patch from the original assembly.
 
-The village below shows two example texture mods. When both replace the same file, the one lower in the load order is the one you see in the game.
+<img src="docs/media/launcher-tour.gif" width="820" alt="The launcher opens the Game files, Saves, Mods, Gameplay and graphics, Logs, and Settings panels">
 
-<p align="center">
-  <img src="docs/media/game-mods-baseline.jpg" width="270" alt="Village with the original textures">
-  <img src="docs/media/game-mods-blue.jpg" width="270" alt="Village with the blue texture mod applied last">
-  <img src="docs/media/game-mods-red.jpg" width="270" alt="Village with the red texture mod applied last">
-</p>
+The launcher keeps separate profiles and save backups, manages mod order, and offers optional ReShade. Tools can export textures, audio, models, text, and fonts from your game, preview textures, and check SDKs. Health shows the restoration benchmark and open issues when the installation has local restoration reports.
 
-The **0.0.4 development build**, verified locally, adds built-in extraction of textures, audio, models, text, and fonts from your copy of the game, plus a texture viewer and SDK checks. This repository's source is currently at **0.0.3a**. Android import is available, and Android patching is planned.
+## See a texture mod in the game
+
+The demo loads two mods that replace the same village textures. Move one later in the list and its colors appear in the village. The launcher can put the original files back when you take the mod out.
+
+<img src="docs/media/mods-later-wins.gif" width="640" alt="The village goes from its original colors to blue and red as the later texture mod changes">
+
+## What changes on disk
+
+The patch replaces `epic_Data/Managed/Assembly-CSharp.dll` and adds `EEHOffline.dll`. **Remove patch** restores the original assembly from the copy the launcher keeps as `Assembly-CSharp.dll.orig`. **Roll back** lets you restore a previous patch backup.
+
+Your save uses the Windows registry and `eeh_local.db` under `LocalLow`. Launcher settings, profiles, and backups live in `%LOCALAPPDATA%\EEHRestoration\`.
 
 ## Build from source
 
@@ -51,14 +59,6 @@ dotnet build "launcher/Launcher.Release.slnx" -c Release
 dotnet run --project "launcher/App/EEH.Launcher.csproj" -c Release --no-build
 ```
 
-For scripts, `eeh-core` exposes the same actions as JSON lines. Start with `patch-state`. The [launcher docs](launcher/README.md) cover the project layout. The [launcher architecture](launcher/ARCHITECTURE.md) and [specification](launcher/BUILD_PROMPT.md) go into more detail. The [patcher](patcher/IlPatcher/) modifies the game assembly, and the [offline helper](OfflineHelper/) supplies the game's local services.
+For scripts, `eeh-core` prints JSON lines. Start with `patch-state` or `health`. See the [launcher developer notes](launcher/README.md) for the code layout and packaging command.
 
-<details>
-<summary>What the patch changes on disk</summary>
-
-- The patch replaces `epic_Data/Managed/Assembly-CSharp.dll` and adds `EEHOffline.dll`. It keeps the original assembly as `Assembly-CSharp.dll.orig`.
-- The game saves to the Windows registry and to `eeh_local.db` under `LocalLow`. The launcher backs up both before Play and keeps its profiles, settings, mods, and logs under `%LOCALAPPDATA%\EEHRestoration\`.
-
-</details>
-
-This is an unofficial, non-commercial fan restoration. The screenshots show the original game. Bring your own legitimate copy to play.
+This is an unofficial, non-commercial fan restoration. *Elements: Epic Heroes* and its artwork belong to their respective owners. The screenshots show the game in use. The repository and release contain the launcher and patch sources or binaries, and you supply your own copy of the game. A project license has not been chosen.
