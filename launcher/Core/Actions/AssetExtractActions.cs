@@ -35,7 +35,7 @@ public static class AssetExtractActions
         return problem is null ? RunLocked(arguments, kinds, install.Folder, final, progress, cancellation) : Invalid(problem);
     }
 
-    private static string? FolderProblem(string folder, string final, string install)
+    internal static string? FolderProblem(string folder, string final, string install)
     {
         string data = DataFolderConnection.Root;
         string program = ExtractOutputConnection.ProgramFolder;

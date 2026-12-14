@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/ToolsWording.cs
 // WHAT: User-facing text for extraction results and SDK status.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs, launcher/Core/Shapes/AssetKind.cs, launcher/Core/Shapes/ExtractKindCount.cs, launcher/Core/Shapes/ExtractProblem.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Shapes/SdkToolOrigin.cs
+// TALKS TO: launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs, launcher/Core/Shapes/AssetKind.cs, launcher/Core/Shapes/ExtractKindCount.cs, launcher/Core/Shapes/ExtractProblem.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Shapes/SdkToolOrigin.cs, launcher/Core/Shapes/UnityWorkspaceExport.cs
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using EEH.Core.Shapes;
@@ -32,6 +32,12 @@ internal static class ToolsWording
 
     public static string Progress(ProgressLine line) =>
         $"{char.ToUpperInvariant(line.Step[0])}{line.Step[1..]}: {line.Done} of {line.Total}";
+
+    public static string UnityWorkspaceReady(UnityWorkspaceExport workspace)
+    {
+        string issues = workspace.ProblemCount == 0 ? "" : $" {workspace.ProblemCount} items were skipped or could not be read.";
+        return $"Exported {workspace.AssetCount:N0} assets.{issues} Add the project in Unity Hub with Unity {workspace.EditorVersion} and open ModPreview.";
+    }
 
     public static string SdkDetails(SdkTool tool)
     {

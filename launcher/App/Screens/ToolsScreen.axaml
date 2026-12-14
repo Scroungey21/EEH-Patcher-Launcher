@@ -2,7 +2,7 @@
 FILE: launcher/App/Screens/ToolsScreen.axaml
 WHAT: Layout of the Tools screen as far as Phase 9a builds it (BUILD_PROMPT 5.6, the concept's #screen-tools): the "Unity and SDKs" section head and one row, Android platform-tools (adb), with where it was found and "Choose adb.exe…" and "Set up"; a status line and a line saying asset extraction and the other SDK checks come with phase 7.
 ROLE: Screens
-TALKS TO: launcher/App/Screens/ToolsScreen.axaml.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Screens/ToolsExtractSection.axaml, launcher/App/Screens/ToolsExtractSection.axaml.cs, launcher/App/Screens/ToolsViewerSection.axaml, launcher/App/Screens/ToolsViewerSection.axaml.cs
+TALKS TO: launcher/App/Screens/ToolsScreen.axaml.cs, launcher/App/Design/IconGlyph.cs, launcher/App/Screens/ToolsExtractSection.axaml, launcher/App/Screens/ToolsExtractSection.axaml.cs, launcher/App/Screens/ToolsViewerSection.axaml, launcher/App/Screens/ToolsViewerSection.axaml.cs, launcher/App/Screens/ToolsUnitySection.axaml, launcher/App/Screens/ToolsUnitySection.axaml.cs
 EDIT HERE: the concept's "Extract game assets" group and its other three SDK rows are not shown (Home and the panels show only real data); AdbLine and ToolsStatus are polite live regions.
 -->
 <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
@@ -18,6 +18,7 @@ EDIT HERE: the concept's "Extract game assets" group and its other three SDK row
   <StackPanel>
     <screens:ToolsExtractSection x:Name="Extraction" />
     <screens:ToolsViewerSection x:Name="Viewer" />
+    <screens:ToolsUnitySection x:Name="UnityExport" />
     <DockPanel Classes="section-head" Margin="4,8,4,8">
       <TextBlock Classes="section-title" Text="Unity and SDKs" DockPanel.Dock="Left" Margin="0,0,16,0" />
       <Button x:Name="CheckAgain" DockPanel.Dock="Right" Classes="btn" Content="Check again" AutomationProperties.Name="Check SDK status again" />

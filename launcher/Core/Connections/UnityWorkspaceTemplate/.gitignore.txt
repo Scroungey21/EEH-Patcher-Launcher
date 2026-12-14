@@ -1,0 +1,20 @@
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/Build/
+/Builds/
+/.vs/
+/.idea/
+/.vscode/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.log
+
+# Assets extracted from the local installation.
+/Assets/Extracted/
+/Assets/Extracted.meta
+/eeh-asset-index.json

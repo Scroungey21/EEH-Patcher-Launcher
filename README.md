@@ -33,6 +33,12 @@ Use the Windows launcher's **Android Builds** section to import your own *Elemen
 
 Android tests covered guest creation, Riverfall, the first three campaign missions, and saving across a restart. The game comes with 32-bit Unity runtimes and needs a compatible Android device or emulator.
 
+## Preview and edit mod assets in Unity
+
+In **Tools → Unity mod workspace**, choose a parent folder and select **Export Unity project**. Add the new folder in Unity Hub with **Unity 6000.5.8f1**, open `Assets/Scenes/ModPreview.unity`, and press Play. Use the preview scene to try materials, textures, models, and your own scripts.
+
+The export groups textures, meshes, audio, text, and fonts from your local Windows install under `Assets/Extracted`. The asset index records the source and object ID of each file, and stable Unity asset IDs help preserve your references. The project starts with its own preview scene and scripts. The original game’s source project is separate. [Workspace details](launcher/ARCHITECTURE.md#export-a-unity-mod-workspace)
+
 ## What the launcher looks like
 
 This tour opens Game files, Mods, Gameplay and graphics, Logs, and Settings. Game files can rebuild and verify the patch from the original assembly.

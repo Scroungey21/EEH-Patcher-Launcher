@@ -1,0 +1,34 @@
+<!--
+FILE: launcher/App/Screens/ToolsUnitySection.axaml
+WHAT: Choose a new local workspace folder and export a Unity project for previewing mod assets.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/ToolsUnitySection.axaml.cs
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="EEH.Launcher.Screens.ToolsUnitySection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- Functions live in the code-behind. -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel>
+    <TextBlock Classes="section-title" Text="Unity mod workspace" Margin="4,8,4,8" />
+    <Border Classes="group">
+      <StackPanel Margin="12" Spacing="8">
+        <TextBlock Classes="item-sub" TextWrapping="Wrap" Text="Export assets from your Windows install into an editable project with a preview scene." />
+        <TextBlock Classes="item-title" Text="Workspace name" />
+        <TextBox x:Name="WorkspaceName" Text="EEH Mod Workspace" IsEnabled="False" AutomationProperties.Name="Unity workspace name" />
+        <TextBlock x:Name="FolderLine" Classes="item-sub" Text="Choose where to create the project." TextWrapping="Wrap" />
+        <WrapPanel>
+          <Button x:Name="ChooseFolder" Classes="btn" Content="Choose parent folder…" Margin="0,0,8,4" IsEnabled="False" />
+          <Button x:Name="ExportButton" Classes="btn" Content="Export Unity project" Margin="0,0,8,4" IsEnabled="False" />
+          <Button x:Name="CancelButton" Classes="btn" Content="Cancel export" Margin="0,0,8,4" IsVisible="False" />
+          <Button x:Name="ShowFolder" Classes="btn" Content="Show project folder" Margin="0,0,0,4" IsVisible="False" />
+        </WrapPanel>
+        <ProgressBar x:Name="ExportProgress" IsVisible="False" />
+        <TextBlock x:Name="Status" Classes="status-line" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" IsVisible="False" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

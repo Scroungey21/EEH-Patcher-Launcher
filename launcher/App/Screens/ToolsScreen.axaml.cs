@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/ToolsScreen.axaml.cs
 // WHAT: The Tools screen's behaviour as far as Phase 9a builds it (BUILD_PROMPT 5.6): reads sdk-status off the UI thread when the screen opens and shows the Android platform-tools row (found on PATH or chosen in Tools, with its path and version, or not found and what it is needed for); "Choose adb.exe…" opens the system picker and remembers the file only when it answers as adb (settings.json adbPath), then reads the status again; "Set up" asks the core to open Google's platform-tools page in the browser. Nothing is ever downloaded.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/ToolsScreen.axaml, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Shapes/SdkToolOrigin.cs, launcher/App/Design/PanelItem.cs, launcher/App/Screens/ToolsExtractSection.axaml, launcher/App/Screens/ToolsExtractSection.axaml.cs, launcher/App/Screens/ToolsViewerSection.axaml, launcher/App/Screens/ToolsViewerSection.axaml.cs, launcher/App/Screens/ToolsWording.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Shapes/LauncherSettings.cs, launcher/Core/Shapes/SdkStatusArguments.cs
+// TALKS TO: launcher/App/Screens/ToolsScreen.axaml, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Shapes/SdkToolOrigin.cs, launcher/App/Design/PanelItem.cs, launcher/App/Screens/ToolsExtractSection.axaml, launcher/App/Screens/ToolsExtractSection.axaml.cs, launcher/App/Screens/ToolsViewerSection.axaml, launcher/App/Screens/ToolsViewerSection.axaml.cs, launcher/App/Screens/ToolsWording.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Shapes/LauncherSettings.cs, launcher/Core/Shapes/SdkStatusArguments.cs, launcher/App/Screens/ToolsUnitySection.axaml, launcher/App/Screens/ToolsUnitySection.axaml.cs
 // EDIT HERE: the sentences are the constants in SETUP; every action (and the picker) is a settable Func, so the headless tests never run adb, write settings.json or open a page.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -92,6 +92,7 @@ public partial class ToolsScreen : UserControl
     private async Task RefreshExtraction()
     {
         var state = await Task.Run(() => (ExtractChoicesAction(), ActionResult.Guarded(DetectAction, Stopped).Ok));
+        UnityExport.SetInstallAvailable(state.Ok);
         await Extraction.LoadAsync(state.Item1, state.Ok);
     }
 

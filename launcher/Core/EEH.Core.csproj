@@ -65,4 +65,8 @@ TALKS TO: patcher/IlPatcher/IlPatcher.csproj, OfflineHelper/EEHOffline.csproj
     <PackageReference Include="AssetRipper.TextureDecoder" />
     <PackageReference Include="SkiaSharp" />
   </ItemGroup>
+  <ItemGroup Label="Unity mod workspace template written by the local exporter">
+    <EmbeddedResource Include="Connections/UnityWorkspaceTemplate/**/*.txt" WithCulture="false"
+                      LogicalName="UnityWorkspace/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

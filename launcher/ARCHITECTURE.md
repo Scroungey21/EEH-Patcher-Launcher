@@ -681,6 +681,19 @@ The launcher art pipeline uses the same asset reader and SkiaSharp in-process. T
 - `launcher/Tests/Actions/SdkStatusTests.cs` — Checks all SDK rows with explicit paths and metadata from scratch fixtures.
 - `launcher/Tests/Smoke/extract_smoke.py` — Verifies Phase 7 against the Windows install with scratch outputs, checks the install fingerprint and records the extraction outcome.
 
+## Export a Unity mod workspace
+
+- `launcher/App/Screens/ToolsUnitySection.axaml` and `launcher/App/Screens/ToolsUnitySection.axaml.cs` — Folder selection, progress, cancellation, and handoff to Unity Hub.
+- `launcher/Core/Actions/UnityWorkspaceActions.cs` — Validates, exports, and publishes a new workspace under a destination lock.
+- `launcher/Core/Connections/UnityWorkspaceConnection.cs` — Staging, template resources, asset metadata, and publishing.
+- `launcher/Core/Shapes/UnityWorkspaceArguments.cs` and `launcher/Core/Shapes/UnityWorkspaceExport.cs` — The CLI and Tools inputs and result.
+
+Tools and `eeh-core unity-export --json-args '{"output":"D:/Mod projects/EEH"}'` use `UnityWorkspaceActions.Export`. Omit `path` to detect the Windows installation. The desktop supplies `output` as a parent folder and `name` as a single child name. The destination must be new and outside the game, launcher data, and program folders.
+
+The action locks the final path, stages an embedded Unity 6000.5.8f1 template beside the destination, and runs the existing reader with all supported asset kinds. `UnityWorkspaceConnection` moves the asset manifest to the project root, makes its paths project-relative, removes the install path, and writes stable `.meta` GUIDs based on asset file and object ID. A same-volume move publishes the finished project. A failed or cancelled run cleans up its own staging folder.
+
+The starter scene and demonstration script belong to the launcher. The local Windows assets are imported as editable textures, meshes, audio, text or fonts under `Assets/Extracted`. The project ignores extracted assets and generated editor state in Git by default. Unity Hub opens the exported folder, and `Assets/Scenes/ModPreview.unity` is the starter scene.
+
 ## 15. Phase 8 Health and keyboard navigation
 
 The Health action detects the selected install, reads bounded benchmark and issue reports, and compares the ledger write time with the snapshot date. It returns a typed report for the CLI and desktop. Missing and unreadable inputs have independent states and the UI omits unavailable scores. Only open issue summaries are exposed.
