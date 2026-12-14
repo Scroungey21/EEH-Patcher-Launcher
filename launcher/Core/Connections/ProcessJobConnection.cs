@@ -90,5 +90,5 @@ public static class ProcessJobConnection
     }
 
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: TieToLauncher is called by launcher/Core/Connections/UnityPyConnection.cs and IlPatcherConnection.cs right after they start their process; CurrentProcessId by launcher/Core/Actions/PatchWriteActions.cs and launcher/Core/Actions/SaveWriteActions.cs; SaveRegistryConnection.cs ties reg.exe the same way)
+    // (none: TieToLauncher is called by IlPatcherConnection.cs right after they start their process; CurrentProcessId by launcher/Core/Actions/PatchWriteActions.cs and launcher/Core/Actions/SaveWriteActions.cs; SaveRegistryConnection.cs ties reg.exe the same way)
 }

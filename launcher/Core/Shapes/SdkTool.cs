@@ -17,7 +17,8 @@ public sealed record SdkTool(
     [property: JsonPropertyName("found"), JsonPropertyOrder(3)] bool Found,
     [property: JsonPropertyName("path"), JsonPropertyOrder(4)] string? Path = null,
     [property: JsonPropertyName("version"), JsonPropertyOrder(5)] string? Version = null,
-    [property: JsonPropertyName("origin"), JsonPropertyOrder(6)] SdkToolOrigin? Origin = null)
+    [property: JsonPropertyName("origin"), JsonPropertyOrder(6)] SdkToolOrigin? Origin = null,
+    [property: JsonPropertyName("note"), JsonPropertyOrder(7), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Note = null)
 {
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // (none: a record only)

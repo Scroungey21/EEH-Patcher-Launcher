@@ -44,27 +44,16 @@ public enum ErrorCode
     [JsonStringEnumMemberName("BASELINE_INVALID")]
     BaselineInvalid,
 
-    // Phase 1, extract-art (BUILD_PROMPT 4.4): no Python interpreter could be started.
-    [JsonStringEnumMemberName("PYTHON_MISSING")]
-    PythonMissing,
-
-    // Python runs but cannot import UnityPy.
-    [JsonStringEnumMemberName("UNITYPY_MISSING")]
-    UnityPyMissing,
-
-    // Python runs but cannot import another module the art bridge needs (Pillow or texture2ddecoder); the message names it.
-    [JsonStringEnumMemberName("PYTHON_MODULE_MISSING")]
-    PythonModuleMissing,
-
-    // A texture or the Lithos font the launcher needs is not in epic_Data (or the game data folder is missing).
+    // Phase 1, extract-art (BUILD_PROMPT 4.4): a texture or the Lithos font the launcher needs is not in epic_Data (or the game data folder is missing).
+    // (PYTHON_MISSING, UNITYPY_MISSING and PYTHON_MODULE_MISSING were removed on 2026-12-14: the art is read by the launcher's own engine, no Python.)
     [JsonStringEnumMemberName("ART_SOURCE_MISSING")]
     ArtSourceMissing,
 
-    // A needed texture uses a format the bridge does not decode (it decodes RGBA32, ARGB32, RGB24, DXT1 and DXT5).
+    // A needed texture uses a format the launcher does not decode (launcher/Core/Rules/TextureDecodeRules.cs lists the decoded ones).
     [JsonStringEnumMemberName("ART_FORMAT_UNSUPPORTED")]
     ArtFormatUnsupported,
 
-    // The bridge ran but failed in another way, printed no result line, or the art folder could not be swapped in.
+    // The art could not be read or written in another way (an unreadable asset file, an image that cannot be encoded), or the art folder could not be swapped in.
     [JsonStringEnumMemberName("ART_EXTRACTION_FAILED")]
     ArtExtractionFailed,
 
@@ -372,4 +361,14 @@ public enum ErrorCode
     // file was put back as it was, or the message names what could not be.
     [JsonStringEnumMemberName("UPDATE_APPLY_FAILED")]
     UpdateApplyFailed,
+
+    // Phase 7 (2026-12-14), extract. None of the chosen asset files reads as a Unity 4 asset file (format 9); one unreadable file among others is
+    // a problem row of the result, not this error. Nothing was written.
+    [JsonStringEnumMemberName("ASSET_FILE_UNREADABLE")]
+    AssetFileUnreadable,
+
+    // Phase 7 (2026-12-14), extract. A write into the output folder failed for a reason other than space (access denied, a path too long); the run
+    // stopped, the files already written stay and the manifest lists them.
+    [JsonStringEnumMemberName("EXTRACT_WRITE_FAILED")]
+    ExtractWriteFailed,
 }

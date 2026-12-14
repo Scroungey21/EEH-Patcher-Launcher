@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/ToolsActions.cs
 // WHAT: The Tools action group (BUILD_PROMPT 4.4, 5.6, 7.1): extract-art writes the launcher's art from the detected install into a staging folder next to the art folder, checks every expected file, then swaps it in (the old art kept as art.previous), one run per art folder at a time; MissingArt tells the stage which art files are absent; Phase 9a: sdk-status (the Android platform-tools row) and, app only, the platform-tools page for Tools' "Set up". Never writes in the game folder.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Actions/InstallActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/ArtExtraction.cs, launcher/Core/Shapes/ArtSource.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Rules/ArtRules.cs, launcher/Core/Connections/UnityPyConnection.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/GameFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Actions/AndroidPhoneActions.cs, launcher/Core/Shapes/AndroidDebugBridgeArguments.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Connections/ExplorerConnection.cs
+// TALKS TO: launcher/Core/Actions/InstallActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/ArtExtraction.cs, launcher/Core/Shapes/ArtSource.cs, launcher/Core/Shapes/ExtractArtArguments.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Rules/ArtRules.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/GameFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/ExplorerConnection.cs, launcher/Core/Actions/ArtExtractActions.cs, launcher/Core/Actions/SdkActions.cs, launcher/Core/Shapes/AssetKind.cs, launcher/Core/Shapes/LauncherSettings.cs, launcher/Core/Shapes/SdkStatusArguments.cs
 // EDIT HERE: the result keys and the user-facing sentences are the constants in SETUP; which files count as complete art is ArtRules.ExpectedFiles.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -21,14 +21,14 @@ public static class ToolsActions
     private const string NotUsableFolder = "Not a usable art folder path: \"{0}\".";
     private const string AlreadyRunning = "Another extract-art is already writing {0}; try again when it has finished.";
     private const string StagingFailed = "The launcher could not create a folder next to {0} to extract the art into.";
-    private const string FilesMissing = "The art script finished but did not write: {0}.";
+    private const string FilesMissing = "The art extraction finished but did not write: {0}.";
     private const string SwapFailed = "The new art could not be put in place of {0}; the art there was left as it was.";
     private const string PageFailed = "The platform-tools page could not be opened. Open developer.android.com/tools/releases/platform-tools in a browser.";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // Detects the install, holds the art folder's lock, extracts into "<art folder>.staging-<time>-<id>", checks the files, then swaps the staging folder in.
-    // On any failure the staging folder is removed and the art folder is untouched. interpreter is for tests only (null: python, then py -3). Data: {"art": ArtExtraction}.
-    public static ActionResult ExtractArt(ExtractArtArguments arguments, IProgress<ProgressLine>? progress, string? interpreter = null)
+    // On any failure the staging folder is removed and the art folder is untouched. Data: {"art": ArtExtraction}.
+    public static ActionResult ExtractArt(ExtractArtArguments arguments, IProgress<ProgressLine>? progress)
     {
         ActionResult detected = InstallActions.Detect(arguments.Path);
         if (!detected.Ok)
@@ -46,12 +46,12 @@ public static class ToolsActions
         {
             return ActionResult.Failure(ErrorCode.ArtExtractionFailed, string.Format(AlreadyRunning, artFolder));
         }
-        DataFolderConnection.RemoveStaleStaging(artFolder!, UnityPyConnection.RunLimit);
-        return ExtractInto(artFolder!, install.Folder, arguments.UpscaledFolder, progress, interpreter);
+        DataFolderConnection.RemoveStaleStaging(artFolder!, ArtRules.StaleStagingAge);
+        return ExtractInto(artFolder!, install.Folder, arguments.UpscaledFolder, progress);
     }
 
-    // The part of ExtractArt that runs under the lock: a fresh staging folder, the bridge, the check and the swap.
-    private static ActionResult ExtractInto(string artFolder, string installFolder, string? upscaledFolder, IProgress<ProgressLine>? progress, string? interpreter)
+    // The part of ExtractArt that runs under the lock: a fresh staging folder, the extraction, the check and the swap.
+    private static ActionResult ExtractInto(string artFolder, string installFolder, string? upscaledFolder, IProgress<ProgressLine>? progress)
     {
         string? staging = DataFolderConnection.CreateArtStaging(artFolder);
         if (staging is null)
@@ -59,7 +59,7 @@ public static class ToolsActions
             return ActionResult.Failure(ErrorCode.ArtExtractionFailed, string.Format(StagingFailed, artFolder));
         }
         string? upscaled = upscaledFolder is null ? GameFolderConnection.UpscaledFolder(installFolder) : GameFolderConnection.FullFolder(upscaledFolder);
-        ActionResult extracted = UnityPyConnection.RunArtBridge(GameFolderConnection.DataFolder(installFolder), staging, upscaled, progress, interpreter);
+        ActionResult extracted = ArtExtractActions.Write(GameFolderConnection.DataFolder(installFolder), staging, upscaled, progress);
         ActionResult result = extracted.Ok ? PutInPlace(extracted, staging, artFolder) : extracted;
         if (!result.Ok)
         {
@@ -115,8 +115,8 @@ public static class ToolsActions
         {
             return ActionResult.Failure(ErrorCode.ArtExtractionFailed, string.Format(SwapFailed, artFolder));
         }
-        var source = (ArtSource)extracted.Data![UnityPyConnection.SourceKey]!;
-        var files = (IReadOnlyList<string>)extracted.Data[UnityPyConnection.FilesKey]!;
+        var source = (ArtSource)extracted.Data![ArtExtractActions.SourceKey]!;
+        var files = (IReadOnlyList<string>)extracted.Data[ArtExtractActions.FilesKey]!;
         DataFolderConnection.AppendLogLine($"ToolsActions.ExtractArt: {files.Count} files from the {source.ToString().ToLowerInvariant()} textures are now in {artFolder}");
         return ActionResult.Success(new Dictionary<string, object?> { [ArtKey] = new ArtExtraction(artFolder, source, files, previous) });
     }
@@ -130,17 +130,26 @@ public static class ToolsActions
 
     // sdk-status (Phase 9a: only Android platform-tools): adb found or not, with where, its version line and how it was found. It reports, it never
     // fails for a missing tool, and runs only "adb version" (which never starts the adb server). Data: {"sdks": [SdkTool]}.
-    public static ActionResult SdkStatus(AndroidDebugBridgeArguments arguments)
-    {
-        SdkTool adb = AndroidPhoneActions.FindAdb(arguments.Adb);
-        DataFolderConnection.AppendLogLine($"ToolsActions.SdkStatus: adb {(adb.Found ? $"found at {adb.Path} ({adb.Origin})" : "not found")}");
-        return ActionResult.Success(new Dictionary<string, object?> { [SdksKey] = new List<SdkTool> { adb } });
-    }
+    public static ActionResult SdkStatus(SdkStatusArguments arguments) =>
+        ActionResult.Success(new Dictionary<string, object?> { [SdksKey] = SdkActions.Find(arguments) });
 
     // App only (Tools, "Set up"): opens Google's platform-tools page in the default browser; nothing is downloaded or installed. Data: {} on success.
     public static ActionResult OpenPlatformToolsPage()
     {
-        return ExplorerConnection.OpenPlatformToolsPage() ? ActionResult.Success(new Dictionary<string, object?>()) : ActionResult.Failure(ErrorCode.Internal, PageFailed);
+        return OpenSetUpPage("android-platform-tools");
+    }
+
+    public static ActionResult OpenSetUpPage(string id) =>
+        ExplorerConnection.OpenSdkPage(id) ? ActionResult.Success(new Dictionary<string, object?>())
+            : ActionResult.Failure(ErrorCode.Internal, "The vendor page could not be opened.");
+
+    public static LauncherSettings ExtractChoices() => DataFolderConnection.ReadSettings();
+
+    public static ActionResult RememberExtractChoice(string? folder, IReadOnlyList<AssetKind> kinds)
+    {
+        var settings = DataFolderConnection.ReadSettings() with { ExtractFolder = folder, ExtractKinds = kinds };
+        return DataFolderConnection.WriteSettings(settings) ? ActionResult.Success(new Dictionary<string, object?>())
+            : ActionResult.Failure(ErrorCode.ExtractWriteFailed, "The extraction choices could not be saved.");
     }
 
     // ===== 3. RUN: what executes when this file is used =====

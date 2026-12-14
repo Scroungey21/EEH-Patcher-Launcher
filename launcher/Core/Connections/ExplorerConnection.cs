@@ -41,9 +41,18 @@ public static class ExplorerConnection
     }
 
     // Hands Google's platform-tools page to the shell, which opens the default browser; the user downloads adb there if they choose to (BUILD_PROMPT 5.6).
-    public static bool OpenPlatformToolsPage()
+    public static bool OpenSdkPage(string id)
     {
-        return Start(new ProcessStartInfo(PlatformToolsAddress) { UseShellExecute = true }, $"open {PlatformToolsAddress}");
+        string? address = id switch
+        {
+            "unity-editor" => "https://unity.com/releases/editor/archive",
+            "java" => "https://adoptium.net/",
+            "android-sdk" => "https://developer.android.com/studio",
+            "android-platform-tools" => PlatformToolsAddress,
+            "apktool" => "https://apktool.org/docs/install",
+            _ => null,
+        };
+        return address is not null && Start(new ProcessStartInfo(address) { UseShellExecute = true }, $"open {address}");
     }
 
     // 2026-12-13: hands the launcher's GitHub release page to the shell (always GitHub's, never the test override): the user downloads a new release

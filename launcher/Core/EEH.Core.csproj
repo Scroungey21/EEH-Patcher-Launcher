@@ -31,7 +31,7 @@ TALKS TO: patcher/IlPatcher/IlPatcher.csproj, OfflineHelper/EEHOffline.csproj
   <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
   <!-- BuildPatchTools: restores and rebuilds IlPatcher and the EEHOffline helper (Rebuild, not Build: a plain build of the same project with git
        queries on would leave outputs an incremental build keeps), then lists their outputs as None items so they land in Patcher\ and Patcher\Helper\
-       of Core and of every program that references Core (Cli, App, Tests), like Bridge\extract_art.py. Skipped in design-time builds. -->
+       of Core and of every program that references Core (Cli, App, Tests). Skipped in design-time builds. -->
   <Target Name="BuildPatchTools" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'">
     <MSBuild Projects="$(PatcherProject);$(HelperProject)" Targets="Restore" Properties="$(PatchToolProperties);PatchToolRestore=true" RemoveProperties="$(PatchToolRemovedProperties)" />
     <MSBuild Projects="$(PatcherProject)" Targets="Rebuild" Properties="$(PatchToolProperties)" RemoveProperties="$(PatchToolRemovedProperties)">
@@ -55,7 +55,8 @@ TALKS TO: patcher/IlPatcher/IlPatcher.csproj, OfflineHelper/EEHOffline.csproj
     <Using Remove="System.IO" />
     <Using Remove="System.Net.Http" />
   </ItemGroup>
-  <ItemGroup Label="The UnityPy art bridge run by launcher/Core/Connections/UnityPyConnection.cs; it lands in Bridge\ next to every program that references Core">
-    <None Update="Bridge\extract_art.py" CopyToOutputDirectory="PreserveNewest" />
+  <ItemGroup Label="Phase 7 (2026-12-14): the asset reader's pixel decoders and the image library (versions in launcher/Directory.Packages.props)">
+    <PackageReference Include="AssetRipper.TextureDecoder" />
+    <PackageReference Include="SkiaSharp" />
   </ItemGroup>
 </Project>

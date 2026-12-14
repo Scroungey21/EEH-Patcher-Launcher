@@ -1,11 +1,10 @@
 // FILE: launcher/App/Design/ArtLayer.axaml.cs
 // WHAT: The stage's game art: decodes the data-folder art bytes into pictures, shows them full bleed (or the gradient fallback), hands the sprites to the buttons and paints, for the glass, what lies behind it (blurred art as the layer shows it, plus the shades).
 // ROLE: Design
-// TALKS TO: launcher/App/Design/ArtLayer.axaml, launcher/App/Design/CoverImage.cs, launcher/Core/Shapes/ArtAssets.cs
+// TALKS TO: launcher/App/Design/ArtLayer.axaml, launcher/App/Design/CoverImage.cs, launcher/Core/Shapes/ArtAssets.cs, launcher/App/Design/ImageBytes.cs
 // EDIT HERE: decoding is in Decode; what the glass sees is PaintBackdrop; the layer order is in launcher/App/Design/ArtLayer.axaml.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
-using System.IO;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -97,20 +96,7 @@ public partial class ArtLayer : UserControl
 
     private static Bitmap? Decode(byte[]? bytes, string label, List<string> problems)
     {
-        if (bytes is null)
-        {
-            return null;
-        }
-        try
-        {
-            using var stream = new MemoryStream(bytes);
-            return new Bitmap(stream);
-        }
-        catch (Exception problem)
-        {
-            problems.Add($"ArtLayer.Decode: the {label} could not be decoded: {problem.Message}");
-            return null;
-        }
+        return ImageBytes.Decode(bytes, failed: problem => problems.Add($"ArtLayer.Decode: the {label} could not be decoded: {problem}"));
     }
 
     // ===== 3. RUN: what executes when this file is used =====

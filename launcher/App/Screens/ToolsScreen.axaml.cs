@@ -1,15 +1,17 @@
 // FILE: launcher/App/Screens/ToolsScreen.axaml.cs
 // WHAT: The Tools screen's behaviour as far as Phase 9a builds it (BUILD_PROMPT 5.6): reads sdk-status off the UI thread when the screen opens and shows the Android platform-tools row (found on PATH or chosen in Tools, with its path and version, or not found and what it is needed for); "Choose adb.exe…" opens the system picker and remembers the file only when it answers as adb (settings.json adbPath), then reads the status again; "Set up" asks the core to open Google's platform-tools page in the browser. Nothing is ever downloaded.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/ToolsScreen.axaml, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/AndroidDebugBridgeArguments.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Shapes/SdkToolOrigin.cs
+// TALKS TO: launcher/App/Screens/ToolsScreen.axaml, launcher/Core/Actions/ToolsActions.cs, launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Shapes/SdkToolOrigin.cs, launcher/App/Design/PanelItem.cs, launcher/App/Screens/ToolsExtractSection.axaml, launcher/App/Screens/ToolsExtractSection.axaml.cs, launcher/App/Screens/ToolsViewerSection.axaml, launcher/App/Screens/ToolsViewerSection.axaml.cs, launcher/App/Screens/ToolsWording.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Shapes/LauncherSettings.cs, launcher/Core/Shapes/SdkStatusArguments.cs
 // EDIT HERE: the sentences are the constants in SETUP; every action (and the picker) is a settable Func, so the headless tests never run adb, write settings.json or open a page.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.Globalization;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using EEH.Core.Actions;
 using EEH.Core.Shapes;
+using EEH.Launcher.Design;
 
 namespace EEH.Launcher.Screens;
 
@@ -37,10 +39,18 @@ public partial class ToolsScreen : UserControl
         AdbLine.Text = CheckingLine;
         ChooseButton.Click += (_, _) => LastChoice = ChooseAdbAsync();
         SetUpButton.Click += (_, _) => LastSetUp = OpenSetUpAsync();
+        CheckAgain.Click += (_, _) => Loading = RunRefreshAsync();
+        Extraction.FolderChanged += Viewer.LoadAsync;
     }
 
     // The actions; the headless tests replace each one. They run on a worker thread (the picker on the UI thread).
-    public Func<ActionResult> SdkStatusAction { get; set; } = () => ToolsActions.SdkStatus(new AndroidDebugBridgeArguments());
+    public Func<ActionResult> SdkStatusAction { get; set; } = () => ToolsActions.SdkStatus(new SdkStatusArguments());
+
+    public Func<LauncherSettings> ExtractChoicesAction { get; set; } = ToolsActions.ExtractChoices;
+
+    public Func<ActionResult> DetectAction { get; set; } = () => InstallActions.Detect(null);
+
+    public Func<string, ActionResult> OpenSdkPageAction { get; set; } = ToolsActions.OpenSetUpPage;
 
     public Func<string, ActionResult> RememberAdbAction { get; set; } = AndroidActions.RememberAdb;
 
@@ -77,21 +87,56 @@ public partial class ToolsScreen : UserControl
     }
 
     // Reads sdk-status (the stage calls it when the screen opens); only the newest read is shown.
-    public Task RefreshAsync() => Loading = RunRefreshAsync();
+    public Task RefreshAsync() => Loading = Task.WhenAll(RunRefreshAsync(), RefreshExtraction());
+
+    private async Task RefreshExtraction()
+    {
+        var state = await Task.Run(() => (ExtractChoicesAction(), ActionResult.Guarded(DetectAction, Stopped).Ok));
+        await Extraction.LoadAsync(state.Item1, state.Ok);
+    }
 
     private async Task RunRefreshAsync()
     {
         int mine = ++loadGeneration;
         var status = SdkStatusAction;
+        CheckAgain.IsEnabled = false;
         ActionResult result = await Task.Run(() => ActionResult.Guarded(status, Stopped));
         if (mine != loadGeneration)
         {
             return;
         }
-        var tool = (result.Data?.GetValueOrDefault(ToolsActions.SdksKey) as IReadOnlyList<SdkTool>)?.FirstOrDefault();
+        CheckAgain.IsEnabled = true;
+        var tools = result.Data?.GetValueOrDefault(ToolsActions.SdksKey) as IReadOnlyList<SdkTool> ?? [];
+        var tool = tools.FirstOrDefault(tool => tool.Id == "android-platform-tools");
         AdbLine.Text = tool is null ? result.Error?.Message ?? MissingLine : LineOf(tool);
         AdbIcon.Classes.Set(OkClass, tool?.Found == true);
         AdbIcon.Classes.Set(WarnClass, tool?.Found != true);
+        RenderSdkRows(tools);
+    }
+
+    private void RenderSdkRows(IReadOnlyList<SdkTool> tools)
+    {
+        BuildSdkRows.Children.Clear();
+        ApktoolRow.Children.Clear();
+        foreach (SdkTool tool in tools.Where(tool => tool.Id != "android-platform-tools"))
+        {
+            Button setup = PanelItem.Action("Set up", $"Open the {tool.Name} setup page in your browser", false);
+            setup.Click += async (_, _) => await OpenSdkPage(tool);
+            var row = PanelItem.Build(PanelItem.Icon(this, "IconGear", tool.Found ? OkClass : WarnClass),
+                tool.Name, ToolsWording.SdkDetails(tool), setup);
+            if (row.Child is Grid grid && grid.Children.OfType<StackPanel>().FirstOrDefault() is { } words &&
+                words.Children.LastOrDefault() is TextBlock details)
+            {
+                details.TextWrapping = TextWrapping.Wrap;
+            }
+            (tool.Id == "apktool" ? ApktoolRow : BuildSdkRows).Children.Add(row);
+        }
+    }
+
+    private async Task OpenSdkPage(SdkTool tool)
+    {
+        ActionResult result = await Task.Run(() => ActionResult.Guarded(() => OpenSdkPageAction(tool.Id), Stopped));
+        ShowStatus(result.Ok ? $"The {tool.Name} page opened in your browser. After setup, press Check again." : result.Error?.Message ?? "");
     }
 
     // Choose adb.exe: the picker, then RememberAdb (it refuses a file that does not answer as adb), then the status again.
@@ -107,7 +152,7 @@ public partial class ToolsScreen : UserControl
         ActionResult result = await Task.Run(() => ActionResult.Guarded(() => remember(path), Stopped));
         ChooseButton.IsEnabled = true;
         ShowStatus(result.Ok ? RememberedLine : result.Error?.Message ?? string.Empty);
-        await RefreshAsync();
+        await RunRefreshAsync();
     }
 
     private async Task OpenSetUpAsync()
