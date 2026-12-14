@@ -365,7 +365,6 @@ EDIT HERE: sizes are the concept's CSS numbers (launcher/concept/launcher-concep
   <Style Selector="RadioButton.choice:focus-visible /template/ Border#FocusRing">
     <Setter Property="BorderBrush" Value="{DynamicResource LinkBrush}" />
   </Style>
-
   <!-- Home chip: a glass pill (the concept's .chip.glass) -->
   <Style Selector="Button.chip">
     <Setter Property="Height" Value="34" />
@@ -381,5 +380,21 @@ EDIT HERE: sizes are the concept's CSS numbers (launcher/concept/launcher-concep
   </Style>
   <Style Selector="Button.chip design|IconGlyph.warn">
     <Setter Property="Foreground" Value="{DynamicResource WarnBrush}" />
+  </Style>
+  <Style Selector="Border.preview">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem.texture-tile">
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="Margin" Value="2" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem.texture-tile:selected">
+    <Setter Property="BorderBrush" Value="{DynamicResource LinkBrush}" />
   </Style>
 </Styles>

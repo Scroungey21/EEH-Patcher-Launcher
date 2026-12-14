@@ -91,7 +91,7 @@ Carry the `:root` and `:root[data-theme="light"]` blocks of the concept over val
   - **Play button:** the teal stone button from `MainMenuAtlas`.
   - **Close button:** the teal close button from `CommonScreenAtlas`.
   - **Portraits:** three hero portraits used as profile avatars, and the warrior portrait as the Home mark.
-  - **Font:** `Lithos`, read straight from `epic_Data` with UnityPy.
+  - **Font:** `Lithos`, read straight from `epic_Data` with the built-in Unity 4 reader.
 - **Lithos is for display only:** the game title, Play, panel titles and the Health score. It is an all-caps face, so never add tracking to it. Myriad ships in only one weight, so interface text stays on the system font.
 - **The real app bundles nothing from the game, Lithos included** (it is a commercial typeface). On first run it runs the same extraction (`extract-art`, §7.1) from the detected install into the data folder (§7.6).
 - **Loading Lithos from the data folder:** Avalonia's documented font route is embedded `avares://` resources, which this app cannot use. [DEFAULT] A small `Design/DataFolderFonts.cs` implements a font collection over the data folder and registers it at start. Spike this in Phase 0. If it cannot be made to work, fall back to the system font and log it in `DECISIONS.md`.
@@ -188,8 +188,10 @@ How it behaves:
 - **ReShade is optional** (user, 2026-12-13): a separate add-on that changes how the game looks, never part of the restoration; new profiles and Faithful have no `reshade` wish (null, fix stage 2026-12-13), so Play leaves the folder's ReShade as found until the user switches it. With none installed an "Install ReShade (optional)" row replaces the switch: after a sheet naming the sources, the approximate size, "not affiliated with ReShade" and that ReShade publishes no list of file fingerprints, the launcher downloads the official setup from reshade.me (ReShade32.dll from its appended ZIP becomes `d3d9.dll`) and the standard shaders from crosire/reshade-shaders (slim branch), writes a minimal `ReShade.ini` and records every file it wrote with its SHA-256. Only that install is updated (a check at most once a day at start behind a Settings switch, on by default, then "ReShade x.y.z is available" with Update) and removed (only unchanged files). A ReShade the user installed shows as "installed by you" and is changed only by "Let the launcher manage ReShade", which backs their files up first. Never while the game runs. CLI: reshade-status, reshade-install, reshade-update, reshade-adopt, reshade-remove.
 
 ### 5.6 Tools
-- **Extract game assets:** textures, audio, models, text into a chosen folder, read-only on the game files. [DEFAULT] engine: UnityPy (already used by the project for BuildSettings), run by the UnityPy connection behind the `extract` action; it needs a local Python with UnityPy, which Tools reports like the other SDKs.
+- **Extract game assets:** textures (PNG), audio, models (OBJ), text and fonts into a chosen folder. The built-in .NET reader handles Unity 4 serialized format 9 and reads the game files without writing to them. The viewer filters extracted textures and previews the selection.
 - **Unity and SDKs:** status of the Unity 4.6.3f1 editor, Java + Android SDK, Android platform-tools (`adb`, for §5.1 source 5), apktool. "Set up" opens the vendor's page or a guide; the launcher never downloads or installs these silently.
+
+- **Extraction CLI:** `extract` accepts a game `path`, an absolute `output` folder, optional `kinds` and `sources`, and an `existing` policy (`skip` by default, or `replace` for files whose current hash matches the manifest). Send `cancel` on standard input to stop while keeping completed files. The output manifest is `eeh-extract.json`.
 
 ### 5.7 Health
 Score and per-category bars from `restoration/data/benchmark_latest.json`, the sentence "Only features whose latest automated test passed count", and open issues from `restoration/data/issues.json`. Read-only.
@@ -280,7 +282,7 @@ A screen is necessarily two files, `<Name>Screen.axaml` and `<Name>Screen.axaml.
 |---|---|---|---|
 | `Shapes` | core | records: Install, PatchState, Profile, ModManifest, Backup, ProgressLine, ActionResult, ErrorCode | nothing |
 | `Rules` | core | pure decisions: patch state from hashes, load order and conflicts, dependency check, profile to `eeh_flags.json` content (§7.7), manifest validation | Shapes |
-| `Connections` | core | one file per outside thing: file system, registry, process, zip, IlPatcher, http (repository only), UnityPy bridge | Shapes |
+| `Connections` | core | one file per outside thing: file system, registry, process, zip, IlPatcher, http (repository only), Unity asset files, Skia images, extraction output and SDK metadata | Shapes |
 | `Actions` | core | one file per action group of §7.1 (Install, Patch, Saves, Profiles, Mods, Play, Tools, Health); the only place rules and connections meet | Rules, Connections, Shapes |
 | `Cli` | cli | the console entrance: argument parsing and JSON-line output for each action | Actions, Shapes |
 | `Screens` | app | one screen of §5 per AXAML and code-behind pair: its layout, its interaction and its own state | Actions, Design, Shapes |
@@ -329,7 +331,7 @@ The pieces:
   Each is read in one connection file and re-read when the system reports a settings change.
 - **Single instance:** a named mutex. A second launch brings the running window forward.
 - **Packaging** [DEFAULT]: `dotnet publish -r win-x64 --self-contained -p:PublishSingleFile=true`. No installer in v1. The launcher can be 64-bit even though the game is 32-bit.
-  (2026-12-13, user: the end user needs no .NET and no Python. The release is self-contained for win-x64 as one folder, not single-file: `EEH.Launcher.exe` and `eeh-core.exe` share one runtime in that folder, and `Patcher\`, `Patcher\Helper\` and `Bridge\` stay files on disk; single-file would bundle them away and carry the runtime twice. The shipped IlPatcher stays framework-dependent with unchanged bytes and runs inside `eeh-core patcher-host` on the release's runtime. No VC++ redistributable is needed (the native libraries import only Windows DLLs and the Universal CRT); ReShade's `d3dcompiler_47.dll` ships with Windows 10 and 11. Python with UnityPy stays optional for art extraction; the app falls back without it. The release is `EEH-Launcher-v<version>-win-x64.zip` with `SHA256SUMS.txt`, built by `launcher/tools/build_release.py`, §13.)
+  (2026-12-13, user: the end user needs no .NET and no Python. The release is self-contained for win-x64 as one folder, not single-file: `EEH.Launcher.exe` and `eeh-core.exe` share one runtime in that folder, and `Patcher\`, `Patcher\Helper\` stay files on disk; single-file would bundle them away and carry the runtime twice. The shipped IlPatcher stays framework-dependent with unchanged bytes and runs inside `eeh-core patcher-host` on the release's runtime. No VC++ redistributable is needed (the native libraries import only Windows DLLs and the Universal CRT); ReShade's `d3dcompiler_47.dll` ships with Windows 10 and 11. Phase 7 made art and asset extraction self-contained. The release is `EEH-Launcher-v<version>-win-x64.zip` with `SHA256SUMS.txt`, built by `launcher/tools/build_release.py`, §13.)
 - **Tests:** xUnit for `Rules`, and `Avalonia.Headless` for screen tests (the rail, name tag, panel open and close, sheet focus, keyboard-only paths).
 - **Logging:** one plain line per outside call, to `launcher.log` and to the debug output.
 - **Checker:** `tools/check_discipline.py`, dependency-free Python like the rest of `restoration/tools`. It reads C# and AXAML with regular expressions, and its header states that limit.

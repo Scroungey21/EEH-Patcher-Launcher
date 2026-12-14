@@ -1,9 +1,9 @@
 // FILE: launcher/Core/Rules/ArtRules.cs
 // WHAT: Pure decisions of extract-art (BUILD_PROMPT 4.4): the files a complete art folder holds, which of them are missing or empty, whether two folders overlap (the art folder must neither lie in the game folder nor hold it), and whether a folder holds only art (only such a folder is ever replaced).
 // ROLE: Rules
-// TALKS TO: launcher/Core/Bridge/extract_art.py
+// TALKS TO: nothing
 // EDIT HERE: the art file names are the ...File constants in SETUP, the one place the C# side names them (AppearanceActions reads them from here);
-//            ExpectedFiles must match what launcher/Core/Bridge/extract_art.py writes (art.json is a summary and not required), which launcher/Tests/Rules/ArtRulesTests.cs checks.
+//            ExpectedFiles must match what launcher/Core/Actions/ArtExtractActions.cs writes (art.json is a summary and not required), which launcher/Tests/Rules/ArtRulesTests.cs checks.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 namespace EEH.Core.Rules;
@@ -29,6 +29,8 @@ public static class ArtRules
     private static readonly IReadOnlyList<string> AllowedExtraFiles = ["art.json", "desktop.ini", "Thumbs.db"];
 
     private static readonly char[] Separators = ['\\', '/'];
+
+    public static readonly TimeSpan StaleStagingAge = TimeSpan.FromMinutes(10);
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // The expected files that are absent or empty (size 0), in ExpectedFiles order. Names compare case-insensitively, as Windows does.

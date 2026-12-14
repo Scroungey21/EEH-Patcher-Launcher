@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Shapes/LauncherSettings.cs
 // WHAT: The launcher's own settings file %LOCALAPPDATA%\EEHRestoration\settings.json: the last used game folder (BUILD_PROMPT 5.2 search order, 5.9), from Phase 3 how many save backups to keep per profile, from Phase 4 whether to return to the launcher, and from Phase 9a the adb.exe the user pointed to, from Phase 6 the repositories and their check, and from 2026-12-13 the ReShade and launcher update checks.
 // ROLE: Shapes
-// TALKS TO: launcher/Core/Shapes/RepositorySetting.cs
+// TALKS TO: launcher/Core/Shapes/RepositorySetting.cs, launcher/Core/Shapes/AssetKind.cs
 // EDIT HERE: later settings of BUILD_PROMPT 5.9 (appearance) become more properties here.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -32,7 +32,9 @@ public sealed record LauncherSettings(
     [property: JsonPropertyName("repositoryCheck"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? RepositoryCheck = null,
     [property: JsonPropertyName("reshadeUpdateCheck"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ReshadeUpdateCheck = null,
     [property: JsonPropertyName("launcherUpdateCheck"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? LauncherUpdateCheck = null,
-    [property: JsonPropertyName("launcherAutoInstall"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? LauncherAutoInstall = null)
+    [property: JsonPropertyName("launcherAutoInstall"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? LauncherAutoInstall = null,
+    [property: JsonPropertyName("extractFolder"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ExtractFolder = null,
+    [property: JsonPropertyName("extractKinds"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<AssetKind>? ExtractKinds = null)
 {
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // (none: a record only)

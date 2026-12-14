@@ -1,0 +1,52 @@
+<!--
+FILE: launcher/App/Screens/ToolsViewerSection.axaml
+WHAT: Filter, paged texture tiles, and image preview.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/ToolsViewerSection.axaml.cs
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="EEH.Launcher.Screens.ToolsViewerSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- Functions live in the code-behind. -->
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel Spacing="8" Margin="0,16,0,12">
+    <TextBlock x:Name="ViewerTitle" Classes="section-title" Margin="4,0,0,0" Text="Textures" />
+    <TextBlock x:Name="ViewerEmpty" Classes="status-line" Text="Extract textures to see them here." />
+    <Grid x:Name="ViewerContent" IsVisible="False" RowDefinitions="Auto,Auto">
+      <StackPanel x:Name="Browser" Spacing="8">
+        <TextBox x:Name="Filter" PlaceholderText="Filter by name" AutomationProperties.Name="Filter textures by name" />
+        <ListBox x:Name="Tiles" Background="Transparent" MaxHeight="350" AutomationProperties.Name="Extracted textures"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+        </ListBox>
+        <Button x:Name="LoadMore" Classes="btn" Content="Show more" IsVisible="False" />
+      </StackPanel>
+      <StackPanel x:Name="Preview" Grid.Row="1" Spacing="8" Margin="0,12,0,0" IsVisible="False">
+        <Border Classes="preview" Height="264" ClipToBounds="True">
+          <Grid>
+            <Border>
+              <Border.Background>
+                <VisualBrush TileMode="Tile" DestinationRect="0,0,24,24">
+                  <VisualBrush.Visual>
+                    <Grid Width="24" Height="24" RowDefinitions="*,*" ColumnDefinitions="*,*"
+                          Background="{DynamicResource SurfaceBrush}">
+                      <Border Background="{DynamicResource SurfaceRaisedBrush}" />
+                      <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource SurfaceRaisedBrush}" />
+                    </Grid>
+                  </VisualBrush.Visual>
+                </VisualBrush>
+              </Border.Background>
+            </Border>
+            <Image x:Name="Picture" Stretch="Uniform" />
+          </Grid>
+        </Border>
+        <TextBlock x:Name="Caption" Classes="item-title" TextWrapping="Wrap" />
+        <TextBlock x:Name="Details" Classes="item-sub" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        <Button x:Name="ShowFile" Classes="btn" Content="Show in folder" />
+      </StackPanel>
+    </Grid>
+  </StackPanel>
+</UserControl>

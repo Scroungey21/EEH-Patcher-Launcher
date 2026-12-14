@@ -28,4 +28,13 @@ public enum SdkToolOrigin
     // settings.json "adbPath", written when the user chose adb.exe in Tools.
     [JsonStringEnumMemberName("settings")]
     Settings,
+
+    [JsonStringEnumMemberName("environment")]
+    EnvironmentVariable,
+
+    [JsonStringEnumMemberName("registry")]
+    WindowsRegistry,
+
+    [JsonStringEnumMemberName("knownFolder")]
+    KnownFolder,
 }
