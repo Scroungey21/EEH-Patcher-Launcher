@@ -19,7 +19,11 @@ internal static class UnityWorkspaceConnection
     private const string SourceFolder = "Assets/Extracted";
     private const string IndexName = "eeh-asset-index.json";
     private const string StagePrefix = ".eeh-unity-";
-    private const string Texture2DImporter = "TextureImporter:\n  serializedVersion: 13\n  textureType: 0\n  textureShape: 1\n  nPOTScale: 0\n";
+    private const string Texture2DImporter =
+        "TextureImporter:\n  serializedVersion: 13\n  textureType: 0\n  textureShape: 1\n  nPOTScale: 0\n" +
+        "  maxTextureSize: 16384\n  platformSettings:\n" +
+        "  - serializedVersion: 4\n    buildTarget: DefaultTexturePlatform\n    maxTextureSize: 16384\n" +
+        "    textureFormat: -1\n    textureCompression: 1\n    compressionQuality: 50\n";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     public static string? Destination(string? output, string? name)

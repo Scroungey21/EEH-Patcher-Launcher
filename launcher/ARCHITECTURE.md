@@ -721,6 +721,8 @@ The action locks the final path, stages an embedded Unity 6000.5.8f1 template be
 
 Android sources use a private staging folder for reassembled files. The exporter removes the raw containers before publishing. The Android asset index identifies its platform and uses Android-specific asset GUIDs which match across split and standalone packaging. The starter scene and demonstration script belong to the launcher. Supported source assets appear as editable textures, meshes, audio, text or fonts under `Assets/Extracted`. The project ignores extracted assets and generated editor state in Git by default. Unity Hub opens the exported folder, and `Assets/Scenes/ModPreview.unity` is the starter scene.
 
+The workspace writes a 2D texture importer with power-of-two resizing disabled and a 16,384-pixel maximum in the default platform settings. This keeps the exported dimensions in the preview, including the 4,096-pixel weapon atlases from Windows.
+
 ### Install Android texture mods in a profile
 
 Edit a texture in an Android Unity workspace and keep the original dimensions. In the mod ZIP, put your edited PNG under `android/Assets/Extracted/Textures/` at the same path relative to the workspace. Copy `eeh-asset-index.json` to `android/eeh-asset-index.json` and keep only the rows for the edited PNGs. Keep each row's original source, object ID, dimensions, format and SHA-256. List the index and the edited PNGs in the root `eeh-mod.json` as `replace` entries for a `textures` mod.
