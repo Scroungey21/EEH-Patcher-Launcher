@@ -296,6 +296,26 @@ namespace EEHOffline
                 rc = 1; return;
             }
 
+            List<Dictionary<byte, object>> chestItems;
+#if EEH_ANDROID
+            // Gem tiers come from CraftHelper. The generic chest rows can contain gear IDs.
+            if (Reflect.GetField(baseItem, GameTypes.InvBaseItemT, "slot").ToString() == "GemChest")
+            {
+                var gem = AndroidGemChest.Draw(pCrystal > 0, _rng);
+                if (gem == null)
+                {
+                    Debug.LogWarning("[EEHAndroid] Gem chest has no eligible items: " + itemId);
+                    rc = 1;
+                    return;
+                }
+                chestItems = new List<Dictionary<byte, object>> { gem };
+            }
+            else
+#endif
+            {
+                chestItems = TryGenerateChestItems(itemId, invGameItemT);
+            }
+
             // deduct + persist to the offline_* registry (matches BuyOffline's proven path)
             object newFunds = Activator.CreateInstance(fundsT, new object[] { cGold - pGold, cCrystal - pCrystal, cTeeth - pTeeth });
             fundsProp.SetValue(ui, newFunds, null);
@@ -309,7 +329,6 @@ namespace EEHOffline
             // A CHEST (BaseItemType maps to a ChestItemType) grants a RANDOM item from its pool
             // instead of the chest pseudo-item itself -- returning the chest item is why bought
             // chests never showed gear in inventory. Normal items fall through to the single-item path.
-            var chestItems = TryGenerateChestItems(itemId, invGameItemT);
             if (chestItems != null && chestItems.Count > 0)
             {
                 respParams[Wire.C_ListOfItem] = chestItems;
@@ -389,6 +408,16 @@ namespace EEHOffline
             }
             catch (Exception ex) { Debug.Log("[LocalServer] TryGenerateChestItems error: " + ex); return null; }
         }
+
+#if EEH_ANDROID
+        internal static Dictionary<byte, object> CreateDungeonSilverBagItem()
+        {
+            Type itemType = GameTypes.T("Common.Types.BaseItemType");
+            int gearChest = Convert.ToInt32(Enum.Parse(itemType, "GearChestRegular"));
+            var items = TryGenerateChestItems(gearChest, GameTypes.InvGameItemT);
+            return items != null ? items[0] : AndroidSession.CreateMysteryBagItem();
+        }
+#endif
 
         // Diagnostic: logs how many items InvDatabase synced + a sample of resulting prices,
         // called right after InvDatabase.Instance's first-access price sync (see
@@ -1318,14 +1347,16 @@ namespace EEHOffline
         // from LocalQuestsBase templates, but nothing calls it at boot -> the board is empty
         // until a level-up. Call it once on boot so available local quests show + are claimable.
         // ===========================================================================
-        public static void PopulateLocalQuests()
+        public static void PopulateLocalQuests() => PopulateLocalQuests(true);
+
+        internal static void PopulateLocalQuests(bool notify)
         {
             try
             {
                 var asm = Asm;
                 if (asm == null) return;
                 var m = asm.GetType("AccountState").GetMethod("UpdateLocalQuests", BindingFlags.Static | BindingFlags.Public);
-                if (m != null) { m.Invoke(null, new object[] { true }); Debug.Log("[OfflinePatch] PopulateLocalQuests: refreshed local quest list"); }
+                if (m != null) { m.Invoke(null, new object[] { notify }); Debug.Log("[OfflinePatch] PopulateLocalQuests: refreshed local quest list"); }
             }
             catch (Exception ex) { Debug.Log("[OfflinePatch] PopulateLocalQuests error: " + ex); }
         }

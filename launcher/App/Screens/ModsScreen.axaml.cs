@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/ModsScreen.axaml.cs
 // WHAT: The Mods screen's behaviour (BUILD_PROMPT 5.4, plan D.1): the Installed / Browse segment with the concept's two hints; reads mod-list for the install the stage found off the UI thread (only the newest read is shown) and hands it to the Apply group and the load order; uninstalls after the sheet "Remove {name}?"; shows Browse and refreshes its repositories once each time the view is opened; presents the download sheet (launcher/App/Screens/ModsDownloadSection.axaml.cs) in the stage's sheet; tells the stage the enabled count (the rail badge) and when the profile's list changed (Gameplay's mode, decision H1); the writes wait while a game session runs.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/ModsScreen.axaml, launcher/App/Screens/ModsApplySection.axaml, launcher/App/Screens/ModsApplySection.axaml.cs, launcher/App/Screens/ModsInstalledSection.axaml, launcher/App/Screens/ModsInstalledSection.axaml.cs, launcher/App/Screens/ModsInstallSection.axaml, launcher/App/Screens/ModsInstallSection.axaml.cs, launcher/App/Screens/ModsBrowseSection.axaml, launcher/App/Screens/ModsBrowseSection.axaml.cs, launcher/App/Screens/ModsDownloadSection.axaml, launcher/App/Screens/ModsDownloadSection.axaml.cs, launcher/App/Screens/ModsWording.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml.cs, launcher/Core/Actions/ModListActions.cs, launcher/Core/Actions/ModsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DeployedRecord.cs, launcher/Core/Shapes/ModEntry.cs, launcher/Core/Shapes/ModListArguments.cs, launcher/Core/Shapes/ModIdentityArguments.cs, launcher/App/Design/Sheet.axaml, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs
+// TALKS TO: launcher/App/Screens/ModsScreen.axaml, launcher/App/Screens/ModsApplySection.axaml, launcher/App/Screens/ModsApplySection.axaml.cs, launcher/App/Screens/ModsInstalledSection.axaml, launcher/App/Screens/ModsInstalledSection.axaml.cs, launcher/App/Screens/ModsInstallSection.axaml, launcher/App/Screens/ModsInstallSection.axaml.cs, launcher/App/Screens/ModsBrowseSection.axaml, launcher/App/Screens/ModsBrowseSection.axaml.cs, launcher/App/Screens/ModsDownloadSection.axaml, launcher/App/Screens/ModsDownloadSection.axaml.cs, launcher/App/Screens/ModsWording.cs, launcher/App/Design/SegmentedControl.cs, launcher/App/Design/Sheet.axaml.cs, launcher/Core/Actions/ModListActions.cs, launcher/Core/Actions/ModsActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DeployedRecord.cs, launcher/Core/Shapes/ModEntry.cs, launcher/Core/Shapes/ModListArguments.cs, launcher/Core/Shapes/ModIdentityArguments.cs, launcher/App/Design/Sheet.axaml, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/ModPlatform.cs
 // EDIT HERE: the actions are settable Funcs (here and on each section) so the headless tests never touch a game folder, the data folder or the network; the sentences are in launcher/App/Screens/ModsWording.cs.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -74,6 +74,7 @@ public partial class ModsScreen : UserControl
 
     // The install the stage found (null: none), set before RefreshAsync.
     public string? InstallFolder { get; set; }
+    public bool AndroidMode { get; set; }
 
     public Task Loading { get; private set; } = Task.CompletedTask;
 
@@ -143,21 +144,24 @@ public partial class ModsScreen : UserControl
     private async Task LoadAsync()
     {
         int mine = ++loadGeneration;
-        string? folder = InstallFolder;
-        if (folder is null)
+        bool android = AndroidMode;
+        string? folder = android ? null : InstallFolder;
+        Apply.IsVisible = !android;
+        if (folder is null && !android)
         {
             ShowProblem(ModsWording.NoInstallLine, null, null);
             return;
         }
         var list = ListAction;
-        ActionResult result = await Task.Run(() => ActionResult.Guarded(() => list(new ModListArguments(folder)), ModsWording.StoppedSentence));
-        if (mine == loadGeneration)
+        var args = new ModListArguments(folder, Platform: android ? ModPlatform.Android : ModPlatform.Windows);
+        ActionResult result = await Task.Run(() => ActionResult.Guarded(() => list(args), ModsWording.StoppedSentence));
+        if (mine == loadGeneration && android == AndroidMode)
         {
             Show(folder, result);
         }
     }
 
-    private void Show(string folder, ActionResult result)
+    private void Show(string? folder, ActionResult result)
     {
         if (!result.Ok || result.Data?.GetValueOrDefault(ModListActions.ModsKey) is not IReadOnlyList<ModEntry> entries)
         {
@@ -167,8 +171,11 @@ public partial class ModsScreen : UserControl
         int enabled = entries.Count(entry => entry.Enabled && entry.Installed);
         Installed.Show(entries);
         Browse.ShowAvailable();
-        Apply.Show(folder, result, enabled);
-        deployed = (result.Data.GetValueOrDefault(ModListActions.DeployedKey) as DeployedRecord)?.Files.Count > 0;
+        if (folder is not null)
+        {
+            Apply.Show(folder, result, enabled);
+            deployed = (result.Data.GetValueOrDefault(ModListActions.DeployedKey) as DeployedRecord)?.Files.Count > 0;
+        }
         ModsChanged?.Invoke(this, enabled);
     }
 
@@ -177,7 +184,7 @@ public partial class ModsScreen : UserControl
         Installed.ShowNothing(folder is null ? ModsWording.NothingTitle : ModsWording.UnreadTitle, message);
         Browse.ShowAvailable();
         Apply.ShowProblem(message, folder, code);
-        deployed = code == ErrorCode.ModRecordInvalid;
+        if (!AndroidMode) deployed = code == ErrorCode.ModRecordInvalid;
         ModsChanged?.Invoke(this, 0);
     }
 

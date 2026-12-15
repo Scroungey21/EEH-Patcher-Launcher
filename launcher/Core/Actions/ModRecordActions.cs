@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/ModRecordActions.cs
 // WHAT: mod-record-resolve (Phase 6, BUILD_PROMPT 5.4; critique C2, H7, C1.4; fix stage, review findings 25, 26, 28): what to do with a record that cannot be used as it is. Adopt: a record of another install folder (the game was moved) is bound to this one, only when every owned file here holds the mod's bytes or its original. Set aside: only what cannot be read moves to backups/mods/records/<stamp> (the journal alone; or the originals index, written again from the record; or the record with its journal, and then no new record is written, so the record is lost and Apply refuses a file that still holds a mod's bytes until Rebuild). Rebuild: a lost record is rebuilt from the originals index, deployed.json.previous, the installed mods and the live files, refused while any path or any kept original cannot be told.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DeployedFile.cs, launcher/Core/Shapes/DeployedOriginal.cs, launcher/Core/Shapes/DeployedRecord.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ModLiveFile.cs, launcher/Core/Shapes/ModOperationKind.cs, launcher/Core/Shapes/ModRecordArguments.cs, launcher/Core/Shapes/ModRecordChoice.cs, launcher/Core/Shapes/ModRun.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Rules/HashRules.cs, launcher/Core/Rules/ModRecordRules.cs, launcher/Core/Rules/ModRules.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/ModBackupConnection.cs, launcher/Core/Connections/ModRecordConnection.cs, launcher/Core/Actions/ModApplyActions.cs, launcher/Core/Actions/ModPlanActions.cs, launcher/Core/Actions/ModResolveActions.cs, launcher/Core/Actions/ModStoreActions.cs, launcher/Core/Shapes/Install.cs
+// TALKS TO: launcher/Core/Actions/ModApplyActions.cs, launcher/Core/Actions/ModPlanActions.cs, launcher/Core/Actions/ModResolveActions.cs, launcher/Core/Actions/ModStoreActions.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/ModBackupConnection.cs, launcher/Core/Connections/ModRecordConnection.cs, launcher/Core/Rules/AndroidModRules.cs, launcher/Core/Rules/HashRules.cs, launcher/Core/Rules/ModRecordRules.cs, launcher/Core/Rules/ModRules.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DeployedFile.cs, launcher/Core/Shapes/DeployedOriginal.cs, launcher/Core/Shapes/DeployedRecord.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstalledMod.cs, launcher/Core/Shapes/ModLiveFile.cs, launcher/Core/Shapes/ModOperationKind.cs, launcher/Core/Shapes/ModRecordArguments.cs, launcher/Core/Shapes/ModRecordChoice.cs, launcher/Core/Shapes/ModRun.cs, launcher/Core/Shapes/ProgressLine.cs
 // EDIT HERE: the sentences and keys are the constants in SETUP; what one path of a rebuild becomes is launcher/Core/Rules/ModRecordRules.cs RebuiltEntry.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -126,7 +126,7 @@ public static class ModRecordActions
             return ActionResult.Failure(ErrorCode.ModRecordInvalid, string.Format(UnmappedMessage, unmapped));
         }
         var files = new List<DeployedFile>();
-        IEnumerable<string> all = originals.Keys.Concat(previous.Select(file => file.Path)).Concat(state.Installed.SelectMany(mod => mod.Store.Files.Select(file => file.Path)));
+        IEnumerable<string> all = originals.Keys.Concat(previous.Select(file => file.Path)).Concat(WindowsStorePaths(state.Installed));
         foreach (string path in all.Distinct(ModRules.PathComparer).OrderBy(path => path, ModRules.PathComparer))
         {
             List<DeployedOriginal> known = (originals.GetValueOrDefault(path) ?? []).Select(OriginalOf).ToList();
@@ -143,6 +143,9 @@ public static class ModRecordActions
     }
 
     // game path -> the kept originals known for it: the index lines and deployed.json.previous's originals, each only while its blob is there.
+    private static IEnumerable<string> WindowsStorePaths(IReadOnlyList<InstalledMod> installed) =>
+        installed.SelectMany(mod => mod.Store.Files.Select(file => file.Path)).Where(path => !AndroidModRules.IsPayload(path));
+
     private static Dictionary<string, List<string>> OriginalsOf(IReadOnlyDictionary<string, IReadOnlyList<string>> index, IReadOnlyList<DeployedFile> previous)
     {
         IEnumerable<(string Hash, string Path)> lines = index.SelectMany(pair => pair.Value.Select(path => (pair.Key, path)))

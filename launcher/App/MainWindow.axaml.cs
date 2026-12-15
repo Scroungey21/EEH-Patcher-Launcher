@@ -281,10 +281,10 @@ public partial class MainWindow : Window
 
     private void SetPlatform(string key)
     {
-        Home.SetPlatform(key == AndroidKey);
+        Mods.AndroidMode = key == AndroidKey;
+        Home.SetPlatform(Mods.AndroidMode);
         ShowScreen(NavRail.HomeKey);
     }
-
     // The centred panel's width; Home fits its title to the width.
     private void FitToWindow()
     {

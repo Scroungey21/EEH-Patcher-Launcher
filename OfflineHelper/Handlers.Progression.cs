@@ -101,24 +101,36 @@ namespace EEHOffline
         // OnMissionFinished/OnQuestComplete route through InvGameItem.CreateFunds.
         public static HandlerResult ChangeLocalQuest(Dictionary<byte, object> req)
         {
+            const int questSlots = 21;
+            const short changeFailed = 32603;
             byte id = Convert.ToByte(req[Wire.C_QuestId]);
             byte status = req.TryGetValue(Wire.C_LocalQuestStatus, out var s) ? Convert.ToByte(s) : (byte)0;
+            if (id >= questSlots || status > 3)
+                return new HandlerResult { ReturnCode = changeFailed, Params = Wire.Empty() };
 
-            var maskT = GameTypes.T("Zadzen.Common.CustomMask") ?? Reflect.FindType("CustomMask");
             object userInfo = GameTypes.GetUserInfo();
             long mask = Reflect.UnobscureLong(Reflect.Prop(GameTypes.UserInfoT, "LocalQuestStatus").GetValue(userInfo, null));
+            long accepted = 1L << id;
+            long completed = 1L << (id + questSlots);
+            long rewarded = 1L << (id + 2 * questSlots);
 
-            var resp = new Dictionary<byte, object>();
+            var resp = new Dictionary<byte, object>
+            {
+                [Wire.C_ListOfItem] = new List<Dictionary<byte, object>>()
+            };
             switch (status)
             {
                 case 0: // Accept
-                    mask = (long)Reflect.Method(maskT, "SetBit", typeof(long), typeof(int)).Invoke(null, new object[] { mask, (int)id });
+                    mask |= accepted;
                     break;
                 case 1: // Complete (marks completable; reward is claimed separately)
-                    mask = (long)Reflect.Method(maskT, "SetBit", typeof(long), typeof(int)).Invoke(null, new object[] { mask, (int)id + 21 });
+                    mask |= completed;
                     break;
                 case 2: // Reward
-                    mask = (long)Reflect.Method(maskT, "SetBit", typeof(long), typeof(int)).Invoke(null, new object[] { mask, (int)id + 42 });
+                    if ((mask & rewarded) != 0) break;
+                    if ((mask & completed) == 0)
+                        return new HandlerResult { ReturnCode = changeFailed, Params = Wire.Empty() };
+                    mask |= rewarded;
                     var localQuestsT = GameTypes.T("LocalQuests");
                     object localQuestId = Enum.ToObject(localQuestsT, id);
                     var localQuestT = GameTypes.T("LocalQuest");
@@ -135,7 +147,7 @@ namespace EEHOffline
                     if (rGold != 0 || rCrystal != 0) CreditIntoResponse(resp, rGold, rCrystal, 0);
                     break;
                 case 3: // Refuse
-                    mask = (long)Reflect.Method(maskT, "UnsetBit", typeof(long), typeof(int)).Invoke(null, new object[] { mask, (int)id });
+                    mask &= ~accepted;
                     break;
             }
 

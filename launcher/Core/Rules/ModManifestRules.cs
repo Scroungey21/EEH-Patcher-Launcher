@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Rules/ModManifestRules.cs
 // WHAT: The strict check of eeh-mod.json (BUILD_PROMPT 7.2): at most 256 KiB of UTF-8, one JSON object walked by hand so that every problem is collected, unknown and duplicate keys refused by name, each key's rule, il-patch refused as a code mod; plus the extra rules for repository mods.
 // ROLE: Rules
-// TALKS TO: launcher/Core/Shapes/ModManifest.cs, launcher/Core/Shapes/ModFile.cs, launcher/Core/Shapes/ModValidation.cs, launcher/Core/Shapes/ModProblem.cs, launcher/Core/Shapes/ModPlatform.cs, launcher/Core/Shapes/ModKind.cs, launcher/Core/Shapes/ModClass.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Rules/ModFileRules.cs, launcher/Core/Rules/ModRules.cs, launcher/Core/Rules/SemanticVersionRules.cs, launcher/Core/Rules/ModPathRules.cs
+// TALKS TO: launcher/Core/Rules/AndroidModRules.cs, launcher/Core/Rules/ModFileRules.cs, launcher/Core/Rules/ModPathRules.cs, launcher/Core/Rules/ModRules.cs, launcher/Core/Rules/SemanticVersionRules.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ModClass.cs, launcher/Core/Shapes/ModFile.cs, launcher/Core/Shapes/ModKind.cs, launcher/Core/Shapes/ModManifest.cs, launcher/Core/Shapes/ModPlatform.cs, launcher/Core/Shapes/ModProblem.cs, launcher/Core/Shapes/ModValidation.cs
 // EDIT HERE: the keys, limits and sentences are in SETUP; the files, depends and conflicts lists are checked in launcher/Core/Rules/ModFileRules.cs.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -105,6 +105,10 @@ public static class ModManifestRules
         ModKind? kind = KindOf(StringOf(root, "kind", problems), problems);
         ModClass? modClass = ClassOf(StringOf(root, "class", problems), problems);
         IReadOnlyList<ModFile>? files = root.TryGetProperty("files", out JsonElement written) ? ModFileRules.FilesOf(written, kind, problems) : null;
+        if (platforms is not null && files is not null && AndroidModRules.PayloadProblem(platforms, files) is string payloadProblem)
+        {
+            Fail(problems, payloadProblem);
+        }
         IReadOnlyDictionary<string, string> depends = ModFileRules.DependsOf(root, id, problems);
         IReadOnlyList<string> conflicts = ModFileRules.ConflictsOf(root, id, problems);
         bool complete = id is not null && name is not null && version is not null && game is not null && platforms is not null && kind is not null

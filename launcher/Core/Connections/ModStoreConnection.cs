@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Connections/ModStoreConnection.cs
 // WHAT: The installed mods in the launcher's data folder (Phase 6, BUILD_PROMPT 5.4, 7.2): mods/<id>/installed.json naming the current version, mods/<id>/<version>/ holding eeh-mod.json, store.json and files/<game path>; a version is written into <version>.writing/, renamed into place, then installed.json is replaced; an uninstall renames mods/<id> to <id>.deleting first. Left-over .writing and .deleting folders and versions installed.json does not name are removed by the next store operation (under mods/operation.lock).
 // ROLE: Connections
-// TALKS TO: launcher/Core/Shapes/ModInstalledRecord.cs, launcher/Core/Shapes/ModStoreRecord.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/JsonFileConnection.cs
+// TALKS TO: launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/ExtractOutputConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/JsonFileConnection.cs, launcher/Core/Shapes/ModInstalledRecord.cs, launcher/Core/Shapes/ModStoreRecord.cs
 // EDIT HERE: the folder and file names are the constants in SETUP. Never writes outside <data folder>\mods.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -30,6 +30,9 @@ public static class ModStoreConnection
 
     // The stored bytes of one game path of a version (forward slashes in the path become folders).
     public static string FilePathOf(string id, string version, string gamePath) => FilePathIn(VersionFolder(id, version), gamePath);
+
+    public static string? PayloadFolder(string id, string version, string subfolder) =>
+        ExtractOutputConnection.SafeTarget(Folder, $"{id}/{version}/{FilesFolderName}/{subfolder}");
 
     public static string FilePathIn(string versionFolder, string gamePath) => Path.Combine([versionFolder, FilesFolderName, .. gamePath.Split('/')]);
 

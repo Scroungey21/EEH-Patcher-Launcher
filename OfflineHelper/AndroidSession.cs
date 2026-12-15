@@ -39,6 +39,8 @@ namespace EEHOffline
             RestoreAccount(user, userType);
             InitializeParty(account, id, name, Reflect.GetProp(settings, settingsType, "DeviceUserLastHeroType"));
             SaveManager.RestoreInventory();
+            AndroidDungeon.Restore();
+            SaveManager.PopulateLocalQuests(false);
             Reflect.SetProp(settings, settingsType, "LoggedInOnce", true);
             PlayerPrefs.Save();
             _loadedGuestId = id;
@@ -60,6 +62,7 @@ namespace EEHOffline
                 Reflect.SetProp(hero, heroType, "AccountId", id);
                 Reflect.SetProp(hero, heroType, "AccountName", name);
                 Reflect.SetProp(hero, heroType, "Exp", GameTypes.KeysGetInt("offline_hero_exp_" + heroId, 0));
+                AndroidSkills.Restore(hero);
                 updateHero.Invoke(null, new[] { hero });
             }
             long leaderId = GameTypes.GetHeroIdByType(preferredHero);
@@ -69,6 +72,22 @@ namespace EEHOffline
         public static void FlushOnPause(bool paused)
         {
             if (paused) SaveProgress();
+        }
+
+        public static int SettleReviveCost(int crystals)
+        {
+            if (crystals <= 0 || !GameTypes.TryDeduct(GameTypes.GetUserInfo(), GameTypes.NewFunds(0, crystals, 0)))
+                return crystals;
+            Debug.Log("[EEHAndroid] Revive paid, crystals=" + crystals);
+            return 0;
+        }
+
+        public static void SavePotionCounts()
+        {
+            if (_loadedGuestId == 0) return;
+            var user = GameTypes.GetUserInfo();
+            CapturePotionCounts(user, user.GetType());
+            GameTypes.ObscuredPrefsSave();
         }
 
         private static void RestoreAccount(object user, Type userType)
@@ -96,8 +115,7 @@ namespace EEHOffline
                 object user = GameTypes.GetUserInfo();
                 Type userType = user.GetType();
                 SaveCounter(user, userType, "FinishedLevel");
-                SaveCounter(user, userType, "HealthPotions");
-                SaveCounter(user, userType, "ManaPotions");
+                CapturePotionCounts(user, userType);
                 var questMask = Reflect.Unobscure(Reflect.GetProp(user, userType, "LocalQuestStatus"));
                 GameTypes.PersistQuestMask((long)questMask);
                 Type account = Reflect.FindType("AccountState");
@@ -109,6 +127,12 @@ namespace EEHOffline
             }
             GameTypes.LocalDataSaveToDisk();
             PlayerPrefs.Save();
+        }
+
+        private static void CapturePotionCounts(object user, Type userType)
+        {
+            SaveCounter(user, userType, "HealthPotions");
+            SaveCounter(user, userType, "ManaPotions");
         }
 
         private static void SaveCounter(object user, Type userType, string name)
@@ -148,8 +172,7 @@ namespace EEHOffline
             int bags = completed ? RewardQuantity(request, Wire.C_Bags) : 0;
             for (int i = 0; i < bags; i++)
             {
-                int id = MissionBagItems[UnityEngine.Random.Range(0, MissionBagItems.Length)];
-                items.Add(Wire.ItemDict(GameTypes.ItemCreate(id, 1)));
+                items.Add(CreateMysteryBagItem());
             }
 
             var result = HandlerResult.Ok(new Dictionary<byte, object>
@@ -170,7 +193,13 @@ namespace EEHOffline
             return result;
         }
 
-        private static int RewardQuantity(Dictionary<byte, object> request, byte key)
+        internal static Dictionary<byte, object> CreateMysteryBagItem()
+        {
+            int id = MissionBagItems[UnityEngine.Random.Range(0, MissionBagItems.Length)];
+            return Wire.ItemDict(GameTypes.ItemCreate(id, 1));
+        }
+
+        internal static int RewardQuantity(Dictionary<byte, object> request, byte key)
         {
             object value;
             return request.TryGetValue(key, out value) ? Math.Max(0, Convert.ToInt32(value)) : 0;
@@ -196,6 +225,7 @@ namespace EEHOffline
             {
                 try
                 {
+                    if (result.AndroidCanDeliver != null && !result.AndroidCanDeliver()) return;
                     if (!Wire.Respond(code, result.ReturnCode, result.Params ?? Wire.Empty())) return;
                     if (saveInventory) SaveManager.PersistInventory();
                     if (result.AndroidCommit != null) result.AndroidCommit();

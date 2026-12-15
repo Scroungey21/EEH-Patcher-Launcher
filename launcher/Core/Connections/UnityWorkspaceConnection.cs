@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Connections/UnityWorkspaceConnection.cs
 // WHAT: Write the embedded Unity project template, provenance and stable asset GUIDs into a private staging folder, then move it into place.
 // ROLE: Connections
-// TALKS TO: launcher/Core/Connections/ExtractOutputConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Shapes/ExtractManifest.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Shapes/ExtractedItem.cs
+// TALKS TO: launcher/Core/Connections/ExtractOutputConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Shapes/ExtractManifest.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Shapes/ExtractedItem.cs, launcher/Core/Shapes/AssetKind.cs
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.Globalization;
@@ -19,6 +19,7 @@ internal static class UnityWorkspaceConnection
     private const string SourceFolder = "Assets/Extracted";
     private const string IndexName = "eeh-asset-index.json";
     private const string StagePrefix = ".eeh-unity-";
+    private const string Texture2DImporter = "TextureImporter:\n  serializedVersion: 13\n  textureType: 0\n  textureShape: 1\n  nPOTScale: 0\n";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     public static string? Destination(string? output, string? name)
@@ -43,6 +44,8 @@ internal static class UnityWorkspaceConnection
     public static string SourceAssets(string staging) => Path.Combine(staging, "Assets", "Extracted");
 
     public static string IndexPath(string destination) => Path.Combine(destination, IndexName);
+
+    public static ExtractManifest? ReadIndex(string workspace, string? expectedHash = null) => ExtractOutputConnection.ReadManifest(workspace, IndexName, expectedHash);
 
     public static string? WriteTemplate(string staging)
     {
@@ -79,7 +82,7 @@ internal static class UnityWorkspaceConnection
                 return null;
             }
             string relative = $"{SourceFolder}/{item.RelativePath}";
-            string? problem = WriteMetadata(staging, relative, item);
+            string? problem = WriteMetadata(staging, relative, item, index.Platform);
             if (problem is not null)
             {
                 return problem;
@@ -91,11 +94,13 @@ internal static class UnityWorkspaceConnection
             ?? RemoveSourceIndex(Path.Combine(assets, oldName));
     }
 
-    private static string? WriteMetadata(string staging, string relative, ExtractedItem item)
+    private static string? WriteMetadata(string staging, string relative, ExtractedItem item, string? platform)
     {
-        string identity = string.Create(CultureInfo.InvariantCulture, $"eeh-workspace/1/{item.Source.ToLowerInvariant()}/{item.PathId}");
+        string prefix = platform is null ? "eeh-workspace/1" : $"eeh-workspace/1/{platform}";
+        string identity = string.Create(CultureInfo.InvariantCulture, $"{prefix}/{item.Source.ToLowerInvariant()}/{item.PathId}");
         string guid = ExtractOutputConnection.Hash(Encoding.UTF8.GetBytes(identity))[..32];
-        byte[] meta = Encoding.UTF8.GetBytes($"fileFormatVersion: 2\nguid: {guid}\n");
+        string importer = item.Kind == AssetKind.Textures ? Texture2DImporter : string.Empty;
+        byte[] meta = Encoding.UTF8.GetBytes($"fileFormatVersion: 2\nguid: {guid}\n{importer}");
         return ExtractOutputConnection.WriteFile(staging, relative + ".meta", meta, replace: false);
     }
 

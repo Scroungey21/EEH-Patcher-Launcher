@@ -25,17 +25,22 @@ public static class ImageConnection
     }
 
     // A PNG or JPEG (the upscaled exports) as straight RGBA; null when it cannot be decoded or has more than maximumPixels pixels.
-    public static RgbaImage? DecodeRgba(byte[] bytes, long maximumPixels)
+    public static RgbaImage? DecodeRgba(byte[] bytes, long maximumPixels) => DecodeRgba(bytes, maximumPixels, completePngOnly: false);
+
+    internal static RgbaImage? DecodeCompletePng(byte[] bytes, long maximumPixels) => DecodeRgba(bytes, maximumPixels, completePngOnly: true);
+
+    private static RgbaImage? DecodeRgba(byte[] bytes, long maximumPixels, bool completePngOnly)
     {
         using var codec = SKCodec.Create(new MemoryStream(bytes));
-        if (codec is null || (long)codec.Info.Width * codec.Info.Height > maximumPixels)
+        if (codec is null || (long)codec.Info.Width * codec.Info.Height > maximumPixels ||
+            (completePngOnly && codec.EncodedFormat != SKEncodedImageFormat.Png))
         {
             return null;
         }
         var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
         using var bitmap = new SKBitmap(info);
         SKCodecResult result = codec.GetPixels(info, bitmap.GetPixels());
-        if (result is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
+        if (result != SKCodecResult.Success && (completePngOnly || result != SKCodecResult.IncompleteInput))
         {
             DataFolderConnection.AppendLogLine($"ImageConnection.DecodeRgba: the image could not be decoded ({result})");
             return null;

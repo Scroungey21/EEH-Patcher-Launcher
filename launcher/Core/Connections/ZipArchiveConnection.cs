@@ -18,6 +18,7 @@ public static class ZipArchiveConnection
     private const uint CrcPolynomial = 0xEDB88320;
     private const string CrcMismatch = "the entry's CRC-32 does not match its data (the archive is damaged)";
     private const string NoEntry = "the archive has no entry {0}";
+    private static readonly uint[] EntryCrcTable = CrcTable();
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // Every entry (name exactly as stored, length, compressed length, encrypted); null with the reason when the file is not a readable ZIP.
@@ -92,10 +93,9 @@ public static class ZipArchiveConnection
             {
                 return new TransferOutcome(false, 0, null, Problem: NoEntryProblem(entryName));
             }
-            uint[] table = CrcTable();
             uint crc = 0xFFFFFFFF;
             using Stream stream = entry.Open();
-            TransferOutcome outcome = AndroidSourceConnection.TransferStream(stream, entry.Length, destination, copied, cancellation, (block, count) => crc = Update(table, crc, block, count));
+            TransferOutcome outcome = AndroidSourceConnection.TransferStream(stream, entry.Length, destination, copied, cancellation, (block, count) => crc = Update(EntryCrcTable, crc, block, count));
             outcome = outcome.Ok && (crc ^ 0xFFFFFFFF) != entry.Crc32 ? Damaged(destination, outcome) : outcome;
             DataFolderConnection.AppendLogLine($"ZipArchiveConnection.ExtractEntry: {entryName} of {zipPath} to {destination}: {(outcome.Ok ? $"{outcome.Size} bytes, {outcome.Sha256}" : outcome.Problem ?? "stopped")}");
             return outcome;
@@ -113,8 +113,31 @@ public static class ZipArchiveConnection
         return new TransferOutcome(false, copied.Size, null, Problem: CrcMismatch);
     }
 
+    internal static void CopyCheckedEntry(ZipArchiveEntry entry, Stream output, byte[] buffer, CancellationToken cancellation)
+    {
+        using Stream source = entry.Open();
+        long remaining = entry.Length;
+        uint crc = 0xFFFFFFFF;
+        while (remaining > 0)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            int count = source.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
+            if (count == 0)
+            {
+                throw new InvalidDataException($"The archive entry {entry.FullName} ended early.");
+            }
+            output.Write(buffer, 0, count);
+            crc = Update(EntryCrcTable, crc, buffer, count);
+            remaining -= count;
+        }
+        if (source.ReadByte() != -1 || (crc ^ 0xFFFFFFFF) != entry.Crc32)
+        {
+            throw new InvalidDataException($"The archive entry {entry.FullName} failed its size or CRC check.");
+        }
+    }
+
     // The archive opened for reading with shared reading; the file stream is closed when the archive cannot be read.
-    private static ZipArchive Open(string zipPath)
+    internal static ZipArchive Open(string zipPath)
     {
         var stream = new FileStream(zipPath, FileMode.Open, FileAccess.Read, SharedRead);
         try

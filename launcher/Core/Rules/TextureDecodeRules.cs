@@ -1,10 +1,11 @@
 // FILE: launcher/Core/Rules/TextureDecodeRules.cs
-// WHAT: Turns a Texture2D's level-0 image data into straight RGBA, top row first (Unity stores the bottom row first): block and RGB formats through AssetRipper.TextureDecoder (MIT), RGB565 through this file's own floor(v * 255 / max) expansion (the one UnityPy and Pillow use); plus each format's name, the empty check and the size limits, each refusal a plain sentence.
+// WHAT: Decodes a Texture2D's first level as straight RGBA, top row first, and checks its format and size. PowerVR and Unity RGB565 use local format rules. Other block and RGB formats use AssetRipper.TextureDecoder (MIT).
 // ROLE: Rules
-// TALKS TO: launcher/Core/Shapes/TextureObject.cs, launcher/Core/Shapes/RgbaImage.cs
-// EDIT HERE: Formats lists every Unity TextureFormat decoded (id -> name, bytes per 4x4 block or per pixel); Convert picks the decoder. ETC and ETC2 have synthetic tests only (no Windows file of this game uses them).
+// TALKS TO: launcher/Core/Rules/PowerTextureRules.cs, launcher/Core/Shapes/TextureObject.cs, launcher/Core/Shapes/RgbaImage.cs
+// EDIT HERE: Formats lists each decoded Unity TextureFormat (id, name, and bytes per 4x4 block or per pixel). Convert selects the decoder.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
+using System.Numerics;
 using AssetRipper.TextureDecoder.Dxt;
 using AssetRipper.TextureDecoder.Etc;
 using AssetRipper.TextureDecoder.Rgb;
@@ -20,13 +21,16 @@ public static class TextureDecodeRules
     private const string Unsupported = "uses Unity texture format {0}, which the launcher does not decode.";
     private const string TooLarge = "is {0} by {1} pixels, larger than the launcher decodes ({2} pixels a side and {3} MiB at most).";
     private const string TooShort = "holds {0} bytes of image data, but a {1} by {2} {3} image needs {4}.";
+    private const string InvalidPvrtcDimensions = "is {0} by {1} pixels. PVRTC1 dimensions must each be a power of two.";
+    private const int PvrtcMinimumSide = 8;
 
     // Unity TextureFormat id -> (name, block: bytes per 4x4 block when true, else bytes per pixel).
     private static readonly IReadOnlyDictionary<int, (string Name, bool Block, int Bytes)> Formats = new Dictionary<int, (string, bool, int)>
     {
         [1] = ("Alpha8", false, 1), [2] = ("ARGB4444", false, 2), [3] = ("RGB24", false, 3), [4] = ("RGBA32", false, 4),
         [5] = ("ARGB32", false, 4), [7] = ("RGB565", false, 2), [10] = ("DXT1", true, 8), [12] = ("DXT5", true, 16),
-        [13] = ("RGBA4444", false, 2), [14] = ("BGRA32", false, 4), [34] = ("ETC_RGB4", true, 8), [45] = ("ETC2_RGB", true, 8),
+        [13] = ("RGBA4444", false, 2), [14] = ("BGRA32", false, 4), [32] = ("PVRTC_RGB4", true, 8), [33] = ("PVRTC_RGBA4", true, 8),
+        [34] = ("ETC_RGB4", true, 8), [45] = ("ETC2_RGB", true, 8),
         [46] = ("ETC2_RGBA1", true, 8), [47] = ("ETC2_RGBA8", true, 16),
     };
 
@@ -46,6 +50,11 @@ public static class TextureDecodeRules
         {
             return 0;
         }
+        if (format is 32 or 33)
+        {
+            width = Math.Max(width, PvrtcMinimumSide);
+            height = Math.Max(height, PvrtcMinimumSide);
+        }
         return entry.Block ? (long)((width + 3) / 4) * ((height + 3) / 4) * entry.Bytes : (long)width * height * entry.Bytes;
     }
 
@@ -59,6 +68,10 @@ public static class TextureDecodeRules
         if (texture.Width > MaximumSide || texture.Height > MaximumSide || (long)texture.Width * texture.Height * 4 > MaximumRgbaBytes)
         {
             return string.Format(TooLarge, texture.Width, texture.Height, MaximumSide, MaximumRgbaBytes / 1024 / 1024);
+        }
+        if (texture.Format is 32 or 33 && (!BitOperations.IsPow2(texture.Width) || !BitOperations.IsPow2(texture.Height)))
+        {
+            return string.Format(InvalidPvrtcDimensions, texture.Width, texture.Height);
         }
         long needed = LevelZeroBytes(texture.Format, texture.Width, texture.Height);
         return texture.ImageData.Length < needed
@@ -78,6 +91,10 @@ public static class TextureDecodeRules
 
     private static byte[] Convert(int format, ReadOnlySpan<byte> level, int width, int height)
     {
+        if (format is 32 or 33)
+        {
+            return PowerTextureRules.Decode(level, width, height, opaque: format == 32);
+        }
         byte[] rgba = [];
         _ = format switch
         {
@@ -114,7 +131,7 @@ public static class TextureDecodeRules
         return rgba;
     }
 
-    private static byte[] FlipRows(byte[] pixels, int width, int height)
+    internal static byte[] FlipRows(byte[] pixels, int width, int height)
     {
         var flipped = new byte[pixels.Length];
         int row = width * 4;

@@ -255,6 +255,25 @@ partial class Program
                 Instruction.Create(OpCodes.Call, Method("Connection", "FinishConnection")), Instruction.Create(OpCodes.Ret));
         });
 
+        ApplyAndroid("dispatch offline room changes after leaving the old room", () =>
+        {
+            var leave = Method("Connection", "LeaveRoom");
+            var done = leave.Body.Instructions.Single(instruction => instruction.OpCode == OpCodes.Ret);
+            var il = leave.Body.GetILProcessor();
+
+            // Offline Photon sends OnLeftRoom synchronously, then returns without OnConnectedToMaster.
+            // Let all leave listeners finish before running the queued room change.
+            il.InsertBefore(done, Instruction.Create(OpCodes.Ldarg_1));
+            il.InsertBefore(done, Instruction.Create(OpCodes.Brfalse, done));
+            il.InsertBefore(done, Instruction.Create(OpCodes.Call, Method("PhotonNetwork", "get_offlineMode")));
+            il.InsertBefore(done, Instruction.Create(OpCodes.Brfalse, done));
+            il.InsertBefore(done, Instruction.Create(OpCodes.Ldarg_0));
+            il.InsertBefore(done, Instruction.Create(OpCodes.Call, Method("Connection", "OnConnectedToMaster")));
+        });
+
+        ApplyAndroid("clear a destroyed hero only when it owns the active slot", PatchAndroidHeroSlot);
+        ApplyAndroid("remove the previous hero after an offline Skyrock move", PatchAndroidSkyrockHero);
+
         ApplyAndroid("source the village tutorial scroll locally", () =>
         {
             var confirm = Method("ShopSlot", "Confirm");
@@ -280,6 +299,26 @@ partial class Program
             sold.Body.GetILProcessor().InsertAfter(removal, Instruction.Create(OpCodes.Call, Hook("SaveProgress")));
         });
 
+        ApplyAndroid("save the crystal cost of an offline revive", () =>
+        {
+            var revive = Method("LevelProgress", "UseRevive");
+            var setPendingCost = revive.Body.Instructions.Single(instruction =>
+                instruction.Operand is MethodReference called && called.DeclaringType.Name == "LevelProgress" && called.Name == "set_PaidForRevive");
+            // The paid branch supplies the stock crystal cost. Store only the amount still owed.
+            revive.Body.GetILProcessor().InsertBefore(setPendingCost, Instruction.Create(OpCodes.Call, Hook("SettleReviveCost")));
+        });
+
+        ApplyAndroid("save potion counts after use", () =>
+        {
+            foreach (var (button, setter) in new[] { ("HealthButton", "set_HealthPotions"), ("ManaButton", "set_ManaPotions") })
+            {
+                var use = Method(button, "OnUseItem");
+                var spend = use.Body.Instructions.Single(instruction =>
+                    instruction.Operand is MethodReference called && called.DeclaringType.Name == "UserInfo" && called.Name == setter);
+                use.Body.GetILProcessor().InsertAfter(spend, Instruction.Create(OpCodes.Call, Hook("SavePotionCounts")));
+            }
+        });
+
         ApplyAndroid("local progress and Android background saves", () =>
         {
             var syncProgress = Method("AccountProgress", "SynchronizeWithServer");
@@ -293,6 +332,60 @@ partial class Program
             il.InsertBefore(first, Instruction.Create(OpCodes.Ldarg_1));
             il.InsertBefore(first, Instruction.Create(OpCodes.Call, Hook("FlushOnPause")));
         });
+    }
+
+    private static void PatchAndroidSkyrockHero()
+    {
+        var elevator = GetType("Elevator");
+        var hero = GetType("Hero");
+        var instance = hero.Fields.Single(field => field.Name == "instance");
+        var photon = GetType("PhotonNetwork");
+        var destroy = photon.Methods.Single(method => method.Name == "Destroy" && method.Parameters.Count == 1 &&
+            method.Parameters[0].ParameterType.FullName == "UnityEngine.GameObject");
+        var getObject = GetMethod(hero, "SetHero").Body.Instructions.Select(instruction => instruction.Operand)
+            .OfType<MethodReference>().First(method => method.Name == "get_gameObject" && method.DeclaringType.FullName == "UnityEngine.Component");
+        var isUnityNull = GetMethod(hero, "get_Unit").Body.Instructions.Select(instruction => instruction.Operand)
+            .OfType<MethodReference>().Single(method => method.Name == "op_Equality" && method.DeclaringType.FullName == "UnityEngine.Object");
+        var arrival = GetMethod(elevator, "OnConnectToNewFloor");
+        var first = arrival.Body.Instructions[0];
+        var finishLift = arrival.Body.Instructions.Single(instruction => instruction.Operand is MethodReference method && method.Name == "LiftCallback");
+        var restoreMovement = finishLift.Previous;
+        if (restoreMovement.OpCode != OpCodes.Ldarg_0)
+            throw new InvalidDataException("Unexpected Skyrock arrival instruction layout.");
+        var previous = new VariableDefinition(hero);
+        arrival.Body.Variables.Add(previous);
+        var il = arrival.Body.GetILProcessor();
+
+        // Keep the replacement and movement setup in the stock callback. Offline Photon leaves the old avatar in the scene.
+        il.InsertBefore(first, Instruction.Create(OpCodes.Ldsfld, instance));
+        il.InsertBefore(first, Instruction.Create(OpCodes.Stloc, previous));
+        il.InsertBefore(restoreMovement, Instruction.Create(OpCodes.Call, GetMethod(photon, "get_offlineMode")));
+        il.InsertBefore(restoreMovement, Instruction.Create(OpCodes.Brfalse, restoreMovement));
+        il.InsertBefore(restoreMovement, Instruction.Create(OpCodes.Ldloc, previous));
+        il.InsertBefore(restoreMovement, Instruction.Create(OpCodes.Ldnull));
+        il.InsertBefore(restoreMovement, Instruction.Create(OpCodes.Call, isUnityNull));
+        il.InsertBefore(restoreMovement, Instruction.Create(OpCodes.Brtrue, restoreMovement));
+        il.InsertBefore(restoreMovement, Instruction.Create(OpCodes.Ldloc, previous));
+        il.InsertBefore(restoreMovement, Instruction.Create(OpCodes.Ldsfld, instance));
+        il.InsertBefore(restoreMovement, Instruction.Create(OpCodes.Beq, restoreMovement));
+        il.InsertBefore(restoreMovement, Instruction.Create(OpCodes.Ldloc, previous));
+        il.InsertBefore(restoreMovement, Instruction.Create(OpCodes.Callvirt, getObject));
+        il.InsertBefore(restoreMovement, Instruction.Create(OpCodes.Call, destroy));
+    }
+
+    private static void PatchAndroidHeroSlot()
+    {
+        var cleanup = GetMethod(GetType("Hero"), "OnDestroy");
+        var clear = cleanup.Body.Instructions.Single(instruction => instruction.OpCode == OpCodes.Stsfld &&
+            instruction.Operand is FieldReference field && field.Name == "instance");
+        var done = clear.Next;
+        if (clear.Previous.OpCode != OpCodes.Ldnull || done.OpCode != OpCodes.Ret)
+            throw new InvalidDataException("Unexpected active hero cleanup instruction layout.");
+        var il = cleanup.Body.GetILProcessor();
+        var assignNull = clear.Previous;
+        il.InsertBefore(assignNull, Instruction.Create(OpCodes.Ldsfld, (FieldReference)clear.Operand));
+        il.InsertBefore(assignNull, Instruction.Create(OpCodes.Ldarg_0));
+        il.InsertBefore(assignNull, Instruction.Create(OpCodes.Bne_Un, done));
     }
 
     private static void ApplyAndroid(string label, Action patch)

@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Rules/ModOrderRules.cs
 // WHAT: A profile's mods list against the store (BUILD_PROMPT 5.4, 7.2, 7.3): the rows in load order with their badges (overrides, needs, conflicts, not installed, Android only, restoration build), the problems of an enabled set, the mod-set refusal (only what the change adds), Play's and Apply's MOD_BLOCKED, the enabled mods a reconcile deploys, and "Faithful means none" for gameplay-changing mods.
 // ROLE: Rules
-// TALKS TO: launcher/Core/Shapes/ProfileMod.cs, launcher/Core/Shapes/InstalledMod.cs, launcher/Core/Shapes/ModEntry.cs, launcher/Core/Shapes/ModBadge.cs, launcher/Core/Shapes/ModBadgeKind.cs, launcher/Core/Shapes/ModProblem.cs, launcher/Core/Shapes/ModPlatform.cs, launcher/Core/Shapes/ModClass.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/SemanticVersion.cs, launcher/Core/Shapes/VersionRange.cs, launcher/Core/Rules/ModRules.cs, launcher/Core/Rules/SemanticVersionRules.cs
+// TALKS TO: launcher/Core/Rules/AndroidModRules.cs, launcher/Core/Rules/ModRules.cs, launcher/Core/Rules/SemanticVersionRules.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/InstalledMod.cs, launcher/Core/Shapes/ModBadge.cs, launcher/Core/Shapes/ModBadgeKind.cs, launcher/Core/Shapes/ModClass.cs, launcher/Core/Shapes/ModEntry.cs, launcher/Core/Shapes/ModPlatform.cs, launcher/Core/Shapes/ModProblem.cs, launcher/Core/Shapes/ProfileMod.cs, launcher/Core/Shapes/SemanticVersion.cs, launcher/Core/Shapes/VersionRange.cs
 // EDIT HERE: the sentences and badge words are in SETUP. Later wins per path; a dependency need not load earlier (cycles mean "on together").
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -14,11 +14,12 @@ public static class ModOrderRules
 {
     private const string TwiceMessage = "The list names {0} twice. Nothing was changed.";
     private const string NotInstalledMessage = "{0} is not installed, so it cannot be switched on. Nothing was changed.";
-    private const string AndroidMessage = "{0} runs on Android only; Android mods can be switched on once the Android build can be patched (Phase 9b).";
+    private const string UnsupportedMessage = "{0} has no supported payload. Android texture mods need an asset index and edited PNGs.";
     private const string GameMessage = "{0} is made for restoration build {1}; this is {2}.";
     private const string MissingNeedMessage = "{0} needs {1} {2}, which is not installed.";
     private const string RangeNeedMessage = "{0} needs {1} {2}, but {3} is installed.";
     private const string OffNeedMessage = "{0} needs {1}, which is switched off.";
+    private const string PlatformNeedMessage = "{0} needs {1} on {2}, where that mod has no supported payload.";
     private const string ConflictMessage = "{0} conflicts with {1}; they cannot both be on.";
     private const string BlockedMessage = "The mods switched on in this profile cannot be applied: {0} Switch one off in Mods. Nothing was changed.";
     private const string OverridesBadge = "Overrides {0}";
@@ -29,6 +30,7 @@ public static class ModOrderRules
     private const string NotInstalledBadge = "Not installed";
     private const string AndroidBadge = "Android only";
     private const string GameBadge = "Made for restoration build {0}";
+    private static readonly ModPlatform[] Platforms = [ModPlatform.Windows, ModPlatform.Android];
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // The display list: the stored entries in order (an id written twice counts once), then installed mods the list does not name, off, oldest first.
@@ -77,7 +79,7 @@ public static class ModOrderRules
         }
         badges.AddRange(rows[index].Enabled ? NeedsBadgesOf(rows, mod, installed) : []);
         badges.AddRange(rows[index].Enabled ? ConflictBadgesOf(rows, index, mod, installed) : []);
-        if (!Runs(mod))
+        if (!AndroidModRules.RunsOn(mod.Manifest, ModPlatform.Windows))
         {
             badges.Add(new ModBadge(ModBadgeKind.AndroidOnly, AndroidBadge));
         }
@@ -92,13 +94,14 @@ public static class ModOrderRules
     private static ModBadge? OverridesBadgeOf(IReadOnlyList<ProfileMod> rows, int index, IReadOnlyList<InstalledMod> installed)
     {
         InstalledMod? mod = Find(installed, rows[index].Id);
-        if (!rows[index].Enabled || mod is null || !Runs(mod))
+        if (!rows[index].Enabled || mod is null || !AndroidModRules.RunsOn(mod.Manifest, ModPlatform.Windows))
         {
             return null;
         }
-        var paths = new HashSet<string>(mod.Manifest.Files.Select(file => file.Path), ModRules.PathComparer);
+        var paths = new HashSet<string>(mod.Manifest.Files.Select(file => file.Path).Where(path => !AndroidModRules.IsPayload(path)), ModRules.PathComparer);
         List<InstalledMod> earlier = rows.Take(index).Where(row => row.Enabled).Select(row => Find(installed, row.Id))
-            .OfType<InstalledMod>().Where(other => Runs(other) && other.Manifest.Files.Any(file => paths.Contains(file.Path))).ToList();
+            .OfType<InstalledMod>().Where(other => AndroidModRules.RunsOn(other.Manifest, ModPlatform.Windows)
+                && other.Manifest.Files.Any(file => paths.Contains(file.Path))).ToList();
         if (earlier.Count == 0)
         {
             return null;
@@ -114,7 +117,7 @@ public static class ModOrderRules
         {
             InstalledMod? needed = Find(installed, id);
             bool fits = needed is not null && SemanticVersionRules.Satisfies(range, needed.Manifest.Version);
-            if (!fits || !rows.Any(row => row.Id == id && row.Enabled))
+            if (!fits || !rows.Any(row => row.Id == id && row.Enabled) || MissingPlatform(mod, needed!, Platforms) is not null)
             {
                 string text = needed is not null && !fits ? Format(NeedsRangeBadge, NameOf(installed, id), range) : Format(NeedsBadge, NameOf(installed, id));
                 yield return new ModBadge(ModBadgeKind.Needs, text, id);
@@ -127,26 +130,32 @@ public static class ModOrderRules
     {
         foreach (ProfileMod earlier in rows.Take(index).Where(row => row.Enabled))
         {
-            if (Declared(mod, Find(installed, earlier.Id), earlier.Id))
+            if (Find(installed, earlier.Id) is { } other && SharesPlatform(mod, other, Platforms) && Declared(mod, other, earlier.Id))
             {
                 yield return new ModBadge(ModBadgeKind.Conflicts, Format(ConflictsBadge, NameOf(installed, earlier.Id)), earlier.Id);
             }
         }
     }
 
-    // Every rule an enabled set breaks now, in list order: Android only, the restoration build, each dependency, each conflicting pair. An enabled
-    // id that is not installed breaks nothing by itself (it is skipped); only the mods that need it are blocked.
-    public static IReadOnlyList<ModProblem> ProblemsOf(IReadOnlyList<ProfileMod> list, IReadOnlyList<InstalledMod> installed, SemanticVersion build)
+    // Profile editing checks both platforms. Deployment checks only the platform that will use the profile.
+    public static IReadOnlyList<ModProblem> ProblemsOf(IReadOnlyList<ProfileMod> list, IReadOnlyList<InstalledMod> installed, SemanticVersion build,
+        ModPlatform? target = null)
     {
+        ModPlatform[] platforms = target is ModPlatform selected ? [selected] : Platforms;
         var problems = new List<ModProblem>();
-        List<ProfileMod> enabled = list.Where(row => row.Enabled).ToList();
-        for (int index = 0; index < enabled.Count; index++)
+        InstalledMod[] enabled = list.Where(row => row.Enabled).Select(row => Find(installed, row.Id)).OfType<InstalledMod>().ToArray();
+        for (int index = 0; index < enabled.Length; index++)
         {
-            if (Find(installed, enabled[index].Id) is { } mod)
+            InstalledMod mod = enabled[index];
+            if (platforms.Any(platform => AndroidModRules.RunsOn(mod.Manifest, platform)))
             {
-                problems.AddRange(OwnProblems(mod, list, installed, build));
-                problems.AddRange(enabled.Take(index).Where(earlier => Declared(mod, Find(installed, earlier.Id), earlier.Id))
-                    .Select(earlier => ConflictProblem(mod.Manifest.Name, NameOf(installed, earlier.Id))));
+                problems.AddRange(OwnProblems(mod, list, installed, build, platforms));
+                problems.AddRange(enabled.Take(index).Where(earlier => SharesPlatform(mod, earlier, platforms) && Declared(mod, earlier, earlier.Manifest.Id))
+                    .Select(earlier => ConflictProblem(mod.Manifest.Name, earlier.Manifest.Name)));
+            }
+            else if (target is null || (mod.Manifest.Platforms.Contains(target.Value) && !Platforms.Any(platform => AndroidModRules.RunsOn(mod.Manifest, platform))))
+            {
+                problems.Add(new ModProblem(ErrorCode.ModUnsupported, Format(UnsupportedMessage, mod.Manifest.Name)));
             }
         }
         return problems;
@@ -159,13 +168,10 @@ public static class ModOrderRules
         return new ModProblem(ErrorCode.ModConflict, Format(ConflictMessage, low, high));
     }
 
-    private static IEnumerable<ModProblem> OwnProblems(InstalledMod mod, IReadOnlyList<ProfileMod> list, IReadOnlyList<InstalledMod> installed, SemanticVersion build)
+    private static IEnumerable<ModProblem> OwnProblems(InstalledMod mod, IReadOnlyList<ProfileMod> list, IReadOnlyList<InstalledMod> installed,
+        SemanticVersion build, IReadOnlyList<ModPlatform> platforms)
     {
         string name = mod.Manifest.Name;
-        if (!Runs(mod))
-        {
-            yield return new ModProblem(ErrorCode.ModUnsupported, Format(AndroidMessage, name));
-        }
         if (!GameFits(mod, build))
         {
             yield return new ModProblem(ErrorCode.ModGameVersion, Format(GameMessage, name, mod.Manifest.Game, SemanticVersionRules.TextOf(build)));
@@ -176,6 +182,7 @@ public static class ModOrderRules
             string? message = needed is null ? Format(MissingNeedMessage, name, id, range)
                 : !SemanticVersionRules.Satisfies(range, needed.Manifest.Version) ? Format(RangeNeedMessage, name, needed.Manifest.Name, range, needed.Manifest.Version)
                 : !list.Any(row => row.Id == id && row.Enabled) ? Format(OffNeedMessage, name, needed.Manifest.Name)
+                : MissingPlatform(mod, needed, platforms) is ModPlatform missing ? Format(PlatformNeedMessage, name, needed.Manifest.Name, missing)
                 : null;
             if (message is not null)
             {
@@ -204,16 +211,17 @@ public static class ModOrderRules
     }
 
     // Play's and Apply now's refusal of a stored list that breaks a rule (reached without mod-set): MOD_BLOCKED listing every problem; null when none.
-    public static ModProblem? BlockedProblem(IReadOnlyList<ProfileMod> list, IReadOnlyList<InstalledMod> installed, SemanticVersion build)
+    public static ModProblem? BlockedProblem(IReadOnlyList<ProfileMod> list, IReadOnlyList<InstalledMod> installed, SemanticVersion build, ModPlatform? target = null)
     {
-        IReadOnlyList<ModProblem> problems = ProblemsOf(list, installed, build);
+        IReadOnlyList<ModProblem> problems = ProblemsOf(list, installed, build, target);
         return problems.Count == 0 ? null : new ModProblem(ErrorCode.ModBlocked, Format(BlockedMessage, string.Join(" ", problems.Select(problem => problem.Message))));
     }
 
     // The mods a reconcile deploys, in load order: enabled, installed and able to run on Windows.
-    public static IReadOnlyList<InstalledMod> EnabledOf(IReadOnlyList<ProfileMod> list, IReadOnlyList<InstalledMod> installed)
+    public static IReadOnlyList<InstalledMod> EnabledOf(IReadOnlyList<ProfileMod> list, IReadOnlyList<InstalledMod> installed, ModPlatform target = ModPlatform.Windows)
     {
-        return DisplayedOf(list, installed).Where(row => row.Enabled).Select(row => Find(installed, row.Id)).OfType<InstalledMod>().Where(Runs).ToList();
+        return DisplayedOf(list, installed).Where(row => row.Enabled).Select(row => Find(installed, row.Id)).OfType<InstalledMod>()
+            .Where(mod => AndroidModRules.RunsOn(mod.Manifest, target)).ToList();
     }
 
     // "Faithful means none" (the user, 2026-12-12): any enabled installed mod of class gameplay_modification makes the profile Custom.
@@ -240,7 +248,12 @@ public static class ModOrderRules
         return mod.Manifest.Conflicts.Contains(otherId) || (other is not null && other.Manifest.Conflicts.Contains(mod.Manifest.Id));
     }
 
-    private static bool Runs(InstalledMod mod) => mod.Manifest.Platforms.Contains(ModPlatform.Windows);
+    private static ModPlatform? MissingPlatform(InstalledMod mod, InstalledMod dependency, IReadOnlyList<ModPlatform> platforms) =>
+        platforms.Where(platform => AndroidModRules.RunsOn(mod.Manifest, platform) && !AndroidModRules.RunsOn(dependency.Manifest, platform))
+            .Select(platform => (ModPlatform?)platform).FirstOrDefault();
+
+    private static bool SharesPlatform(InstalledMod mod, InstalledMod other, IReadOnlyList<ModPlatform> platforms) =>
+        platforms.Any(platform => AndroidModRules.RunsOn(mod.Manifest, platform) && AndroidModRules.RunsOn(other.Manifest, platform));
 
     private static bool GameFits(InstalledMod mod, SemanticVersion build)
     {

@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/ModPlanActions.cs
 // WHAT: Gathers what the reconcile plan needs (Phase 6, BUILD_PROMPT 5.4, critique C1): the mods record (unreadable: MOD_RECORD_INVALID, never pruned over), the originals index (lines whose blob is gone ignored), the installed mods, whether the record was lost, the install-folder check, the desired files of a profile, the live readings of every path (hashed for Apply and Play, size and time first for mod-list, critique L3), the plan itself, the checks before any write (full path length, free space on both drives) and the remembered readings mod-list uses. Every file is read through the checked readers of launcher/Core/Actions/ModStoreActions.cs; recovery is launcher/Core/Actions/ModRecoveryActions.cs.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DeployedFile.cs, launcher/Core/Shapes/DeployedRecord.cs, launcher/Core/Shapes/DeployedState.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/InstalledMod.cs, launcher/Core/Shapes/ModDesiredFile.cs, launcher/Core/Shapes/ModJournal.cs, launcher/Core/Shapes/ModLiveFile.cs, launcher/Core/Shapes/ModLiveReading.cs, launcher/Core/Shapes/ModPlan.cs, launcher/Core/Shapes/ModPlanAction.cs, launcher/Core/Shapes/ModPlanInput.cs, launcher/Core/Shapes/ModPlanStep.cs, launcher/Core/Shapes/ModProblem.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Rules/ModOrderRules.cs, launcher/Core/Rules/ModPathRules.cs, launcher/Core/Rules/ModPlanRules.cs, launcher/Core/Rules/ModRecordRules.cs, launcher/Core/Rules/ModRules.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/ModBackupConnection.cs, launcher/Core/Connections/ModGameFileConnection.cs, launcher/Core/Connections/ModRecordConnection.cs, launcher/Core/Actions/ModStoreActions.cs, launcher/Core/Shapes/Install.cs
+// TALKS TO: launcher/Core/Actions/ModStoreActions.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Connections/ModBackupConnection.cs, launcher/Core/Connections/ModGameFileConnection.cs, launcher/Core/Connections/ModRecordConnection.cs, launcher/Core/Rules/AndroidModRules.cs, launcher/Core/Rules/ModOrderRules.cs, launcher/Core/Rules/ModPathRules.cs, launcher/Core/Rules/ModPlanRules.cs, launcher/Core/Rules/ModRecordRules.cs, launcher/Core/Rules/ModRules.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/DeployedFile.cs, launcher/Core/Shapes/DeployedRecord.cs, launcher/Core/Shapes/DeployedState.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/InstalledMod.cs, launcher/Core/Shapes/ModDesiredFile.cs, launcher/Core/Shapes/ModJournal.cs, launcher/Core/Shapes/ModLiveFile.cs, launcher/Core/Shapes/ModLiveReading.cs, launcher/Core/Shapes/ModPlan.cs, launcher/Core/Shapes/ModPlanAction.cs, launcher/Core/Shapes/ModPlanInput.cs, launcher/Core/Shapes/ModPlanStep.cs, launcher/Core/Shapes/ModPlatform.cs, launcher/Core/Shapes/ModProblem.cs, launcher/Core/Shapes/Profile.cs, launcher/Core/Shapes/ProgressLine.cs
 // EDIT HERE: the sentences and the progress step are the constants in SETUP; the plan's decisions are launcher/Core/Rules/ModPlanRules.cs.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -72,7 +72,7 @@ internal static class ModPlanActions
     // MOD_BLOCKED for a stored list that breaks a rule (reached without mod-set); null for a revert or a valid list.
     internal static ModProblem? BlockedOf(ModState state, bool revertAll)
     {
-        return revertAll || state.Profile is null ? null : ModOrderRules.BlockedProblem(state.Profile.Mods, state.Installed, ModRules.RestorationVersion());
+        return revertAll || state.Profile is null ? null : ModOrderRules.BlockedProblem(state.Profile.Mods, state.Installed, ModRules.RestorationVersion(), ModPlatform.Windows);
     }
 
     // The plan over every path of the desired files and the record (with a lost record also every path the store and the index name), each path read
@@ -81,7 +81,8 @@ internal static class ModPlanActions
     {
         IReadOnlyList<ModDesiredFile> desired = DesiredOf(state, revertAll);
         IEnumerable<string> lost = state.RecordLost
-            ? state.Installed.SelectMany(mod => mod.Manifest.Files.Select(file => file.Path)).Concat(state.Index.Values.SelectMany(paths => paths)) : [];
+            ? state.Installed.SelectMany(mod => mod.Manifest.Files.Select(file => file.Path)).Where(path => !AndroidModRules.IsPayload(path))
+                .Concat(state.Index.Values.SelectMany(paths => paths)) : [];
         List<string> paths = (state.Record?.Files.Select(file => file.Path) ?? []).Concat(desired.Select(file => file.Path)).Concat(lost)
             .Distinct(ModRules.PathComparer).ToList();
         var live = new Dictionary<string, ModLiveFile>(ModRules.PathComparer);

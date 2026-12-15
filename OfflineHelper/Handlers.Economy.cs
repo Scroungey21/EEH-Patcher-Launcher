@@ -53,7 +53,12 @@ namespace EEHOffline
             return new HandlerResult { ReturnCode = rc, Params = resp };
         }
 
-        public static HandlerResult ExtendItem(Dictionary<byte, object> req) => HandlerResult.Ok();
+        public static HandlerResult ExtendItem(Dictionary<byte, object> req)
+#if EEH_ANDROID
+            => AndroidForge.ExtendItem(req);
+#else
+            => HandlerResult.Ok();
+#endif
         public static HandlerResult UseItem(Dictionary<byte, object> req) => HandlerResult.Ok();
         public static HandlerResult UpdateInventory(Dictionary<byte, object> req) => HandlerResult.Ok();
         public static HandlerResult Revive(Dictionary<byte, object> req) => HandlerResult.Ok();

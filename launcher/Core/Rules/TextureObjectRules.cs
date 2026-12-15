@@ -16,7 +16,9 @@ public static class TextureObjectRules
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // One Texture2D's bytes -> its fields; throws FormatException when the bytes do not hold them.
-    public static TextureObject Read(byte[] body)
+    public static TextureObject Read(byte[] body) => Read(body, out _);
+
+    internal static TextureObject Read(byte[] body, out int imageOffset)
     {
         var reader = new UnityFieldReader(body);
         string name = reader.String();
@@ -34,6 +36,7 @@ public static class TextureObjectRules
         reader.Int();
         reader.Int();
         byte[] imageData = reader.Bytes();
+        imageOffset = reader.Position - imageData.Length;
         return new TextureObject(name, width, height, format, mipMap, imageCount, imageData);
     }
 

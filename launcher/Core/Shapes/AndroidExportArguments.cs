@@ -16,7 +16,9 @@ public sealed record AndroidExportArguments(
     [property: JsonPropertyName("javaPath")] string? JavaPath,
     [property: JsonPropertyName("keyStorePath")] string? KeyStorePath,
     [property: JsonPropertyName("keyAlias")] string? KeyAlias,
-    [property: JsonPropertyName("embedExpansion")] bool EmbedExpansion = false)
+    [property: JsonPropertyName("embedExpansion")] bool EmbedExpansion = false,
+    [property: JsonPropertyName("workspaceFolder")] string? WorkspaceFolder = null,
+    [property: JsonPropertyName("profile")] string? ProfileId = null)
 {
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // The record carries file locations and the public key alias. Signing passphrases use environment variables.

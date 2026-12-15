@@ -8,6 +8,7 @@ namespace EEHOffline
         public short ReturnCode;
         public Dictionary<byte, object> Params;
 #if EEH_ANDROID
+        internal Func<bool> AndroidCanDeliver;
         internal Action AndroidCommit;
 #endif
 
@@ -31,7 +32,11 @@ namespace EEHOffline
                 case "ExtendItem": return ExtendItem(req);
                 case "UseItem": return UseItem(req);
                 case "UpdateInventory": return UpdateInventory(req);
+#if EEH_ANDROID
+                case "UpgradeSkill": return AndroidSkills.Upgrade(req);
+#else
                 case "UpgradeSkill": return UpgradeSkill(req);
+#endif
                 case "Revive": return Revive(req);
                 case "MagicBox": return MagicBox(req);
                 case "UnlockHero": return UnlockHero(req);
@@ -42,18 +47,15 @@ namespace EEHOffline
 
                 // ==== Tier 1: progression / game modes ====
                 case "FinishRaid": return FinishRaid(req);
+#if EEH_ANDROID
+                case "FinishTheDungeon": return AndroidDungeon.Finish(req);
+                case "UnlockTheDungeon": return AndroidDungeon.Unlock(req);
+#else
                 case "FinishTheDungeon": return FinishTheDungeon(req);
+#endif
                 case "FinishSingleArena": return FinishSingleArena(req);
                 case "EnterTheTower": return EnterTheTower(req);
                 case "FinishTowerLevel": return FinishTowerLevel(req);
-                // UnlockTheDungeon: still NOT implemented. Its response DTO requires a
-                // non-optional DungeonInfo byte[] built via a schema-driven serializer
-                // (Methods.ToByteArray(DungeonInfoDescription, DungeonProgress[])) whose exact
-                // DungeonProgress[] contents (per-DungeonType default state) weren't pinned down
-                // this session -- DungeonLevelHelper.DungeonInfoToBytes(object[]) DOES exist and
-                // could be called via reflection to produce a byte-correct payload without
-                // guessing the wire format by hand; left as a concrete next step. Falls through
-                // to the safe P0 log-only path (unchanged from before, no regression).
 
                 // ==== Tier 2: multiplayer/social features with no offline equivalent
                 // (no other players exist to hire/duel/defend against) ====

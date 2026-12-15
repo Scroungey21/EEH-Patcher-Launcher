@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Rules/ModPlanRules.cs
 // WHAT: The pure reconcile plan (BUILD_PROMPT 5.4 "reconcile, never patch over"): the desired files after "later wins", then one step per game path from mods/deployed.json, the desired files and the live hashes: deploy, redeploy, restore, delete, update the owner, drop, damaged or blocked, in execution order, with the refusal that stops a whole apply (a lost record while mod bytes are live, a file in use, a blocked path, reverting every mod over a damaged file).
 // ROLE: Rules
-// TALKS TO: launcher/Core/Shapes/ModPlanInput.cs, launcher/Core/Shapes/ModPlan.cs, launcher/Core/Shapes/ModPlanStep.cs, launcher/Core/Shapes/ModPlanAction.cs, launcher/Core/Shapes/ModByteSource.cs, launcher/Core/Shapes/ModDesiredFile.cs, launcher/Core/Shapes/ModLiveFile.cs, launcher/Core/Shapes/DeployedFile.cs, launcher/Core/Shapes/DeployedOwner.cs, launcher/Core/Shapes/DeployedState.cs, launcher/Core/Shapes/InstalledMod.cs, launcher/Core/Shapes/ModFile.cs, launcher/Core/Shapes/ModStoreFile.cs, launcher/Core/Shapes/ModProblem.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Rules/ModRules.cs, launcher/Core/Rules/ModPathRules.cs, launcher/Core/Rules/HashRules.cs
+// TALKS TO: launcher/Core/Rules/AndroidModRules.cs, launcher/Core/Rules/HashRules.cs, launcher/Core/Rules/ModPathRules.cs, launcher/Core/Rules/ModRules.cs, launcher/Core/Shapes/DeployedFile.cs, launcher/Core/Shapes/DeployedOwner.cs, launcher/Core/Shapes/DeployedState.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/InstalledMod.cs, launcher/Core/Shapes/ModByteSource.cs, launcher/Core/Shapes/ModDesiredFile.cs, launcher/Core/Shapes/ModFile.cs, launcher/Core/Shapes/ModLiveFile.cs, launcher/Core/Shapes/ModPlan.cs, launcher/Core/Shapes/ModPlanAction.cs, launcher/Core/Shapes/ModPlanInput.cs, launcher/Core/Shapes/ModPlanStep.cs, launcher/Core/Shapes/ModProblem.cs, launcher/Core/Shapes/ModStoreFile.cs
 // EDIT HERE: the per-path decision is StepOf (first matching case wins); the sentences are in SETUP. The record after each step, recovery and rollback are in launcher/Core/Rules/ModRecordRules.cs.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -38,7 +38,7 @@ public static class ModPlanRules
         var spellings = new Dictionary<string, string>(ModRules.PathComparer);
         foreach (InstalledMod mod in enabledInOrder)
         {
-            foreach (ModFile file in mod.Manifest.Files)
+            foreach (ModFile file in mod.Manifest.Files.Where(file => !AndroidModRules.IsPayload(file.Path)))
             {
                 ModStoreFile? stored = mod.Store.Files.FirstOrDefault(candidate => ModRules.SameSlot(candidate.Path, file.Path));
                 spellings.TryAdd(file.Path, file.Path);
@@ -84,7 +84,8 @@ public static class ModPlanRules
     private static IEnumerable<string> PathsOf(ModPlanInput input, IReadOnlyList<ModDesiredFile> desired)
     {
         IEnumerable<string> lost = input.RecordLost
-            ? input.Installed.SelectMany(mod => mod.Manifest.Files.Select(file => file.Path)).Concat(input.OriginalIndex.Values.SelectMany(paths => paths))
+            ? input.Installed.SelectMany(mod => mod.Manifest.Files.Select(file => file.Path)).Where(path => !AndroidModRules.IsPayload(path))
+                .Concat(input.OriginalIndex.Values.SelectMany(paths => paths))
             : [];
         IEnumerable<string> all = (input.Deployed?.Files.Select(file => file.Path) ?? []).Concat(desired.Select(file => file.Path)).Concat(lost);
         return all.Distinct(ModRules.PathComparer).ToList();

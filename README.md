@@ -31,13 +31,15 @@ The download includes the desktop launcher, the patcher, and `eeh-core`. It runs
 
 Use the Windows launcher's **Android Builds** section to import your own *Elements: Epic Heroes* 1.6.7 XAPK (build 914). **Export offline APK** signs a patched copy with your local signing key. Choose a separate APK and expansion file or include the expansion in a single APK. You'll need the Android SDK Build-Tools and Java to sign the export. [Android export details](launcher/ARCHITECTURE.md#export-the-offline-apk)
 
-Android tests covered guest creation, Riverfall, the first three campaign missions, and saving across a restart. The game comes with 32-bit Unity runtimes and needs a compatible Android device or emulator.
+An offline campaign run cleared Borderland on an Android 9 emulator and saved the unlock for Spring of Life. The same run verified that purchases, skill upgrades, and supplies used in combat survive a restart. The game uses a 32-bit Unity runtime and needs a compatible Android device or emulator. Physical Android devices still need testing.
 
 ## Preview and edit mod assets in Unity
 
-In **Tools → Unity mod workspace**, choose a parent folder and select **Export Unity project**. Add the new folder in Unity Hub with **Unity 6000.5.8f1**, open `Assets/Scenes/ModPreview.unity`, and press Play. Use the preview scene to try materials, textures, models, and your own scripts.
+In **Tools → Unity mod workspace**, choose **Windows install** or **Android package**, choose a parent folder, and select **Export Unity project**. Add the new folder in Unity Hub with **Unity 6000.5.8f1**, open `Assets/Scenes/ModPreview.unity`, and press Play. Use the preview scene to try materials, textures, models, and your own scripts.
 
-The export groups textures, meshes, audio, text, and fonts from your local Windows install under `Assets/Extracted`. The asset index records the source and object ID of each file, and stable Unity asset IDs help preserve your references. The project starts with its own preview scene and scripts. The original game’s source project is separate. [Workspace details](launcher/ARCHITECTURE.md#export-a-unity-mod-workspace)
+The export groups textures, meshes, audio, text, and fonts under `Assets/Extracted`. The asset index records the source and object ID of each file, and stable Unity asset IDs help preserve your references. The project starts with its own preview scene and scripts. The original game’s source project is separate. [Workspace details](launcher/ARCHITECTURE.md#export-a-unity-mod-workspace)
+
+To try a texture edit on Android, keep the PNG at its original size and select the workspace when exporting an offline APK. You can also install an Android texture mod through **Mods** and choose its profile when exporting. [Supported texture formats and mod packaging](launcher/ARCHITECTURE.md#install-android-texture-mods-in-a-profile)
 
 ## What the launcher looks like
 

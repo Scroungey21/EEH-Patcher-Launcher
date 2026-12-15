@@ -21,7 +21,7 @@ public static class AndroidExportConnection
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // WHY LONG: this owns the staging lifetime, source and destination guards, and the atomic publish.
     public static ActionResult Write(string source, AndroidBuild build, AndroidExportArguments args, IProgress<ProgressLine>? progress,
-        string? signingPassword, string? privateKeyPassword)
+        string? signingPassword, string? privateKeyPassword, Func<string, string, int>? applyWorkspace = null)
     {
         string? staging = null;
         try
@@ -50,11 +50,17 @@ public static class AndroidExportConnection
 
             staging = Path.Combine(parent, ".eeh-export-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(staging);
-            ExportInto(source, build, args, staging, zipalign, apksigner, progress, signingPassword, privateKeyPassword);
+            int textures = ExportInto(source, build, args, staging, zipalign, apksigner, progress, signingPassword, privateKeyPassword, applyWorkspace);
             Directory.Move(staging, destination);
             staging = null;
             progress?.Report(new ProgressLine("Android export ready", 4, 4));
-            return ActionResult.Success(new Dictionary<string, object?> { ["folder"] = destination, ["apk"] = Path.Combine(destination, FinalApk) });
+            var data = new Dictionary<string, object?> { ["folder"] = destination, ["apk"] = Path.Combine(destination, FinalApk) };
+            if (applyWorkspace is not null) data["workspaceTextures"] = textures;
+            return ActionResult.Success(data);
+        }
+        catch (Exception failure) when (failure is InvalidDataException or FormatException)
+        {
+            return ActionResult.Failure(ErrorCode.AndroidSourceInvalid, failure.Message);
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or Win32Exception)
         {
@@ -66,12 +72,14 @@ public static class AndroidExportConnection
         }
     }
 
-    private static void ExportInto(string source, AndroidBuild build, AndroidExportArguments args, string staging,
-        string zipalign, string apksigner, IProgress<ProgressLine>? progress, string signingPassword, string? privateKeyPassword)
+    private static int ExportInto(string source, AndroidBuild build, AndroidExportArguments args, string staging,
+        string zipalign, string apksigner, IProgress<ProgressLine>? progress, string signingPassword, string? privateKeyPassword,
+        Func<string, string, int>? applyWorkspace)
     {
         var obb = build.Files.Single(file => file.Role == AndroidFileRole.MainObb);
         string expansion = Path.Combine(source, obb.Name);
-        if (!args.EmbedExpansion)
+        bool embedExpansion = args.EmbedExpansion || applyWorkspace is not null;
+        if (!embedExpansion)
         {
             string copied = Path.Combine(staging, obb.Name);
             File.Copy(expansion, copied);
@@ -80,10 +88,23 @@ public static class AndroidExportConnection
 
         progress?.Report(new ProgressLine("Building offline APK", 1, 4));
         string unsigned = Path.Combine(staging, "unsigned.apk");
-        var patch = IlPatcherConnection.RunAndroid(Path.Combine(source, "base.apk"), unsigned, args.EmbedExpansion ? expansion : null);
+        var patch = IlPatcherConnection.RunAndroid(Path.Combine(source, "base.apk"), unsigned, embedExpansion ? expansion : null);
         if (patch.ExitCode != 0 || !File.Exists(unsigned))
             throw new IOException("The Android patch failed. " + (patch.Problem ?? patch.Text.Trim()));
 
+        int textures = 0;
+        if (applyWorkspace is not null)
+        {
+            progress?.Report(new ProgressLine("Applying Android texture edits", 1, 4));
+            textures = applyWorkspace(unsigned, staging);
+        }
+        SignExport(args, staging, unsigned, zipalign, apksigner, progress, signingPassword, privateKeyPassword);
+        return textures;
+    }
+
+    private static void SignExport(AndroidExportArguments args, string staging, string unsigned, string zipalign, string apksigner,
+        IProgress<ProgressLine>? progress, string signingPassword, string? privateKeyPassword)
+    {
         progress?.Report(new ProgressLine("Aligning and signing APK", 2, 4));
         string aligned = Path.Combine(staging, "aligned.apk");
         string signed = Path.Combine(staging, FinalApk);

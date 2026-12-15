@@ -19,6 +19,21 @@ TALKS TO: launcher/App/Screens/HomeAndroidExportSection.axaml.cs
       </StackPanel>
       <CheckBox x:Name="EmbedExpansionBox" Content="Include the expansion in the APK" />
       <StackPanel Spacing="3">
+        <TextBlock Text="Mod profile" />
+        <ComboBox x:Name="ProfileBox" HorizontalAlignment="Stretch" AutomationProperties.Name="Mod profile" />
+        <TextBlock x:Name="ProfileNote" Text="Uses Android texture mods in the order set in Mods."
+                   TextWrapping="Wrap" />
+      </StackPanel>
+      <StackPanel Spacing="3">
+        <TextBlock Text="Edited Unity workspace (optional)" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBox x:Name="WorkspaceBox" AutomationProperties.Name="Edited Unity workspace" />
+          <Button x:Name="ChooseWorkspace" Grid.Column="1" Content="Browse…" AutomationProperties.Name="Browse for Unity workspace" />
+        </Grid>
+        <TextBlock Text="Applies supported texture edits after the selected profile and includes the expansion in the signed APK."
+                   TextWrapping="Wrap" />
+      </StackPanel>
+      <StackPanel Spacing="3">
         <TextBlock Text="Android SDK build-tools folder" />
         <TextBox x:Name="BuildToolsBox" AutomationProperties.Name="Android SDK build-tools folder" />
       </StackPanel>

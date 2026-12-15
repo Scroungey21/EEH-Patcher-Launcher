@@ -15,7 +15,8 @@ public sealed record ExtractManifest(
     [property: JsonPropertyName("gameFolder")] string GameFolder,
     [property: JsonPropertyName("unity")] string Unity,
     [property: JsonPropertyName("written")] string Written,
-    [property: JsonPropertyName("items")] IReadOnlyList<ExtractedItem> Items)
+    [property: JsonPropertyName("items")] IReadOnlyList<ExtractedItem> Items,
+    [property: JsonPropertyName("platform"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Platform = null)
 {
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // (none: a record only)

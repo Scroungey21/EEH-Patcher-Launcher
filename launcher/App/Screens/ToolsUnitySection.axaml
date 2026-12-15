@@ -2,11 +2,12 @@
 FILE: launcher/App/Screens/ToolsUnitySection.axaml
 WHAT: Choose a new local workspace folder and export a Unity project for previewing mod assets.
 ROLE: Screens
-TALKS TO: launcher/App/Screens/ToolsUnitySection.axaml.cs
+TALKS TO: launcher/App/Screens/ToolsUnitySection.axaml.cs, launcher/App/Design/SegmentedControl.cs
 -->
 <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
              x:Class="EEH.Launcher.Screens.ToolsUnitySection">
   <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
   <!-- Functions live in the code-behind. -->
@@ -16,7 +17,17 @@ TALKS TO: launcher/App/Screens/ToolsUnitySection.axaml.cs
     <TextBlock Classes="section-title" Text="Unity mod workspace" Margin="4,8,4,8" />
     <Border Classes="group">
       <StackPanel Margin="12" Spacing="8">
-        <TextBlock Classes="item-sub" TextWrapping="Wrap" Text="Export assets from your Windows install into an editable project with a preview scene." />
+        <TextBlock Classes="item-sub" TextWrapping="Wrap" Text="Export local game assets into an editable project with a preview scene." />
+        <design:SegmentedControl x:Name="SourcePicker" AutomationProperties.Name="Workspace source" />
+        <StackPanel x:Name="AndroidFiles" Spacing="4" IsVisible="False">
+          <WrapPanel>
+            <Button x:Name="ChooseApk" Classes="btn" Content="Choose APK…" Margin="0,0,8,4" />
+            <Button x:Name="ChooseObb" Classes="btn" Content="Choose OBB…" Margin="0,0,8,4" />
+            <Button x:Name="ClearObb" Classes="btn" Content="Remove OBB" Margin="0,0,0,4" IsVisible="False" />
+          </WrapPanel>
+          <TextBlock x:Name="ApkLine" Classes="item-sub" TextWrapping="Wrap" />
+          <TextBlock x:Name="ObbLine" Classes="item-sub" TextWrapping="Wrap" />
+        </StackPanel>
         <TextBlock Classes="item-title" Text="Workspace name" />
         <TextBox x:Name="WorkspaceName" Text="EEH Mod Workspace" IsEnabled="False" AutomationProperties.Name="Unity workspace name" />
         <TextBlock x:Name="FolderLine" Classes="item-sub" Text="Choose where to create the project." TextWrapping="Wrap" />

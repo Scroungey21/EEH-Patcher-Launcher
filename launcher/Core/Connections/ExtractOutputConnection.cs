@@ -21,7 +21,7 @@ public static class ExtractOutputConnection
     public const string Blocked = "blocked";
     public const string WritingSuffix = ".eeh-writing";
     private const string LocksFolderName = "EEHRestoration-extract-locks";
-    private const long MaximumManifestBytes = 32L * 1024 * 1024;
+    private const int MaximumManifestBytes = 32 * 1024 * 1024;
     private static readonly int[] DiskFullResults = [unchecked((int)0x80070070), unchecked((int)0x80070027)];
     private static readonly JsonSerializerOptions ManifestFormat = new() { WriteIndented = true };
 
@@ -137,16 +137,17 @@ public static class ExtractOutputConnection
     }
 
     // The folder's manifest; null when there is none or it cannot be read (too large, not JSON).
-    public static ExtractManifest? ReadManifest(string folder, string manifestName)
+    public static ExtractManifest? ReadManifest(string folder, string manifestName, string? expectedHash = null)
     {
         string? path = SafeTarget(folder, manifestName);
         try
         {
-            if (path is null || !File.Exists(path) || new FileInfo(path).Length > MaximumManifestBytes)
+            byte[]? bytes = path is null ? null : ReadBounded(path, MaximumManifestBytes);
+            if (bytes is null || (expectedHash is not null && !string.Equals(Hash(bytes), expectedHash, StringComparison.OrdinalIgnoreCase)))
             {
                 return null;
             }
-            ExtractManifest? manifest = JsonSerializer.Deserialize<ExtractManifest>(File.ReadAllBytes(path));
+            ExtractManifest? manifest = JsonSerializer.Deserialize<ExtractManifest>(bytes);
             return manifest is { Version: 1, Items: not null }
                 ? manifest with { Items = manifest.Items.Where(item => item is not null && !string.IsNullOrWhiteSpace(item.RelativePath)).ToArray() }
                 : null;

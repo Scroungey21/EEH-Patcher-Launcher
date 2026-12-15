@@ -12,7 +12,7 @@ using EEH.Core.Shapes;
 namespace EEH.Core.Actions;
 
 internal sealed class AssetExtractRun(string install, string data, string folder, IReadOnlyList<AssetKind> kinds,
-    ExistingFilePolicy policy, IProgress<ProgressLine>? progress, CancellationToken cancellation)
+    ExistingFilePolicy policy, IProgress<ProgressLine>? progress, CancellationToken cancellation, string? platform = null)
 {
     private const string ManifestName = ExtractPlanRules.ManifestFileName;
     private readonly Stopwatch elapsed = Stopwatch.StartNew();
@@ -120,7 +120,7 @@ internal sealed class AssetExtractRun(string install, string data, string folder
         ActionResult? stopped = WriteKinds(work);
         Report("manifest", 0, 1, force: true);
         var manifest = new ExtractManifest(ExtractPlanRules.ManifestVersion, ExtractOutputConnection.Engine, install,
-            indices[0].UnityVersion, DateTimeOffset.UtcNow.ToString("O"), ExtractPlanRules.Merge(earlier, written));
+            indices[0].UnityVersion, DateTimeOffset.UtcNow.ToString("O"), ExtractPlanRules.Merge(earlier, written), platform);
         string? problem = ExtractOutputConnection.WriteManifest(folder, ManifestName, manifest, manifestHash);
         if (problem is not null)
         {

@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Rules/ModFileRules.cs
 // WHAT: The list keys of eeh-mod.json (BUILD_PROMPT 7.2): files (1 to 10,000 strict {path, op, sha256?}, paths by launcher/Core/Rules/ModPathRules.cs, no path twice with case ignored), depends (at most 64 ids, each with a range, never the mod itself) and conflicts (at most 64 ids, each once, never the mod itself).
 // ROLE: Rules
-// TALKS TO: launcher/Core/Shapes/ModFile.cs, launcher/Core/Shapes/ModFileOperation.cs, launcher/Core/Shapes/ModKind.cs, launcher/Core/Shapes/ModProblem.cs, launcher/Core/Rules/ModManifestRules.cs, launcher/Core/Rules/ModPathRules.cs, launcher/Core/Rules/ModRules.cs, launcher/Core/Rules/SemanticVersionRules.cs
+// TALKS TO: launcher/Core/Rules/AndroidModRules.cs, launcher/Core/Rules/ModManifestRules.cs, launcher/Core/Rules/ModPathRules.cs, launcher/Core/Rules/ModRules.cs, launcher/Core/Rules/SemanticVersionRules.cs, launcher/Core/Shapes/ModFile.cs, launcher/Core/Shapes/ModFileOperation.cs, launcher/Core/Shapes/ModKind.cs, launcher/Core/Shapes/ModProblem.cs
 // EDIT HERE: the limits and sentences are in SETUP.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -87,7 +87,11 @@ public static class ModFileRules
             return ModManifestRules.Fail(problems, Format(PathTextMessage, index));
         }
         string path = value.GetString()!;
-        string? problem = kind is { } known ? ModPathRules.Problem(known, path) : ModPathRules.SyntaxProblem(path) ?? ModPathRules.DeniedProblem(path);
+        string? problem = ModPathRules.SyntaxProblem(path) ?? ModPathRules.DeniedProblem(path);
+        if (problem is null && kind is ModKind known)
+        {
+            problem = AndroidModRules.IsPayload(path) ? AndroidModRules.PathProblem(known, path) : ModPathRules.KindProblem(known, path);
+        }
         return problem is null ? path : ModManifestRules.Fail(problems, Format(PathMessage, path, problem));
     }
 

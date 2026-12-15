@@ -153,7 +153,7 @@ The file rules in five lines:
 | the patch states and their sentences | `Decide`, `Classify` and the SETUP constants in `launcher/Core/Rules/PatchStateRules.cs`; the evidence is gathered by `GatherEvidence`, `KnownBuilds` and `NewestRun` in `launcher/Core/Actions/PatchActions.cs` |
 | a fake install for a test | `launcher/Tests/Actions/GameFolderFixture.cs` |
 | Art textures, sprite boxes, image sizes and JPEG settings | ArtExtractActions and ImageConnection |
-| Texture decoding and supported formats | TextureDecodeRules |
+| Texture decoding and supported formats, including four-bit PowerVR textures from Android | TextureDecodeRules |
 | Upscaled art selection | ArtExtractActions; the default source directory comes from GameFolderConnection |
 | which art files count as complete, the game-folder overlap check, which folders extract-art may replace | `ExpectedFiles`, `MissingFiles`, `IsInsideFolder`, `Overlaps` and `HoldsOnlyArt` in `launcher/Core/Rules/ArtRules.cs` (`ExpectedFiles` must match what the bridge writes) |
 
@@ -520,6 +520,8 @@ Phase 9b adds `launcher/Core/Shapes/AndroidExportArguments.cs`, `launcher/Core/A
 
 The Android home section opens a signing form for a compatible import through `launcher/App/Screens/HomeAndroidExportSection.axaml` and `launcher/App/Screens/HomeAndroidExportSection.axaml.cs`. It clears passphrase fields when signing starts and passes them only to the local signing tool.
 
+The Android patch completes queued room changes after the offline Photon leave event has reached its listeners. Skyrock uses the game's lift arrival sequence to spawn the next avatar, then removes the avatar left behind by the previous room.
+
 ### Export the offline APK
 
 Import the XAPK through Android Builds or `eeh-core android-import` first. The exporter supports the 1.6.7 base APK and version 914 main expansion. Run `eeh-core android-export --json-args <json>` with the following fields. Set `EEH_ANDROID_KEYSTORE_PASSWORD` in the launching process and set `EEH_ANDROID_KEY_PASSWORD` if the signing key uses its own passphrase. The example paths identify files on the local machine.
@@ -538,9 +540,29 @@ Import the XAPK through Android Builds or `eeh-core android-import` first. The e
 
 The default export creates a new folder containing `elements-offline.apk` and a byte-identical copy of `main.914.com.gamevil.elements.obb`. Place the OBB in `Android/obb/com.gamevil.elements/`. Select **Include the expansion in the APK** in the launcher or set `"embedExpansion": true` in the CLI to produce a single signed APK. That option verifies the original build 914 expansion, places the game files in the APK, and uses app-specific storage for saves. Android requires the original signing certificate to update an existing publisher-signed installation, so use a separate test profile for the locally signed export.
 
+To apply texture edits, export a Unity workspace from the same Android build, edit the indexed PNGs in place at their original dimensions, then choose **Edited Unity workspace** in **Export offline APK**. The CLI accepts the same choice as `"workspaceFolder": "D:/Projects/Elements-Android-Mod"` and reports the number applied under `workspaceTextures`. This option embeds the expansion automatically. To restore the original textures, export again with the workspace field empty and the expansion selected. Use the same local signing key to install the replacement over the edited APK while keeping its app data.
+
+`launcher/Core/Actions/AndroidWorkspaceTextureActions.cs` uses the stable container and object ID and checks the original texture against the index before applying the edit. `launcher/Core/Rules/TextureWriteRules.cs` writes fixed-size Texture2D data and derives the same mip layout as the source. Supported formats are Alpha8, ARGB4444, RGB24, RGBA32, ARGB32, RGB565, RGBA4444, BGRA32, ETC_RGB4, and ETC2_RGB. `launcher/Core/Rules/EricssonTextureWriteRules.cs` encodes edited blocks into the ETC1 RGB layout, a valid subset of ETC2 RGB, and preserves the original bytes of untouched blocks at every level. RGB-only formats retain color without an alpha channel. The archive connection applies the changes in the private APK stage. Signing and verification finish before the export appears.
+
+`launcher/Core/Rules/PowerTextureRules.cs` reads and writes PVRTC_RGB4 and PVRTC_RGBA4 using PowerVR's wrapped interpolation and reflected Morton word order. It updates color endpoints for edited words and refits selectors for words that depend on those endpoints. Words beyond the interpolation footprint keep their original bytes. Low mip levels retain the minimum PowerVR storage size. [PowerVR data format](https://registry.khronos.org/DataFormat/specs/1.4/dataformat.1.4.html#_format_pvrtc1_4bpp)
+
 Build 914 includes 32-bit x86 and ARMv7 Unity runtimes and targets Android API 23. A 64-bit-only device cannot run either runtime. Android 15 also requires apps to target API 24 or newer for a fresh standard installation. [Android 15 installation changes](https://developer.android.com/about/versions/15/behavior-changes-all)
 
 **Offline merchant saves.** A catalog count of zero means one for the single Life Potion and Mana Potion. Multipacks send the corresponding potion ID and the advertised count of five or ten, so the inventory handler credits usable potions. On Android, the inventory callbacks save again immediately after granting a purchase or removing a sold item, so the final balance and inventory survive termination after a completed transaction.
+
+**Offline skill saves.** The Android reply queue rechecks the active hero, quoted skill level, and wallet before delivering an upgrade. The stock callback updates the live skill. A successful delivery saves the purchased level under the hero and skill IDs in the same preferences flush as the wallet. Guest initialization restores those levels after creating each hero, using the game's starter values for saves without a purchase record.
+
+**Offline revive charges.** Android settles the crystal cost inside the stock paid-revive path. The helper deducts and saves the wallet before the game resumes the party or restores an obelisk. On success the game's pending charge becomes zero, so later revive quotes use the remaining wallet. The game's revive count still determines the next price.
+
+**Combat potion saves.** Android flushes the two potion counts when the stock use callbacks finish decrementing one of them. The hook runs after a successful use and saves only the potion counts. Mission settlement continues to save the rest of the profile.
+
+**Offline gem chests.** Android draws gem chest rewards from the installed client's crafting data using the normal or crystal chest weights. The draw admits only installed gem items and finishes before the wallet changes. Equipment chests use their own inventory pools.
+
+**Offline forge.** Android resolves the item and gem in the active hero's inventory and checks the installed game's upgrade cap, element, price, and success chance before delivering the result. The stock callback applies the upgrade and consumes the gem on success, or consumes the gem after a valid failed roll. The helper settles the displayed price for a valid attempt and saves the resulting wallet and inventory after the callback.
+
+**Offline quest journal.** Android restores the saved quest status and party before asking the client to rebuild the local onboarding quest catalog. This runs before scene load, so the rebuild skips the scene notification. The game's journal and NPC screens use the resulting local quest state after Riverfall loads. Quest transitions update the three groups of bits in the saved 64-bit mask and grant a completed quest's currency reward once.
+
+**Offline dungeon saves.** Android sends dungeon progress through the game's own serializer and stores the same payload in the guest's local preferences. A victory advances the selected dungeon and starts its in-game cooldown. The completion reply grants collected bags, then saves the credited gold, Dragon Fangs, items, and progress. The normal reopen dialog reads the game's restart price and charges only when the player reopens a dungeon during cooldown. Regular bags use the offline campaign pool and silver bags draw from the installed game's regular gear chest catalog, with the campaign pool as a fallback.
 
 Written by the Phase 9a design stage (2026-12-07); every later Phase 9a stage builds on these. The reasons are in `launcher/DECISIONS.md`. Files that later stages add are named here without the `launcher/` prefix until they exist (builder A: Core, CLI and core tests; builder B: the app; builder C: the smoke). Phase 9b (the Android patch) is [ASK] and not part of this phase.
 
@@ -688,13 +710,43 @@ The launcher art pipeline uses the same asset reader and SkiaSharp in-process. T
 - `launcher/App/Screens/ToolsUnitySection.axaml` and `launcher/App/Screens/ToolsUnitySection.axaml.cs` — Folder selection, progress, cancellation, and handoff to Unity Hub.
 - `launcher/Core/Actions/UnityWorkspaceActions.cs` — Validates, exports, and publishes a new workspace under a destination lock.
 - `launcher/Core/Connections/UnityWorkspaceConnection.cs` — Staging, template resources, asset metadata, and publishing.
+- `launcher/Core/Connections/AndroidUnityAssetsConnection.cs` — Reads Unity data from an APK and optional OBB, verifies archive entries and joins numbered segments for the format-9 reader.
 - `launcher/Core/Shapes/UnityWorkspaceArguments.cs` and `launcher/Core/Shapes/UnityWorkspaceExport.cs` — The CLI and Tools inputs and result.
 
 Tools and `eeh-core unity-export --json-args '{"output":"D:/Mod projects/EEH"}'` use `UnityWorkspaceActions.Export`. Omit `path` to detect the Windows installation. The desktop supplies `output` as a parent folder and `name` as a single child name. The destination must be new and outside the game, launcher data, and program folders.
 
-The action locks the final path, stages an embedded Unity 6000.5.8f1 template beside the destination, and runs the existing reader with all supported asset kinds. `UnityWorkspaceConnection` moves the asset manifest to the project root, makes its paths project-relative, removes the install path, and writes stable `.meta` GUIDs based on asset file and object ID. A same-volume move publishes the finished project. A failed or cancelled run cleans up its own staging folder.
+Choose **Android package** in Tools, or use `eeh-core unity-export --json-args '{"apk":"D:/Android/elements.apk","output":"D:/Mod projects/EEH Android"}'`. Pass an `obb` for a base APK that loads expansion data. APK mode uses the files selected for that export and works without a Windows installation. Supported container paths are relative to `assets/bin/Data` in the Android archives.
 
-The starter scene and demonstration script belong to the launcher. The local Windows assets are imported as editable textures, meshes, audio, text or fonts under `Assets/Extracted`. The project ignores extracted assets and generated editor state in Git by default. Unity Hub opens the exported folder, and `Assets/Scenes/ModPreview.unity` is the starter scene.
+The action locks the final path, stages an embedded Unity 6000.5.8f1 template beside the destination, and runs the existing reader with all supported asset kinds. `UnityWorkspaceConnection` moves the asset manifest to the project root, makes its paths project-relative, removes the install path, and writes stable `.meta` GUIDs based on asset file and object ID. Texture metadata gives extracted textures an explicit 2D importer shape and preserves dimensions that are not powers of two. A same-volume move publishes the finished project. A failed or cancelled run cleans up its own staging folder.
+
+Android sources use a private staging folder for reassembled files. The exporter removes the raw containers before publishing. The Android asset index identifies its platform and uses Android-specific asset GUIDs which match across split and standalone packaging. The starter scene and demonstration script belong to the launcher. Supported source assets appear as editable textures, meshes, audio, text or fonts under `Assets/Extracted`. The project ignores extracted assets and generated editor state in Git by default. Unity Hub opens the exported folder, and `Assets/Scenes/ModPreview.unity` is the starter scene.
+
+### Install Android texture mods in a profile
+
+Edit a texture in an Android Unity workspace and keep the original dimensions. In the mod ZIP, put your edited PNG under `android/Assets/Extracted/Textures/` at the same path relative to the workspace. Copy `eeh-asset-index.json` to `android/eeh-asset-index.json` and keep only the rows for the edited PNGs. Keep each row's original source, object ID, dimensions, format and SHA-256. List the index and the edited PNGs in the root `eeh-mod.json` as `replace` entries for a `textures` mod.
+
+```json
+{
+  "id": "com.example.android-textures",
+  "name": "Android texture edits",
+  "version": "1.0.0",
+  "game": "^1.0.0",
+  "platforms": ["android"],
+  "kind": "textures",
+  "class": "optional_enhancement",
+  "files": [
+    {"path": "android/eeh-asset-index.json", "op": "replace"},
+    {"path": "android/Assets/Extracted/Textures/resources/Example.png", "op": "replace"}
+  ]
+}
+```
+
+Replace the example PNG path with the actual path from the asset index. A package may also declare `windows` and include a Windows texture payload allowed by the same manifest. Install the ZIP through **Mods** and switch it on in the desired profile. In Android mode, **Mods** can edit the profile without a Windows install. In **Android Builds → Export offline APK**, choose that profile. The CLI accepts the same profile ID through the optional `profile` argument to `android-export`. Use `mod-list` with `"platform":"android"` to list profile mods without detecting the Windows game. Only applicable Android payloads go into the APK. The later enabled mod wins when two mods edit the same texture object. An edited workspace selected for the same export is applied last.
+
+The export holds the mod-store lock while it checks the installed index and PNG hashes and builds the APK. It verifies each winning texture against the original build and applies edits once before alignment and signing. The launcher embeds the expansion when applying textures. Windows deployment and recovery process the Windows paths only. Profile dependencies and conflicts are checked on the platform where each payload can run.
+
+- `launcher/Core/Actions/AndroidProfileTextureActions.cs` verifies installed Android payloads and resolves texture edits in profile load order.
+- `launcher/Core/Rules/AndroidModRules.cs` validates the package paths and identifies applicable payloads for each platform.
 
 ## 15. Phase 8 Health and keyboard navigation
 
