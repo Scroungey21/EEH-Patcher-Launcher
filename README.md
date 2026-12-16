@@ -21,10 +21,7 @@ The scores come from tests that passed. There’s still plenty left to try.
 
 ## See it in action
 
-<p>
-  <img src="docs/media/faithful-vs-custom.gif" width="400" alt="Switching between Faithful and Custom and seeing which gameplay options change">
-  <img src="docs/media/verify-patch.gif" width="400" alt="Verifying the offline patch against a fresh patch in the launcher">
-</p>
+<img src="docs/media/launcher-tour.gif" width="820" alt="Full launcher tour showing Home, Game files, Saves and profiles, Mods, Gameplay and graphics, Tools and Unity export, Health, Logs, Settings, and the Android import and offline APK export screens.">
 
 <details>
 <summary>Watch a village texture mod</summary>
