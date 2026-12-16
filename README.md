@@ -19,6 +19,13 @@ The launcher can also back up saves, manage mods, and [export a Unity workspace]
 
 The scores come from tests that passed. There’s still plenty left to try.
 
+## See it in action
+
+<p>
+  <img src="docs/media/faithful-vs-custom.gif" width="400" alt="Switching between Faithful and Custom and seeing which gameplay options change">
+  <img src="docs/media/verify-patch.gif" width="400" alt="Verifying the offline patch against a fresh patch in the launcher">
+</p>
+
 <details>
 <summary>Watch a village texture mod</summary>
 
@@ -26,4 +33,6 @@ The scores come from tests that passed. There’s still plenty left to try.
 
 </details>
 
-*Unofficial fan patch. Bring your own copy of the game. The launcher has no license yet.*
+*Unofficial fan patch. Bring your own copy of the game.*
+
+The project’s own code uses [GPL-3.0-only](LICENSE). Game files, game artwork, and third-party libraries keep their own terms.
