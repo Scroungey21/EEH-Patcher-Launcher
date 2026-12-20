@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Shapes/HealthReport.cs
-// WHAT: A read-only view of Windows and Android benchmark evidence and shared issues for one install.
+// WHAT: A read-only view of local Windows and Android benchmark evidence, shared issues and published project summaries.
 // ROLE: Shapes
 // TALKS TO: launcher/Core/Shapes/HealthBenchmark.cs, launcher/Core/Shapes/HealthEvidenceState.cs, launcher/Core/Shapes/HealthIssue.cs
 
@@ -16,7 +16,9 @@ public sealed record HealthReport(
     [property: JsonPropertyName("openIssues")] IReadOnlyList<HealthIssue> OpenIssues,
     [property: JsonPropertyName("androidBenchmarkState")] HealthEvidenceState AndroidBenchmarkState = HealthEvidenceState.Missing,
     [property: JsonPropertyName("androidBenchmark")] HealthBenchmark? AndroidBenchmark = null,
-    [property: JsonPropertyName("androidLedgerNewerThanBenchmark")] bool AndroidLedgerNewerThanBenchmark = false)
+    [property: JsonPropertyName("androidLedgerNewerThanBenchmark")] bool AndroidLedgerNewerThanBenchmark = false,
+    [property: JsonPropertyName("publishedBenchmark")] HealthBenchmark? PublishedBenchmark = null,
+    [property: JsonPropertyName("publishedAndroidBenchmark")] HealthBenchmark? PublishedAndroidBenchmark = null)
 {
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // (none)

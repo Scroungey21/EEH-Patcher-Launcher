@@ -194,7 +194,7 @@ How it behaves:
 - **Extraction CLI:** `extract` accepts a game `path`, an absolute `output` folder, optional `kinds` and `sources`, and an `existing` policy (`skip` by default, or `replace` for files whose current hash matches the manifest). Send `cancel` on standard input to stop while keeping completed files. The output manifest is `eeh-extract.json`.
 
 ### 5.7 Health
-The Health screen and `eeh-core health [--json-args {"path":"<install>"}]` read `restoration/data/benchmark_latest.json` and `restoration/data/issues.json` from the selected install. Health displays the score, dated coverage, category bars and issue summaries. It flags test ledger updates newer than the saved benchmark. Absent and invalid files are shown independently. A standard install without restoration data has no benchmark score. Health opens and refreshes the report read-only.
+The Health screen and `eeh-core health [--json-args {"path":"<install>"}]` read `restoration/data/benchmark_latest.json`, `benchmark_latest.android.json` and `issues.json` from the selected install. Health displays each platform’s score, dated coverage, category bars and issue summaries. It flags test ledger updates newer than the local benchmark. Absent and invalid local files are shown independently. Health also includes public project benchmark summaries in `publishedBenchmark` and `publishedAndroidBenchmark`. Without local evidence, including without a Windows install, the screen shows the corresponding published project snapshot and its date. Health opens and refreshes the report read-only.
 
 ### 5.8 Logs
 Sources: Game (`epic_Data/output_log.txt`), Launcher (its own log, §9), Patcher (last report). Filter with highlight, copy, open folder.

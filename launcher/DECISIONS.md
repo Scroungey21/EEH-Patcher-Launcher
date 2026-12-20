@@ -549,3 +549,7 @@ One line per decision: the decision, why, and how hard it is to undo. Newest at 
 - The naming contract recognizes Dxt, the existing Unity texture format acronym used for the managed DXT1 and DXT5 codec and its tests.
 
 - Launcher v0.0.9 is built from a clean release checkout based on public main with the verified launcher-only changes. The self-contained ZIP includes the project's GPLv3 license and a SOURCE.txt link to the tagged source. The local development checkout and unpublished game helper changes are kept intact.
+
+## Published project benchmarks (December 20)
+
+Health embeds the public Windows and Android numeric summaries from the measured benchmark reports. The CLI retains the local fields and distinguishes the public fallback through `publishedBenchmark` and `publishedAndroidBenchmark`. A missing locally detected Windows installation can still show the public results. A specified invalid install path is still an error. The screen prefers each valid local benchmark and labels published snapshots separately. Local issues and ledger freshness remain local evidence. The embedded JSON includes only the platform, report timestamp, weighted score, coverage, failure count and public category titles, weights and scores. Refresh these summaries from the measured reports when publishing a new benchmark.

@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/HealthEvidenceConnection.cs
-// WHAT: Reads bounded Windows and Android benchmark snapshots, shared issues and recent test-ledger evidence.
+// WHAT: Reads local benchmark snapshots, shared issues, recent test-ledger evidence and embedded public benchmark summaries.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Connections/FileSystemConnection.cs
 
@@ -19,6 +19,18 @@ internal static class HealthEvidenceConnection
     public static (bool Present, byte[]? Bytes) AndroidBenchmark(string? restoration) => Read(restoration, "benchmark_latest.android.json");
 
     public static (bool Present, byte[]? Bytes) Issues(string? restoration) => Read(restoration, "issues.json");
+
+    public static byte[]? PublishedBenchmark(string platform)
+    {
+        using Stream? stream = typeof(HealthEvidenceConnection).Assembly.GetManifestResourceStream($"HealthSnapshots/{platform}.json");
+        if (stream is null || stream.Length > MaximumReportBytes)
+        {
+            return null;
+        }
+        var bytes = new byte[(int)stream.Length];
+        stream.ReadExactly(bytes);
+        return bytes;
+    }
 
     public static (byte[] Tail, bool Whole)? Ledger(string? restoration)
     {

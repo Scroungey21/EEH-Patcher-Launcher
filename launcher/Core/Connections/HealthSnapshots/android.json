@@ -1,0 +1,49 @@
+{
+  "platform": "android",
+  "time": "2026-12-20T12:12:27+00:00",
+  "overall": 23.85,
+  "weighted_coverage": 26.24,
+  "failures": 0,
+  "categories": {
+    "core": {
+      "title": "Core gameplay and stability",
+      "score": 25.0,
+      "weight": 20
+    },
+    "quests": {
+      "title": "Quests, progression and story completeness",
+      "score": 18.6,
+      "weight": 20
+    },
+    "content": {
+      "title": "Dungeons, encounters and gameplay content",
+      "score": 21.4,
+      "weight": 15
+    },
+    "economy": {
+      "title": "Economy, purchases, collectibles and unlocks",
+      "score": 6.0,
+      "weight": 15
+    },
+    "offline": {
+      "title": "Offline functionality and dependency removal",
+      "score": 5.2,
+      "weight": 10
+    },
+    "save": {
+      "title": "Save/load integrity and persistence",
+      "score": 80.0,
+      "weight": 10
+    },
+    "compat": {
+      "title": "Compatibility and regression testing",
+      "score": 0.0,
+      "weight": 5
+    },
+    "modding": {
+      "title": "Modding, extraction and launcher functionality",
+      "score": 50.0,
+      "weight": 5
+    }
+  }
+}

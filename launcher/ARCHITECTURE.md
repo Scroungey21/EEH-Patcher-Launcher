@@ -770,16 +770,16 @@ The Health action detects the selected install and reads `restoration/data/bench
 
 The Health panel uses the standard panel, theme tokens and reduced-motion behavior. Its Windows and Android selector shows each platform's own score, coverage, categories, snapshot date and ledger notice. Issues remain shared. Escape returns focus to the rail when it closes a focused panel. Arrow keys, Home and End select enabled options in segmented controls. The local release builder packages the published app and dependency notices for Windows.
 
-- `launcher/Core/Actions/HealthActions.cs` — Reports the core version and reads both platform benchmarks and shared issues.
-- `launcher/Core/Connections/HealthEvidenceConnection.cs` — Reads bounded platform benchmarks, shared issues and recent test-ledger evidence.
+- `launcher/Core/Actions/HealthActions.cs` — Reports the core version and reads both local platform benchmarks, published project snapshots, and shared issues.
+- `launcher/Core/Connections/HealthEvidenceConnection.cs` — Reads bounded platform benchmarks, shared issues, recent test-ledger evidence, and the embedded public summaries.
 - `launcher/Core/Rules/HealthRules.cs` — Validates platform benchmark snapshots and selects recent ledger updates and open issue summaries.
 - `launcher/Core/Shapes/HealthBenchmark.cs` — A dated benchmark snapshot with its overall score, coverage, failures and category scores.
 - `launcher/Core/Shapes/HealthCategory.cs` — The benchmark score, weight and label for one category.
 - `launcher/Core/Shapes/HealthEvidenceState.cs` — Indicates whether a restoration evidence file could supply a report.
 - `launcher/Core/Shapes/HealthIssue.cs` — The fields of an open issue shown in the launcher and CLI.
-- `launcher/Core/Shapes/HealthReport.cs` — A read-only view of Windows and Android benchmark evidence and shared issues for one install.
+- `launcher/Core/Shapes/HealthReport.cs` — A read-only view of local Windows and Android benchmark evidence, shared issues, and published project summaries.
 - `launcher/App/Screens/HealthScreen.axaml` — Shows dated Windows or Android restoration benchmarks, category scores and shared open issues.
-- `launcher/App/Screens/HealthScreen.axaml.cs` — Loads and renders diagnostic evidence without blocking the desktop or manufacturing a score.
+- `launcher/App/Screens/HealthScreen.axaml.cs` — Loads and renders diagnostic evidence without blocking the desktop, identifying the published snapshot when local evidence is unavailable.
 - `launcher/Tests/Screens/HealthScreenTests.cs` — Exercises Health rendering, missing evidence, keyboard refresh and focus return.
 - `launcher/Tests/Smoke/health_smoke.py` — Verifies the Health CLI against the restoration snapshots and a stock-install fixture, then records the smoke in the local ledger.
 

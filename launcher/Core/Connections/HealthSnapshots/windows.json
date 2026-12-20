@@ -1,0 +1,49 @@
+{
+  "platform": "windows",
+  "time": "2026-12-16T00:21:15+00:00",
+  "overall": 28.03,
+  "weighted_coverage": 28.87,
+  "failures": 0,
+  "categories": {
+    "core": {
+      "title": "Core gameplay and stability",
+      "score": 33.3,
+      "weight": 20
+    },
+    "quests": {
+      "title": "Quests, progression and story completeness",
+      "score": 4.3,
+      "weight": 20
+    },
+    "content": {
+      "title": "Dungeons, encounters and gameplay content",
+      "score": 7.1,
+      "weight": 15
+    },
+    "economy": {
+      "title": "Economy, purchases, collectibles and unlocks",
+      "score": 7.1,
+      "weight": 15
+    },
+    "offline": {
+      "title": "Offline functionality and dependency removal",
+      "score": 3.8,
+      "weight": 10
+    },
+    "save": {
+      "title": "Save/load integrity and persistence",
+      "score": 100.0,
+      "weight": 10
+    },
+    "compat": {
+      "title": "Compatibility and regression testing",
+      "score": 60.0,
+      "weight": 5
+    },
+    "modding": {
+      "title": "Modding, extraction and launcher functionality",
+      "score": 100.0,
+      "weight": 5
+    }
+  }
+}

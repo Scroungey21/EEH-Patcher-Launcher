@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/HealthActions.cs
-// WHAT: Reports the core version and reads the two platform benchmarks and shared restoration issues.
+// WHAT: Reports the core version, local platform benchmarks, published project summaries and shared restoration issues.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Connections/HealthEvidenceConnection.cs, launcher/Core/Rules/HealthRules.cs, launcher/Core/Shapes/HealthBenchmark.cs, launcher/Core/Shapes/HealthIssue.cs, launcher/Core/Shapes/HealthReport.cs, launcher/Core/Shapes/Install.cs
+// TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Connections/HealthEvidenceConnection.cs, launcher/Core/Rules/HealthRules.cs, launcher/Core/Shapes/HealthBenchmark.cs, launcher/Core/Shapes/HealthIssue.cs, launcher/Core/Shapes/HealthReport.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/ErrorCode.cs
 // EDIT HERE: the version number itself is <Version> in launcher/Directory.Build.props (one version for every project since Phase 6, H9); the health checks of Phase 8 join this file.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -29,12 +29,11 @@ public static class HealthActions
     public static ActionResult Read(string? path)
     {
         ActionResult detected = InstallActions.Detect(path);
-        if (!detected.Ok)
+        if (!detected.Ok && (path is not null || detected.Error?.Code != ErrorCode.InstallNotFound))
         {
             return detected;
         }
-        var install = (Install)detected.Data![InstallActions.InstallKey]!;
-        string? restoration = install.RestorationFolder;
+        string? restoration = detected.Ok ? ((Install)detected.Data![InstallActions.InstallKey]!).RestorationFolder : null;
         var benchmarkFile = HealthEvidenceConnection.Benchmark(restoration);
         var androidFile = HealthEvidenceConnection.AndroidBenchmark(restoration);
         var issuesFile = HealthEvidenceConnection.Issues(restoration);
@@ -52,9 +51,13 @@ public static class HealthActions
         var report = new HealthReport(HealthRules.State(benchmarkFile.Present, benchmark is not null),
             HealthRules.State(issuesFile.Present, issues is not null), benchmark,
             HealthRules.LedgerIsNewer(benchmark, windowsUpdated), issues ?? [],
-            HealthRules.State(androidFile.Present, android is not null), android, HealthRules.LedgerIsNewer(android, androidUpdated));
+            HealthRules.State(androidFile.Present, android is not null), android, HealthRules.LedgerIsNewer(android, androidUpdated),
+            ReadPublished("windows"), ReadPublished("android"));
         return ActionResult.Success(new Dictionary<string, object?> { [ReportKey] = report });
     }
+
+    private static HealthBenchmark? ReadPublished(string platform) => HealthEvidenceConnection.PublishedBenchmark(platform) is { } bytes
+        ? HealthRules.ReadBenchmark(bytes, platform) : null;
 
     // ===== 3. RUN: what executes when this file is used =====
     // (none: actions run only when a screen or the CLI calls them)

@@ -69,4 +69,8 @@ TALKS TO: patcher/IlPatcher/IlPatcher.csproj, OfflineHelper/EEHOffline.csproj
     <EmbeddedResource Include="Connections/UnityWorkspaceTemplate/**/*.txt" WithCulture="false"
                       LogicalName="UnityWorkspace/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup Label="Published project benchmark summaries available without an installation">
+    <EmbeddedResource Include="Connections/HealthSnapshots/*.json" WithCulture="false"
+                      LogicalName="HealthSnapshots/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

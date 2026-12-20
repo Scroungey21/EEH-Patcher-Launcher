@@ -65,17 +65,20 @@ public partial class HealthScreen : UserControl
         if (BenchmarkPlatformSwitch.SelectedKey == AndroidKey)
         {
             ShowBenchmark("Android", currentReport?.AndroidBenchmark, currentReport?.AndroidBenchmarkState,
-                currentReport?.AndroidLedgerNewerThanBenchmark == true);
+                currentReport?.AndroidLedgerNewerThanBenchmark == true, currentReport?.PublishedAndroidBenchmark);
             return;
         }
         ShowBenchmark("Windows", currentReport?.Benchmark, currentReport?.BenchmarkState,
-            currentReport?.LedgerNewerThanBenchmark == true);
+            currentReport?.LedgerNewerThanBenchmark == true, currentReport?.PublishedBenchmark);
     }
 
-    private void ShowBenchmark(string platform, HealthBenchmark? snapshot, HealthEvidenceState? state, bool newerLedger)
+    private void ShowBenchmark(string platform, HealthBenchmark? local, HealthEvidenceState? state, bool newerLedger, HealthBenchmark? published)
     {
+        HealthBenchmark? snapshot = local ?? published;
+        bool showingPublished = local is null && published is not null;
         BenchmarkGroup.IsVisible = snapshot is not null;
-        BenchmarkNotice.IsVisible = snapshot is null && state is not null;
+        BenchmarkNotice.IsVisible = local is null && state is not null;
+        StaleNotice.IsVisible = local is not null && newerLedger;
         if (snapshot is null)
         {
             CategoryRows.ItemsSource = null;
@@ -84,11 +87,17 @@ public partial class HealthScreen : UserControl
                 : $"This installation has no restoration benchmark snapshot for {platform}.";
             return;
         }
+        if (showingPublished)
+        {
+            BenchmarkNotice.Text = state == HealthEvidenceState.Invalid
+                ? $"The local {platform} benchmark is unreadable. Showing published project test results."
+                : $"No local {platform} benchmark. Showing published project test results.";
+        }
         OverallScore.Text = snapshot.Overall.ToString("0.##", CultureInfo.CurrentCulture);
         AutomationProperties.SetName(OverallScore, $"{platform} restoration score {OverallScore.Text} out of 100");
         string time = snapshot.Time.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
-        BenchmarkDetails.Text = $"Coverage {snapshot.WeightedCoverage:0.##}%. Known failures {snapshot.Failures}. Snapshot from {time}.";
-        StaleNotice.IsVisible = newerLedger;
+        string source = showingPublished ? "Published project snapshot" : "Local snapshot";
+        BenchmarkDetails.Text = $"Coverage {snapshot.WeightedCoverage:0.##}%. Known failures {snapshot.Failures}. {source} from {time}.";
         CategoryRows.ItemsSource = snapshot.Categories;
     }
 
