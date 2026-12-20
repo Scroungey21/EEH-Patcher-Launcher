@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/AndroidProfileTextureActions.cs
 // WHAT: Resolves a launcher profile's installed Android texture packages in load order before APK export.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Actions/AndroidWorkspaceTextureActions.cs, launcher/Core/Connections/ModStoreConnection.cs, launcher/Core/Rules/AndroidModRules.cs, launcher/Core/Rules/HashRules.cs, launcher/Core/Shapes/InstalledMod.cs, launcher/Core/Shapes/ModFile.cs, launcher/Core/Shapes/ModStoreFile.cs
+// TALKS TO: launcher/Core/Actions/AndroidWorkspaceTextureActions.cs, launcher/Core/Actions/WorkspaceTextureActions.cs, launcher/Core/Connections/ModStoreConnection.cs, launcher/Core/Rules/AndroidModRules.cs, launcher/Core/Rules/HashRules.cs, launcher/Core/Shapes/InstalledMod.cs, launcher/Core/Shapes/ModFile.cs, launcher/Core/Shapes/ModStoreFile.cs
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using EEH.Core.Connections;
@@ -15,7 +15,7 @@ internal static class AndroidProfileTextureActions
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     public static int Apply(IReadOnlyList<InstalledMod> mods, string? workspace, string apk, string staging)
     {
-        var winners = new Dictionary<(string Source, long Id), AndroidWorkspaceTextureActions.Edit>();
+        var winners = new Dictionary<(string Source, long Id), WorkspaceTextureActions.Edit>();
         foreach (var edit in mods.SelectMany(ReadPackage))
         {
             winners[(edit.Asset.Source, edit.Asset.PathId)] = edit;
@@ -30,7 +30,7 @@ internal static class AndroidProfileTextureActions
         return AndroidWorkspaceTextureActions.ApplyEdits(winners.Values, apk, staging);
     }
 
-    private static IReadOnlyList<AndroidWorkspaceTextureActions.Edit> ReadPackage(InstalledMod mod)
+    private static IReadOnlyList<WorkspaceTextureActions.Edit> ReadPackage(InstalledMod mod)
     {
         try
         {

@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/ToolsWording.cs
 // WHAT: User-facing text for extraction results and SDK status.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs, launcher/Core/Shapes/AssetKind.cs, launcher/Core/Shapes/ExtractKindCount.cs, launcher/Core/Shapes/ExtractProblem.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Shapes/SdkToolOrigin.cs, launcher/Core/Shapes/UnityWorkspaceExport.cs
+// TALKS TO: launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs, launcher/Core/Shapes/AssetKind.cs, launcher/Core/Shapes/ExtractKindCount.cs, launcher/Core/Shapes/ExtractProblem.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Shapes/SdkToolOrigin.cs, launcher/Core/Shapes/UnityWorkspaceExport.cs, launcher/Core/Shapes/UnityWorkspaceAuditReport.cs, launcher/Core/Shapes/UnityWorkspaceAuditEntry.cs, launcher/Core/Shapes/UnityWorkspaceFileState.cs
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using EEH.Core.Shapes;
@@ -36,8 +36,26 @@ internal static class ToolsWording
     public static string UnityWorkspaceReady(UnityWorkspaceExport workspace)
     {
         string issues = workspace.ProblemCount == 0 ? "" : $" {workspace.ProblemCount} items were skipped or could not be read.";
-        return $"Exported {workspace.AssetCount:N0} assets.{issues} Add the project in Unity Hub with Unity {workspace.EditorVersion} and open ModPreview.";
+        string browser = workspace.AssetBrowserFile is null ? "" : " Open eeh-asset-browser.html in the project folder to find assets.";
+        return $"Exported {workspace.AssetCount:N0} assets.{issues} Add the project in Unity Hub with Unity {workspace.EditorVersion} and open ModPreview.{browser}";
     }
+
+    public static string WorkspaceAuditReady(UnityWorkspaceAuditReport report) =>
+        $"Checked {report.AssetCount:N0} indexed {(report.Platform == "android" ? "Android" : "Windows")} assets. " +
+        $"{report.Content[UnityWorkspaceFileState.Unchanged]:N0} unchanged, {report.Content[UnityWorkspaceFileState.Modified]:N0} edited, " +
+        $"{report.Content[UnityWorkspaceFileState.Missing]:N0} missing, {report.Content[UnityWorkspaceFileState.Unavailable]:N0} unavailable. " +
+        $"{report.AssetCount - report.Guids[UnityWorkspaceFileState.Unchanged]:N0} Unity GUID issues.";
+
+    public static string WorkspaceChange(UnityWorkspaceAuditEntry entry) =>
+        $"{entry.Path}\nContent {StateWord(entry.ContentState)} · GUID {StateWord(entry.GuidState)}";
+
+    private static string StateWord(UnityWorkspaceFileState state) => state switch
+    {
+        UnityWorkspaceFileState.Unchanged => "unchanged",
+        UnityWorkspaceFileState.Modified => "changed",
+        UnityWorkspaceFileState.Missing => "missing",
+        _ => "unavailable",
+    };
 
     public static string SdkDetails(SdkTool tool)
     {

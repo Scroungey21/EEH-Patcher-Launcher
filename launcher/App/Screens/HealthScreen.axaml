@@ -1,12 +1,13 @@
 <!--
 FILE: launcher/App/Screens/HealthScreen.axaml
-WHAT: Shows the dated restoration benchmark, category scores and open issues.
+WHAT: Shows dated Windows or Android restoration benchmarks, category scores and shared open issues.
 ROLE: Screens
-TALKS TO: launcher/App/Screens/HealthScreen.axaml.cs, launcher/Core/Shapes/HealthCategory.cs, launcher/Core/Shapes/HealthIssue.cs
+TALKS TO: launcher/App/Screens/HealthScreen.axaml.cs, launcher/App/Design/SegmentedControl.cs, launcher/Core/Shapes/HealthCategory.cs, launcher/Core/Shapes/HealthIssue.cs
 -->
 <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:shapes="using:EEH.Core.Shapes" x:Class="EEH.Launcher.Screens.HealthScreen">
+             xmlns:shapes="using:EEH.Core.Shapes" xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.HealthScreen">
   <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
   <!-- Functions live in the code-behind. -->
   <!-- ===== 3. RUN: what executes when this file is used ===== -->
@@ -18,6 +19,8 @@ TALKS TO: launcher/App/Screens/HealthScreen.axaml.cs, launcher/Core/Shapes/Healt
               AutomationProperties.Name="Refresh health report" Margin="12,0,0,0" />
     </Grid>
     <TextBlock x:Name="RefreshStatus" Classes="status-line" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    <design:SegmentedControl x:Name="BenchmarkPlatformSwitch" HorizontalAlignment="Left"
+                             AutomationProperties.Name="Benchmark platform" />
     <Border x:Name="BenchmarkGroup" Classes="group" IsVisible="False" Padding="16">
       <StackPanel Spacing="12">
         <StackPanel Spacing="4">

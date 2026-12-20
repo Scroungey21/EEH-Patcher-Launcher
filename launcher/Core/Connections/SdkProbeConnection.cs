@@ -188,21 +188,34 @@ internal static class SdkProbeConnection
         try
         {
             using ZipArchive zip = ZipFile.OpenRead(path);
-            ZipArchiveEntry? entry = zip.GetEntry("META-INF/MANIFEST.MF");
-            if (entry is null || entry.Length > MaximumMetadata)
-            {
-                return null;
-            }
-            using Stream stream = entry.Open();
-            using var reader = new StreamReader(stream);
-            return reader.ReadToEnd().Split('\n')
-                .FirstOrDefault(line => line.StartsWith("Implementation-Version:", StringComparison.OrdinalIgnoreCase))?
-                .Split(':', 2)[1].Trim();
+            return JarEntryValue(zip, "apktool.properties", "application.version=", StringComparison.Ordinal)
+                ?? JarEntryValue(zip, "META-INF/MANIFEST.MF", "Implementation-Version:", StringComparison.OrdinalIgnoreCase);
         }
         catch (Exception problem) when (problem is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             return null;
         }
+    }
+
+    private static string? JarEntryValue(ZipArchive zip, string entryName, string prefix, StringComparison comparison)
+    {
+        ZipArchiveEntry? entry = zip.GetEntry(entryName);
+        if (entry is null || entry.Length > MaximumMetadata)
+        {
+            return null;
+        }
+
+        int length = (int)entry.Length;
+        var bytes = new byte[length + 1];
+        using Stream stream = entry.Open();
+        if (stream.ReadAtLeast(bytes, bytes.Length, false) != length)
+        {
+            return null;
+        }
+
+        string? line = System.Text.Encoding.UTF8.GetString(bytes, 0, length).TrimStart('\uFEFF').Split('\n')
+            .FirstOrDefault(line => line.StartsWith(prefix, comparison));
+        return line is not null && line[prefix.Length..].Trim() is { Length: > 0 } value ? value : null;
     }
 
     private static string? BoundedText(string path) =>

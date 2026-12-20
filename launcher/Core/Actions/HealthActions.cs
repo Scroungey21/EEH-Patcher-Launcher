@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Actions/HealthActions.cs
-// WHAT: The Health action group; for now it holds the one action Phase 0 needs, reporting the core version.
+// WHAT: Reports the core version and reads the two platform benchmarks and shared restoration issues.
 // ROLE: Actions
 // TALKS TO: launcher/Core/Shapes/ActionResult.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Connections/HealthEvidenceConnection.cs, launcher/Core/Rules/HealthRules.cs, launcher/Core/Shapes/HealthBenchmark.cs, launcher/Core/Shapes/HealthIssue.cs, launcher/Core/Shapes/HealthReport.cs, launcher/Core/Shapes/Install.cs
 // EDIT HERE: the version number itself is <Version> in launcher/Directory.Build.props (one version for every project since Phase 6, H9); the health checks of Phase 8 join this file.
@@ -36,12 +36,23 @@ public static class HealthActions
         var install = (Install)detected.Data![InstallActions.InstallKey]!;
         string? restoration = install.RestorationFolder;
         var benchmarkFile = HealthEvidenceConnection.Benchmark(restoration);
+        var androidFile = HealthEvidenceConnection.AndroidBenchmark(restoration);
         var issuesFile = HealthEvidenceConnection.Issues(restoration);
         HealthBenchmark? benchmark = benchmarkFile.Bytes is { } benchmarkBytes ? HealthRules.ReadBenchmark(benchmarkBytes) : null;
+        HealthBenchmark? android = androidFile.Bytes is { } androidBytes ? HealthRules.ReadBenchmark(androidBytes, "android") : null;
         IReadOnlyList<HealthIssue>? issues = issuesFile.Bytes is { } issuesBytes ? HealthRules.ReadOpenIssues(issuesBytes) : null;
+        var ledger = HealthEvidenceConnection.Ledger(restoration);
+        var (windowsUpdated, androidUpdated) = ledger is { } evidence
+            ? HealthRules.LatestLedgerUpdates(evidence.Tail, evidence.Whole) : default;
+        if (windowsUpdated is null && androidUpdated is null && ledger is { Whole: true })
+        {
+            // Older Windows reports could only compare the legacy ledger's file timestamp.
+            windowsUpdated = HealthEvidenceConnection.LedgerWrittenUtc(restoration);
+        }
         var report = new HealthReport(HealthRules.State(benchmarkFile.Present, benchmark is not null),
             HealthRules.State(issuesFile.Present, issues is not null), benchmark,
-            HealthRules.LedgerIsNewer(benchmark, HealthEvidenceConnection.LedgerWrittenUtc(restoration)), issues ?? []);
+            HealthRules.LedgerIsNewer(benchmark, windowsUpdated), issues ?? [],
+            HealthRules.State(androidFile.Present, android is not null), android, HealthRules.LedgerIsNewer(android, androidUpdated));
         return ActionResult.Success(new Dictionary<string, object?> { [ReportKey] = report });
     }
 

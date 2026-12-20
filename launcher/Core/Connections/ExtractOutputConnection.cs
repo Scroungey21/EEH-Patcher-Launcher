@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Connections/ExtractOutputConnection.cs
 // WHAT: The folder the user chose for an extraction (BUILD_PROMPT 5.6): its full and resolved path, its parent, creating it, its free space, the per-folder lock (a file in the temporary folder, never in the user's folder), the hash of an existing target, the write of one file (a "<name>.eeh-writing" file beside it, then a move; overwriting only when asked) and the manifest eeh-extract.json. It never deletes or moves anything of the user's: the only file it removes is its own .eeh-writing file.
 // ROLE: Connections
-// TALKS TO: launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Shapes/ExtractManifest.cs, launcher/Core/Connections/UnityAssetFileConnection.cs
+// TALKS TO: launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Shapes/ExtractManifest.cs, launcher/Core/Connections/UnityAssetFileConnection.cs, launcher/Core/Shapes/ExtractedItem.cs
 // EDIT HERE: WritingSuffix, the lock folder name and MaximumManifestBytes are the constants in SETUP; the disk-full HRESULTs are DiskFullResults.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -137,7 +137,7 @@ public static class ExtractOutputConnection
     }
 
     // The folder's manifest; null when there is none or it cannot be read (too large, not JSON).
-    public static ExtractManifest? ReadManifest(string folder, string manifestName, string? expectedHash = null)
+    public static ExtractManifest? ReadManifest(string folder, string manifestName, string? expectedHash = null, bool requireAllItems = false)
     {
         string? path = SafeTarget(folder, manifestName);
         try
@@ -148,9 +148,9 @@ public static class ExtractOutputConnection
                 return null;
             }
             ExtractManifest? manifest = JsonSerializer.Deserialize<ExtractManifest>(bytes);
-            return manifest is { Version: 1, Items: not null }
-                ? manifest with { Items = manifest.Items.Where(item => item is not null && !string.IsNullOrWhiteSpace(item.RelativePath)).ToArray() }
-                : null;
+            if (manifest is not { Version: 1, Items: not null }) return null;
+            ExtractedItem[] items = manifest.Items.Where(item => item is not null && !string.IsNullOrWhiteSpace(item.RelativePath)).ToArray();
+            return requireAllItems && items.Length != manifest.Items.Count ? null : manifest with { Items = items };
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {

@@ -1,8 +1,9 @@
 // FILE: launcher/Core/Rules/AndroidManifestRules.cs
-// WHAT: Reads package metadata from binary AndroidManifest.xml and removes specified permission declarations for offline export. Pure: no file is opened here. Names are compared in place and the string pool is never decoded as a whole.
+// WHAT: Reads package identity and declared SDK levels from binary AndroidManifest.xml and removes specified permission declarations for offline export. Pure: no file is opened here. Names are compared in place and the string pool is never decoded as a whole.
 // ROLE: Rules
 // TALKS TO: launcher/Core/Shapes/AndroidManifestFacts.cs
 // EDIT HERE: the chunk types, resource ids, the value length cap and sentences are the constants in SETUP; the format is described in launcher/ARCHITECTURE.md section 9 "binary manifest".
+// WHY LONG: identity reading, SDK diagnostics and permission handling share the same bounded binary XML primitives.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.Buffers.Binary;
@@ -30,6 +31,8 @@ public static class AndroidManifestRules
     private const uint Utf8Flag = 0x100;
     private const uint VersionCodeId = 0x0101021B;
     private const uint VersionNameId = 0x0101021C;
+    private const uint MinimumSdkId = 0x0101020C;
+    private const uint TargetSdkId = 0x01010270;
     private const byte StringType = 0x03;
     private const byte DecimalType = 0x10;
     private const byte HexType = 0x11;
@@ -56,6 +59,86 @@ public static class AndroidManifestRules
             return (null, NotBinary);
         }
         return Walk(bytes, U16(bytes, 2), (int)U32(bytes, 4));
+    }
+
+    // SDK defaults are valid only after a complete manifest has been seen. A damaged tree, duplicate
+    // declaration or nonnumeric API value leaves the affected evidence unknown.
+    // WHY LONG: a single bounded traversal verifies paired elements and the direct-child SDK declaration.
+    public static (int? MinimumSdk, int? TargetSdk) ReadSdkRequirements(byte[] bytes)
+    {
+        if (Read(bytes).Facts is null || U32(bytes, 4) != bytes.Length) return (null, null);
+
+        PoolView? pool = null;
+        uint[] map = [];
+        var elements = new Stack<(uint Space, uint Name)>();
+        (int? MinimumSdk, int? TargetSdk) requirements = (1, 1);
+        bool rootSeen = false;
+        bool sdkSeen = false;
+        for (int offset = U16(bytes, 2); offset < bytes.Length;)
+        {
+            if (ChunkAt(bytes, offset, bytes.Length) is not (ushort type, int header, int size)) return (null, null);
+            int end = offset + size;
+            int extension = offset + header;
+            if (type == PoolType && (pool = ReadPool(bytes, offset, header, size)) is null) return (null, null);
+            if (type == ResourceMapType) map = ReadResourceMap(bytes, extension, end);
+            if (type == StartElementType)
+            {
+                if (pool is not PoolView strings || extension + ElementExtensionBytes > end) return (null, null);
+                var element = (Space: U32(bytes, extension), Name: U32(bytes, extension + 4));
+                if (elements.Count == 0)
+                {
+                    if (rootSeen || element.Space != NoIndex || !Is(bytes, strings, element.Name, ManifestElement)) return (null, null);
+                    rootSeen = true;
+                }
+                if (elements.Count == 1 && element.Space == NoIndex && Is(bytes, strings, element.Name, "uses-sdk"))
+                {
+                    if (sdkSeen) return (null, null);
+                    sdkSeen = true;
+                    requirements = ReadSdkValues(bytes, extension, end, strings, map);
+                }
+                elements.Push(element);
+            }
+            else if (type == EndElementType)
+            {
+                if (extension + 8 > end || !elements.TryPop(out var element) ||
+                    element != (U32(bytes, extension), U32(bytes, extension + 4))) return (null, null);
+            }
+            offset = end;
+        }
+        return rootSeen && elements.Count == 0 ? requirements : (null, null);
+    }
+
+    private static (int? MinimumSdk, int? TargetSdk) ReadSdkValues(byte[] bytes, int extension, int end, PoolView pool, uint[] map)
+    {
+        int start = extension + U16(bytes, extension + 8);
+        int width = U16(bytes, extension + 10);
+        int count = U16(bytes, extension + 12);
+        if (start < extension + ElementExtensionBytes || width < AttributeBytes || (long)start + (long)width * count > end)
+            return (null, null);
+
+        const string minimum = "minSdkVersion";
+        const string target = "targetSdkVersion";
+        var values = new Dictionary<string, int?>(StringComparer.Ordinal);
+        for (int index = 0; index < count; index++)
+        {
+            int at = start + index * width;
+            if (!Is(bytes, pool, U32(bytes, at), AndroidNamespace)) continue;
+            uint name = U32(bytes, at + 4);
+            uint resource = name < map.Length ? map[name] : 0;
+            string? key = resource == MinimumSdkId || (resource == 0 && Is(bytes, pool, name, minimum)) ? minimum
+                : resource == TargetSdkId || (resource == 0 && Is(bytes, pool, name, target)) ? target : null;
+            if (key is not null && !values.TryAdd(key, SdkValue(bytes, at, pool))) return (null, null);
+        }
+        int? min = values.GetValueOrDefault(minimum, 1);
+        return (min, values.GetValueOrDefault(target, min));
+    }
+
+    private static int? SdkValue(byte[] bytes, int at, PoolView pool)
+    {
+        byte type = bytes[at + 15];
+        if (type is not (DecimalType or HexType or StringType)) return null;
+        string? value = ValueText(bytes, type, U32(bytes, at + 16), U32(bytes, at + 8), pool);
+        return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int api) && api > 0 ? api : null;
     }
 
     // Remove complete permission elements and retain the original pool, resource IDs and all other XML nodes.

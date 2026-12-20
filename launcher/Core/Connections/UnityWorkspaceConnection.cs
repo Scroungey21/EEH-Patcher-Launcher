@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/UnityWorkspaceConnection.cs
-// WHAT: Write the embedded Unity project template, provenance and stable asset GUIDs into a private staging folder, then move it into place.
+// WHAT: Write the embedded Unity project template, provenance, offline asset browser and stable asset GUIDs into a private staging folder, then move it into place.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Connections/ExtractOutputConnection.cs, launcher/Core/Connections/FileSystemConnection.cs, launcher/Core/Shapes/ExtractManifest.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Shapes/ExtractedItem.cs, launcher/Core/Shapes/AssetKind.cs
 
@@ -18,7 +18,10 @@ internal static class UnityWorkspaceConnection
     private const string TemplatePrefix = "UnityWorkspace/";
     private const string SourceFolder = "Assets/Extracted";
     private const string IndexName = "eeh-asset-index.json";
+    private const string BrowserName = "eeh-asset-browser.html";
+    private const string BrowserResource = TemplatePrefix + BrowserName + ".txt";
     private const string StagePrefix = ".eeh-unity-";
+    private const int MaximumMetadataBytes = 2 * 1024 * 1024;
     private const string Texture2DImporter =
         "TextureImporter:\n  serializedVersion: 13\n  textureType: 0\n  textureShape: 1\n  nPOTScale: 0\n" +
         "  maxTextureSize: 16384\n  platformSettings:\n" +
@@ -49,12 +52,43 @@ internal static class UnityWorkspaceConnection
 
     public static string IndexPath(string destination) => Path.Combine(destination, IndexName);
 
-    public static ExtractManifest? ReadIndex(string workspace, string? expectedHash = null) => ExtractOutputConnection.ReadManifest(workspace, IndexName, expectedHash);
+    public static string BrowserPath(string destination) => Path.Combine(destination, BrowserName);
+
+    public static ExtractManifest? ReadIndex(string workspace, string? expectedHash = null, bool requireAllItems = false) =>
+        ExtractOutputConnection.ReadManifest(workspace, IndexName, expectedHash, requireAllItems);
+
+    public static string ExpectedGuid(ExtractedItem item, string? platform)
+    {
+        string prefix = platform is null ? "eeh-workspace/1" : $"eeh-workspace/1/{platform}";
+        string identity = string.Create(CultureInfo.InvariantCulture, $"{prefix}/{item.Source.ToLowerInvariant()}/{item.PathId}");
+        return ExtractOutputConnection.Hash(Encoding.UTF8.GetBytes(identity))[..32];
+    }
+
+    // Missing metadata is null. Existing unreadable/blocked/invalid metadata returns a non-GUID marker.
+    // Nested references in Unity importer settings have indented guid fields and do not identify the asset.
+    public static string? ReadMetadataGuid(string workspace, string relative)
+    {
+        string? path = ExtractOutputConnection.SafeTarget(workspace, relative + ".meta");
+        if (path is null) return ExtractOutputConnection.Blocked;
+        if (Directory.Exists(path)) return "unreadable";
+        if (!File.Exists(path)) return null;
+        byte[]? bytes = ExtractOutputConnection.ReadBounded(path, MaximumMetadataBytes);
+        if (bytes is null) return "unreadable";
+        using var reader = new StringReader(Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF'));
+        string? guid = null;
+        while (reader.ReadLine() is string line)
+        {
+            if (!line.StartsWith("guid:", StringComparison.Ordinal)) continue;
+            if (guid is not null) return "unreadable";
+            guid = line[5..].Trim();
+        }
+        return guid ?? "unreadable";
+    }
 
     public static string? WriteTemplate(string staging)
     {
         Assembly assembly = typeof(UnityWorkspaceConnection).Assembly;
-        string[] resources = assembly.GetManifestResourceNames().Where(name => name.StartsWith(TemplatePrefix, StringComparison.Ordinal)).ToArray();
+        string[] resources = assembly.GetManifestResourceNames().Where(name => name.StartsWith(TemplatePrefix, StringComparison.Ordinal) && name != BrowserResource).ToArray();
         if (resources.Length == 0)
         {
             return "The launcher is missing its Unity workspace template.";
@@ -76,33 +110,44 @@ internal static class UnityWorkspaceConnection
             : "The launcher is missing the Unity preview scene or its script.";
     }
 
-    public static string? WriteAssetIndex(string staging, string assets, ExtractManifest index, string oldName, CancellationToken cancellation)
+    public static (ExtractManifest? Index, string? Problem) WriteAssetIndex(string staging, string assets, ExtractManifest index,
+        string oldName, CancellationToken cancellation)
     {
         var items = new List<ExtractedItem>(index.Items.Count);
         foreach (ExtractedItem item in index.Items)
         {
             if (cancellation.IsCancellationRequested)
             {
-                return null;
+                return (null, null);
             }
             string relative = $"{SourceFolder}/{item.RelativePath}";
             string? problem = WriteMetadata(staging, relative, item, index.Platform);
             if (problem is not null)
             {
-                return problem;
+                return (null, problem);
             }
             items.Add(item with { RelativePath = relative });
         }
         ExtractManifest relocated = index with { GameFolder = "", Items = items };
-        return ExtractOutputConnection.WriteManifest(staging, IndexName, relocated, expectedHash: null)
+        string? failure = ExtractOutputConnection.WriteManifest(staging, IndexName, relocated, expectedHash: null)
             ?? RemoveSourceIndex(Path.Combine(assets, oldName));
+        return failure is null ? (relocated, null) : (null, failure);
     }
+
+    public static string? ReadAssetBrowserTemplate()
+    {
+        using Stream? stream = typeof(UnityWorkspaceConnection).Assembly.GetManifestResourceStream(BrowserResource);
+        if (stream is null) return null;
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
+
+    public static string? WriteAssetBrowser(string staging, string html) =>
+        ExtractOutputConnection.WriteFile(staging, BrowserName, Encoding.UTF8.GetBytes(html), replace: false);
 
     private static string? WriteMetadata(string staging, string relative, ExtractedItem item, string? platform)
     {
-        string prefix = platform is null ? "eeh-workspace/1" : $"eeh-workspace/1/{platform}";
-        string identity = string.Create(CultureInfo.InvariantCulture, $"{prefix}/{item.Source.ToLowerInvariant()}/{item.PathId}");
-        string guid = ExtractOutputConnection.Hash(Encoding.UTF8.GetBytes(identity))[..32];
+        string guid = ExpectedGuid(item, platform);
         string importer = item.Kind == AssetKind.Textures ? Texture2DImporter : string.Empty;
         byte[] meta = Encoding.UTF8.GetBytes($"fileFormatVersion: 2\nguid: {guid}\n{importer}");
         return ExtractOutputConnection.WriteFile(staging, relative + ".meta", meta, replace: false);

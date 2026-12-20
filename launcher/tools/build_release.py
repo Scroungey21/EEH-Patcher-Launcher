@@ -23,9 +23,10 @@ RUNTIME = "win-x64"
 MANIFEST_NAME = "eeh-launcher-files.json"
 SUMS_NAME = "SHA256SUMS.txt"
 DROPPED_SUFFIXES = (".pdb",)
-REQUIRED_PROGRAMS = (
+REQUIRED_FILES = (
     "EEH.Launcher.exe", "eeh-core.exe", "hostfxr.dll", "Patcher/IlPatcher.dll",
     "Patcher/Helper/EEHOffline.dll", "Patcher/Android/EEHOffline.dll", "Patcher/flags.json",
+    "LICENSE", "SOURCE.txt",
 )
 VERSION_PATTERN = re.compile(r"<LauncherVersion>\s*([0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}[a-z]?)\s*</LauncherVersion>")
 HASH_BLOCK = 1024 * 1024
@@ -92,6 +93,18 @@ def copy_notices(folder):
         raise SystemExit(f"Check release notices for: {', '.join(sorted(NOTICE_PACKAGES - included))}.")
 
 
+def copy_project_license(folder, version):
+    """Include the project's license and the tagged source location with the binaries."""
+    shutil.copyfile(LAUNCHER.parent / "LICENSE", folder / "LICENSE")
+    message = (
+        "EEH Restoration Launcher v" + version + "\n"
+        "Project code is licensed under GPL-3.0-only (see LICENSE).\n"
+        f"Source for this release: https://github.com/Scroungey21/EEH-Patcher-Launcher/tree/v{version}\n"
+        "Third-party notices are included in third-party-notices/. Game files are supplied by the user.\n"
+    )
+    (folder / "SOURCE.txt").write_text(message, encoding="utf-8", newline="\n")
+
+
 def sha256_of(path):
     """Upper-case hex SHA-256 of a file, read in blocks."""
     digest = hashlib.sha256()
@@ -108,7 +121,7 @@ def write_manifest(folder, version):
         relative = path.relative_to(folder).as_posix()
         files.append({"path": relative, "sha256": sha256_of(path), "size": path.stat().st_size})
     listed = {entry["path"] for entry in files}
-    missing = [name for name in REQUIRED_PROGRAMS if name not in listed]
+    missing = [name for name in REQUIRED_FILES if name not in listed]
     if missing:
         raise SystemExit(f"The published folder lacks {', '.join(missing)}.")
     manifest = {"version": version, "files": files}
@@ -149,6 +162,7 @@ def main(arguments):
     folder = output / name
     publish(folder)
     copy_notices(folder)
+    copy_project_license(folder, version)
     unexpected = [path.relative_to(folder) for path in folder.rglob("*")
                   if path.name.lower() == "bridge" or path.suffix.lower() == ".py"]
     if unexpected:

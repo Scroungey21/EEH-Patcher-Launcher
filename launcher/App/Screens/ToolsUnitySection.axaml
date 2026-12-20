@@ -17,7 +17,7 @@ TALKS TO: launcher/App/Screens/ToolsUnitySection.axaml.cs, launcher/App/Design/S
     <TextBlock Classes="section-title" Text="Unity mod workspace" Margin="4,8,4,8" />
     <Border Classes="group">
       <StackPanel Margin="12" Spacing="8">
-        <TextBlock Classes="item-sub" TextWrapping="Wrap" Text="Export local game assets into an editable project with a preview scene." />
+        <TextBlock Classes="item-sub" TextWrapping="Wrap" Text="Export local game assets into an editable project with a preview scene, or inspect an existing workspace." />
         <design:SegmentedControl x:Name="SourcePicker" AutomationProperties.Name="Workspace source" />
         <StackPanel x:Name="AndroidFiles" Spacing="4" IsVisible="False">
           <WrapPanel>
@@ -34,11 +34,19 @@ TALKS TO: launcher/App/Screens/ToolsUnitySection.axaml.cs, launcher/App/Design/S
         <WrapPanel>
           <Button x:Name="ChooseFolder" Classes="btn" Content="Choose parent folder…" Margin="0,0,8,4" IsEnabled="False" />
           <Button x:Name="ExportButton" Classes="btn" Content="Export Unity project" Margin="0,0,8,4" IsEnabled="False" />
+          <Button x:Name="InspectButton" Classes="btn" Content="Inspect workspace…" Margin="0,0,8,4" />
           <Button x:Name="CancelButton" Classes="btn" Content="Cancel export" Margin="0,0,8,4" IsVisible="False" />
           <Button x:Name="ShowFolder" Classes="btn" Content="Show project folder" Margin="0,0,0,4" IsVisible="False" />
         </WrapPanel>
         <ProgressBar x:Name="ExportProgress" IsVisible="False" />
         <TextBlock x:Name="Status" Classes="status-line" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" IsVisible="False" />
+        <ListBox x:Name="AuditChanges" IsVisible="False" MaxHeight="240" AutomationProperties.Name="Workspace asset changes">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Classes="item-sub" Text="{Binding}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
       </StackPanel>
     </Border>
   </StackPanel>

@@ -283,8 +283,8 @@
     "banned_words": ["utils", "util", "helpers", "helper", "common", "misc", "stuff", "temp", "tmp", "new", "final", "copy", "v2"],
     "banned_words_note": "'backup' is not banned here: Backup is a domain noun (BUILD_PROMPT section 8 Shapes, section 7.6 backups folders). Logged in DECISIONS.md.",
     "min_word_length": 4,
-    "allowed_short_words": ["Id", "Cli", "App", "Eeh", "Dll", "Ui", "Io", "Ok", "Sha", "Nav", "Tag", "Mod", "Zip", "Sdk", "Apk", "Log", "Art", "Key", "Il", "Py", "Net", "Exe", "Run", "Top", "Job"],
-    "allowed_short_words_note": "Nav (NavRail), Tag (NameTag), Mod (ModManifest), Zip (zip connection), Sdk (sdk-status), Il (IlPatcher), Py (UnityPy) come from names BUILD_PROMPT fixes; Job is the Windows job object (ProcessJobConnection), a full English word that is only three letters. Matching is case-insensitive; EEH counts as Eeh.",
+    "allowed_short_words": ["Id", "Cli", "App", "Eeh", "Dll", "Ui", "Io", "Ok", "Sha", "Nav", "Tag", "Mod", "Zip", "Sdk", "Apk", "Log", "Art", "Key", "Il", "Py", "Net", "Exe", "Run", "Top", "Job", "Dxt"],
+    "allowed_short_words_note": "Nav (NavRail), Tag (NameTag), Mod (ModManifest), Zip (zip connection), Sdk (sdk-status), Il (IlPatcher), Py (UnityPy) come from names BUILD_PROMPT fixes; Job is the Windows job object (ProcessJobConnection), a full English word that is only three letters. Dxt is Unity's existing DXT1 and DXT5 texture format acronym. Matching is case-insensitive; EEH counts as Eeh.",
     "build_file_names_exempt": "Project, solution and props file names follow .NET conventions (EEH.Core.csproj, Directory.Packages.props) and are exempt from the case rule; their words are still checked against banned_words."
   }
 }

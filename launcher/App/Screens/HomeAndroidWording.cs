@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/HomeAndroidWording.cs
 // WHAT: The pure sentences of Home's Android cluster and its import sheet (BUILD_PROMPT 5.1, 5.1.1): the waiting line, the imported-build lines, the sheet's titles and bodies, the five sources' names, sub-lines, field names and picker titles, the phone rows and the reason no phone is ready, the progress step words and amounts, the result lines and the checks it states, and the replace and remove questions; sizes in decimal units ("187 MB") so the progress, the result and the remove question agree.
 // ROLE: Screens
-// TALKS TO: launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/AndroidBuild.cs, launcher/Core/Shapes/AndroidBuildFile.cs, launcher/Core/Shapes/AndroidDevice.cs, launcher/Core/Shapes/AndroidDeviceState.cs, launcher/Core/Shapes/AndroidFileRole.cs, launcher/Core/Shapes/AndroidImportOutcome.cs, launcher/Core/Shapes/AndroidSourceKind.cs, launcher/Core/Shapes/AndroidWarningKind.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/SdkTool.cs
+// TALKS TO: launcher/Core/Actions/AndroidActions.cs, launcher/Core/Shapes/AndroidBuild.cs, launcher/Core/Shapes/AndroidBuildFile.cs, launcher/Core/Shapes/AndroidDevice.cs, launcher/Core/Shapes/AndroidDeviceState.cs, launcher/Core/Shapes/AndroidFileRole.cs, launcher/Core/Shapes/AndroidImportOutcome.cs, launcher/Core/Shapes/AndroidSourceKind.cs, launcher/Core/Shapes/AndroidWarningKind.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Shapes/AndroidCompatibilityReport.cs, launcher/Core/Shapes/AndroidDeviceCompatibility.cs
 // EDIT HERE: every fixed sentence is a constant in SETUP; the warnings' own sentences come from the core (AndroidWarning.Message) and are shown as written; the step words are the core's wire values (AndroidActions.ReadingStep and the others), never repeated here.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
@@ -22,6 +22,10 @@ public static class HomeAndroidWording
     public const string ExportFailed = "The Android export could not be completed.";
     public const string AddName = "Add the Android build";
     public const string AddObbName = "Add the OBB file";
+    public const string CompatibilityWord = "Check device compatibility";
+    public const string CompatibilityTitle = "Android device compatibility";
+    public const string CompatibilityRunning = "Checking connected devices…";
+    public const string CompatibilityUnavailable = "The compatibility report is unavailable.";
     public const string SheetBody = "Choose where the build comes from. The launcher only reads your files; it never changes them.";
     public const string ImportWord = "Import";
     public const string StopWord = "Stop";
@@ -88,6 +92,56 @@ public static class HomeAndroidWording
         AndroidDeviceState.Offline => "Offline: reconnect the cable or turn USB debugging off and on",
         _ => $"Not ready ({device.StateText})",
     };
+
+    public static string CompatibilityText(AndroidCompatibilityReport report)
+    {
+        var lines = new List<string>
+        {
+            $"Build {report.VersionCode} APK native ABIs: {string.Join(", ", report.ApkAbis)}.\n" +
+            $"Minimum SDK: {SdkLevel(report.MinimumSdk)}. Target SDK: {SdkLevel(report.TargetSdk)}.",
+        };
+        if (report.DeviceCheckProblem is { } problem)
+        {
+            lines.Add(problem);
+        }
+        else if (report.Devices.Count == 0)
+        {
+            lines.Add("No connected devices were found. Connect a device with USB debugging or start an emulator, then check again.");
+        }
+        foreach (AndroidDeviceCompatibility check in report.Devices)
+        {
+            string api = check.ApiLevel is int level ? $" (API {level})" : string.Empty;
+            string status = check.AbiMatch switch
+            {
+                true => $"ABI match: {string.Join(", ", check.MatchingAbis)}.",
+                false => "No matching native ABI.",
+                null => check.Problem ?? "Device ABI support is unknown.",
+            };
+            string advertised = check.DeviceAbis.Count > 0 ? $"\nDevice ABIs: {string.Join(", ", check.DeviceAbis)}." : string.Empty;
+            lines.Add($"{PhoneName(check.Device)}{api}: {status}{advertised}\n{SdkStatus(check)}");
+        }
+        lines.Add("These are standard fresh-install checks. Other installation requirements and gameplay still need testing.");
+        return string.Join("\n\n", lines);
+    }
+
+    private static string SdkLevel(int? level) => level?.ToString(CultureInfo.InvariantCulture) ?? "unknown";
+
+    private static string SdkStatus(AndroidDeviceCompatibility check)
+    {
+        string minimum = check.MinimumSdkMet switch
+        {
+            true => "Minimum SDK met.",
+            false => "Device API is below the APK's minimum SDK.",
+            null => "Minimum SDK check unknown.",
+        };
+        string policy = check.TargetSdkPolicyMet switch
+        {
+            true => "Standard target SDK policy met.",
+            false => $"Fresh install requires target SDK {SdkLevel(check.MinimumInstallTargetSdk)} or higher.",
+            null => "Target SDK policy check unknown.",
+        };
+        return $"{minimum} {policy}";
+    }
 
     // The sentence added to the adb line when phones are listed but none is ready: "No phone is ready: SM G973F (R58M) is waiting for you: unlock ...".
     public static string? NotReadyLine(IReadOnlyList<AndroidDevice> phones)

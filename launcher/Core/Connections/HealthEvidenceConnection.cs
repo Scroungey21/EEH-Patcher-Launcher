@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/HealthEvidenceConnection.cs
-// WHAT: Reads the two bounded restoration health files and observes the test ledger timestamp.
+// WHAT: Reads bounded Windows and Android benchmark snapshots, shared issues and recent test-ledger evidence.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Connections/FileSystemConnection.cs
 
@@ -16,7 +16,19 @@ internal static class HealthEvidenceConnection
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     public static (bool Present, byte[]? Bytes) Benchmark(string? restoration) => Read(restoration, "benchmark_latest.json");
 
+    public static (bool Present, byte[]? Bytes) AndroidBenchmark(string? restoration) => Read(restoration, "benchmark_latest.android.json");
+
     public static (bool Present, byte[]? Bytes) Issues(string? restoration) => Read(restoration, "issues.json");
+
+    public static (byte[] Tail, bool Whole)? Ledger(string? restoration)
+    {
+        if (restoration is null)
+        {
+            return null;
+        }
+        var read = FileSystemConnection.ReadEnd(Path.Combine(restoration, ReportFolder, "results.jsonl"), MaximumReportBytes);
+        return read is { } evidence ? (evidence.Tail, evidence.Whole) : null;
+    }
 
     public static DateTimeOffset? LedgerWrittenUtc(string? restoration) =>
         restoration is null ? null : FileSystemConnection.WrittenUtc(Path.Combine(restoration, ReportFolder, "results.jsonl"));

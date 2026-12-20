@@ -53,5 +53,8 @@ EDIT HERE: the buttons are the concept's .btn-primary.btn-large (44 high; a plai
         </StackPanel>
       </Button>
     </StackPanel>
+    <Button x:Name="CompatibilityButton" Classes="btn" HorizontalAlignment="Left" IsVisible="False"
+            Content="Check device compatibility" AutomationProperties.Name="Check Android device compatibility"
+            AutomationProperties.HelpText="Checks native architectures and SDK requirements for connected Android devices through adb." />
   </StackPanel>
 </UserControl>

@@ -1,5 +1,5 @@
 // FILE: launcher/Core/Connections/AndroidDebugBridgeConnection.cs
-// WHAT: adb.exe, the one outside program of the phone source (BUILD_PROMPT 5.1 source 5, 5.6): the candidate adb.exe files in the search order (the given one alone; else the PATH folders, then the settings path), and one run of adb with an argument list, no window, both outputs read asynchronously, a timeout and a cancel, and a pull's progress by polling the local file's size. adb runs outside the launcher's job object; on a timeout or a cancel only this client is killed, by its own handle; kill-server is never run.
+// WHAT: adb.exe, the one outside program of the phone source (BUILD_PROMPT 5.1 source 5, 5.6): the candidate adb.exe files in the search order (the given one alone; else the PATH folders, then the settings path), and one run of adb with an argument list, no window, dedicated output readers, a timeout and a cancel, and a pull's progress by polling the local file's size. adb runs outside the launcher's job object; on a timeout or a cancel only this client is killed, by its own handle; kill-server is never run.
 // ROLE: Connections
 // TALKS TO: launcher/Core/Shapes/AndroidDebugBridgeRun.cs, launcher/Core/Shapes/SdkToolOrigin.cs, launcher/Core/Connections/DataFolderConnection.cs, launcher/Core/Connections/AndroidSourceConnection.cs, launcher/Core/Connections/FileSystemConnection.cs
 // EDIT HERE: the poll interval and the output grace are the constants in SETUP. Which commands run, and what their text means, is launcher/Core/Rules/AndroidDebugBridgeRules.cs.
@@ -20,7 +20,7 @@ public static class AndroidDebugBridgeConnection
     private const int PollMilliseconds = 100;
     private const int KillWaitMilliseconds = 2000;
     // How long to wait, after the client exits, for its output readers to reach the end. The wait ends at once when they do; the full grace is
-    // only spent when an adb server the client started keeps the pipes open. 500 ms lost output on a loaded PC (empty output with exit 0).
+    // only spent when another process retains the pipes. Dedicated readers avoid thread-pool callback starvation on a busy PC.
     private static readonly TimeSpan OutputGrace = TimeSpan.FromSeconds(5);
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
@@ -57,20 +57,17 @@ public static class AndroidDebugBridgeConnection
         using var process = new Process { StartInfo = StartInfo(program, arguments) };
         var output = new StringBuilder();
         var error = new StringBuilder();
-        // Not disposed: a reader thread may still signal after the grace (an adb server can hold the pipes open).
-        var outputEnded = new ManualResetEventSlim();
-        var errorEnded = new ManualResetEventSlim();
-        process.OutputDataReceived += (_, line) => Collect(output, outputEnded, line.Data);
-        process.ErrorDataReceived += (_, line) => Collect(error, errorEnded, line.Data);
         if (!TryStart(process, program, arguments))
         {
             return new AndroidDebugBridgeRun(-1, string.Empty, string.Empty, Started: false);
         }
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
+        StreamReader standardOutput = process.StandardOutput;
+        StreamReader standardError = process.StandardError;
+        Thread outputReader = StartReader(standardOutput, output);
+        Thread errorReader = StartReader(standardError, error);
         (bool exited, bool timedOut) = Wait(process, timeout, cancellation, tick);
-        outputEnded.Wait(OutputGrace);
-        errorEnded.Wait(OutputGrace);
+        FinishReader(outputReader, standardOutput);
+        FinishReader(errorReader, standardError);
         var run = new AndroidDebugBridgeRun(exited ? process.ExitCode : -1, TextOf(output), TextOf(error), timedOut, !exited && !timedOut);
         DataFolderConnection.AppendLogLine($"AndroidDebugBridgeConnection.Run: {program} {string.Join(' ', arguments)}: {(exited ? $"exit {run.ExitCode}" : timedOut ? "timed out, client killed" : "cancelled, client killed")}");
         return run;
@@ -94,17 +91,42 @@ public static class AndroidDebugBridgeConnection
         return start;
     }
 
-    // One output line from a reader thread; null is the end of that output.
-    private static void Collect(StringBuilder text, ManualResetEventSlim ended, string? line)
+    private static Thread StartReader(StreamReader reader, StringBuilder text)
     {
-        if (line is null)
+        var worker = new Thread(() => ReadOutput(reader, text)) { IsBackground = true };
+        worker.Start();
+        return worker;
+    }
+
+    private static void ReadOutput(StreamReader reader, StringBuilder text)
+    {
+        try
         {
-            ended.Set();
-            return;
+            using (reader)
+            {
+                while (reader.ReadLine() is string line)
+                {
+                    lock (text) text.Append(line).Append('\n');
+                }
+            }
         }
-        lock (text)
+        catch (Exception problem) when (problem is IOException or ObjectDisposedException or OperationCanceledException)
         {
-            text.Append(line).Append('\n');
+            // The client ended or the local pipe was closed after the bounded grace.
+        }
+    }
+
+    private static void FinishReader(Thread worker, StreamReader reader)
+    {
+        if (worker.Join(OutputGrace)) return;
+        try
+        {
+            // A server may still hold the remote write handle. Close only our local read handle.
+            reader.BaseStream.Dispose();
+        }
+        catch (Exception problem) when (problem is IOException or ObjectDisposedException or OperationCanceledException)
+        {
+            // The worker already completed and closed its stream.
         }
     }
 

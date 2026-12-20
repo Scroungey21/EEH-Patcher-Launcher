@@ -9,15 +9,15 @@ Build a party, head out from Riverfall, and play *Elements: Epic Heroes* offline
 ## Play
 
 - **Windows:** Point the launcher at your Steam copy, choose **Game files → Repair**, then hit **Play**. **Remove patch** puts the original game files back.
-- **Android:** Import your own 1.6.7 XAPK in **Android Builds** and [export an offline APK](launcher/ARCHITECTURE.md#export-the-offline-apk). You’ll need a device or emulator that can run 32-bit apps.
+- **Android:** Import your own 1.6.7 XAPK in **Android Builds** and [export an offline APK](launcher/ARCHITECTURE.md#export-the-offline-apk). Use the compatibility check before installing. You’ll need a device or emulator that can run 32-bit apps.
 
-The launcher can also back up saves, manage mods, and [export a Unity workspace](launcher/ARCHITECTURE.md#export-a-unity-mod-workspace) for editing assets. [Build it from source](launcher/README.md).
+The launcher can back up saves, manage mods, and [export a Unity workspace](launcher/ARCHITECTURE.md#export-a-unity-mod-workspace) for editing assets. In **Tools**, you can browse and inspect the workspace or turn edited textures into a local Windows mod or Android ZIP. [Build it from source](launcher/README.md).
 
 ## How much has been tested?
 
-![Offline benchmark, December 16, 2026. Windows scores 28.03 out of 100 with 28.87% test coverage. Android scores 16.45 out of 100 with 16.73% test coverage.](docs/media/offline-benchmark.webp)
+![Offline benchmark, December 20, 2026. Windows scores 28.03 out of 100 with 28.87% test coverage. Android scores 23.85 out of 100 with 26.24% test coverage.](docs/media/offline-benchmark.webp)
 
-The scores come from tests that passed. There’s still plenty left to try.
+The scores come from recorded tests, including earlier Android runs. There’s still plenty left to try.
 
 ## See it in action
 

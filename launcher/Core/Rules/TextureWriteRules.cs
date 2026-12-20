@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Rules/TextureWriteRules.cs
 // WHAT: Encodes edited pixels into the fixed-size image payload of a supported Unity 4 Texture2D.
 // ROLE: Rules
-// TALKS TO: launcher/Core/Rules/EricssonTextureWriteRules.cs, launcher/Core/Rules/PowerTextureRules.cs, launcher/Core/Rules/TextureDecodeRules.cs, launcher/Core/Shapes/TextureObject.cs, launcher/Core/Shapes/RgbaImage.cs
+// TALKS TO: launcher/Core/Rules/DxtTextureWriteRules.cs, launcher/Core/Rules/EricssonTextureWriteRules.cs, launcher/Core/Rules/PowerTextureRules.cs, launcher/Core/Rules/TextureDecodeRules.cs, launcher/Core/Shapes/TextureObject.cs, launcher/Core/Shapes/RgbaImage.cs
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.Buffers.Binary;
@@ -61,7 +61,7 @@ public static class TextureWriteRules
     }
 
     private static bool CanEncodeCompressed(int format) =>
-        EricssonTextureWriteRules.CanEncode(format) || PowerTextureRules.CanEncode(format);
+        DxtTextureWriteRules.CanEncode(format) || EricssonTextureWriteRules.CanEncode(format) || PowerTextureRules.CanEncode(format);
 
     private static int WriteLevel(TextureObject texture, RgbaImage image, RgbaImage? reference, byte[] output, int offset)
     {
@@ -77,6 +77,10 @@ public static class TextureWriteRules
         if (PowerTextureRules.CanEncode(texture.Format))
         {
             PowerTextureRules.WriteLevel(image, reference, source, destination, opaque: texture.Format == 32);
+        }
+        else if (DxtTextureWriteRules.CanEncode(texture.Format))
+        {
+            DxtTextureWriteRules.WriteLevel(image, reference, source, destination, fullAlpha: texture.Format == 12);
         }
         else
         {
@@ -168,5 +172,5 @@ public static class TextureWriteRules
     }
 
     // ===== 3. RUN: what executes when this file is used =====
-    // AndroidWorkspaceTextureActions validates the original layout before encoding.
+    // WorkspaceTextureActions validates the original layout before encoding.
 }

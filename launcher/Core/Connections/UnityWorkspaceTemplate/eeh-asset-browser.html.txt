@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Elements – Workspace assets</title>
+  <style>
+    :root {
+      font-family: system-ui, sans-serif;
+      color: #e7e8e3;
+      background: #101416;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 88rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem); }
+    header { border-bottom: 1px solid #384044; padding-bottom: 1.3rem; }
+    h1 { font-size: clamp(1.6rem, 4vw, 2.5rem); margin: 0 0 .3rem; font-weight: 650; letter-spacing: -.025em; }
+    p { margin: 0; }
+    .muted { color: #afb9bb; }
+    .toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem) minmax(11rem, 16rem); gap: .8rem; margin: 1.4rem 0; }
+    label { display: grid; gap: .4rem; font-weight: 600; }
+    input, select, button { font: inherit; border: 1px solid #4c5b61; border-radius: .45rem; color: inherit; background: #1c2427; padding: .65rem .8rem; }
+    input { width: 100%; min-width: 0; }
+    input::placeholder { color: #9ea9aa; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; }
+    button:not(:disabled):hover { border-color: #d5b678; background: #252e30; }
+    :focus-visible { outline: 2px solid #d5b678; outline-offset: 2px; }
+    .summary { position: sticky; top: 0; z-index: 1; background: #101416; padding: .7rem 0; display: flex; align-items: center; justify-content: space-between; gap: .7rem; margin: .1rem 0; flex-wrap: wrap; }
+    .paging { display: flex; align-items: center; gap: .5rem; }
+    .paging span { min-width: 5rem; text-align: center; }
+    .table-wrap { overflow-x: auto; border: 1px solid #384044; border-radius: .6rem; }
+    table { border-collapse: collapse; width: 100%; min-width: 51rem; text-align: left; }
+    th { color: #d5b678; font-weight: 650; background: #20282b; }
+    th, td { padding: .8rem 1rem; vertical-align: top; border-bottom: 1px solid #313b3f; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:nth-child(even) { background: #151c1f; }
+    .asset { width: 44%; }
+    .file-size { white-space: nowrap; text-align: right; }
+    .asset-name { display: block; font-weight: 650; overflow-wrap: anywhere; }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; overflow-wrap: anywhere; }
+    .path { display: block; color: #b0c5c6; margin-top: .25rem; }
+    .source { overflow-wrap: anywhere; }
+    .object { display: block; color: #afb9bb; margin-top: .25rem; }
+    details { margin-top: .35rem; color: #afb9bb; font-size: .85rem; }
+    summary { cursor: pointer; width: fit-content; }
+    details code { display: block; width: fit-content; padding-top: .25rem; }
+    #empty { text-align: center; padding: 2rem 1rem; color: #afb9bb; }
+    footer { color: #afb9bb; font-size: .87rem; margin-top: 1rem; }
+    @media (max-width: 42rem) { .toolbar { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Workspace assets</h1>
+      <p id="platform" class="muted"></p>
+    </header>
+    <div class="toolbar">
+      <label for="search">Find assets
+        <input type="search" id="search" placeholder="Name, path, id:123 for an exact ID, or hash" autocomplete="off">
+      </label>
+      <label for="kind">Asset type
+        <select id="kind"><option value="">All types</option></select>
+      </label>
+      <label for="source">Source container
+        <select id="source"><option value="">All containers</option></select>
+      </label>
+    </div>
+    <div class="summary">
+      <p id="count" role="status" aria-live="polite"></p>
+      <nav class="paging" aria-label="Asset result pages">
+        <button type="button" id="previous">Previous</button>
+        <span id="page"></span>
+        <button type="button" id="next">Next</button>
+      </nav>
+    </div>
+    <div class="table-wrap" tabindex="0" aria-label="Asset inventory, scroll horizontally when needed">
+      <table aria-label="Exported assets">
+        <thead><tr>
+          <th scope="col" class="asset">Asset / Unity path</th>
+          <th scope="col">Type</th>
+          <th scope="col">Source / object ID</th>
+          <th scope="col">Format / details</th>
+          <th scope="col" class="file-size">File size</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="empty" hidden>No assets match your search.</p>
+    </div>
+    <footer>The index describes the original extraction. Open the matching path in the Unity Project window. Keep the JSON index and Unity .meta files with your workspace.</footer>
+    <noscript><p>Enable JavaScript to search this local inventory, or open eeh-asset-index.json.</p></noscript>
+  </main>
+  <script id="asset-data" type="application/json">__EEH_ASSET_DATA__</script>
+  <script>
+    "use strict";
+    const data = JSON.parse(document.getElementById("asset-data").textContent);
+    const elements = Object.fromEntries(["platform", "search", "kind", "source", "count", "page", "previous", "next", "rows", "empty"]
+      .map(id => [id, document.getElementById(id)]));
+    const typeNames = { textures: "Texture", audio: "Audio", models: "Model", text: "Text", fonts: "Font" };
+    const platform = data.platform === "android" ? "Android" : "Windows";
+    elements.platform.textContent = platform + " · Source Unity " + (data.unity || "unknown");
+    const pageSize = 50;
+    let page = 0;
+    let matches = [];
+
+    const entries = data.items.map(item => ({ item, searchText: [item.name, item.kind, item.path, item.source, item.pathId,
+      item.format, item.sha256].filter(value => value != null).join(" ").toLowerCase() }));
+    for (const kind of Object.keys(typeNames)) {
+      if (entries.some(entry => entry.item.kind === kind)) {
+        const option = document.createElement("option");
+        option.value = kind;
+        option.textContent = typeNames[kind];
+        elements.kind.append(option);
+      }
+    }
+    for (const source of [...new Set(entries.map(entry => entry.item.source))].filter(Boolean).sort()) {
+      const option = document.createElement("option");
+      option.value = source;
+      option.textContent = source;
+      elements.source.append(option);
+    }
+
+    function node(tag, text, className) {
+      const result = document.createElement(tag);
+      if (text != null) result.textContent = String(text);
+      if (className) result.className = className;
+      return result;
+    }
+
+    function detailsOf(item) {
+      const parts = [];
+      if (item.format) parts.push(item.format);
+      if (item.width != null && item.height != null) parts.push(item.width + " × " + item.height);
+      if (item.vertices != null) parts.push(item.vertices.toLocaleString() + " vertices");
+      return parts.join(" · ") || "—";
+    }
+
+    function rowOf(item) {
+      const row = node("tr");
+      const asset = node("td", null, "asset");
+      asset.append(node("span", item.name || "Unnamed asset", "asset-name"), node("code", item.path, "path"));
+      const hash = node("details");
+      hash.append(node("summary", "SHA-256"), node("code", item.sha256));
+      asset.append(hash);
+      const source = node("td", item.source, "source");
+      source.append(node("code", item.pathId, "object"));
+      const bytes = node("td", item.size.toLocaleString() + " B", "file-size");
+      row.append(asset, node("td", typeNames[item.kind] || item.kind), source, node("td", detailsOf(item)), bytes);
+      return row;
+    }
+
+    function render() {
+      const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+      page = Math.min(page, pages - 1);
+      const start = page * pageSize;
+      const rows = matches.slice(start, start + pageSize).map(entry => rowOf(entry.item));
+      elements.rows.replaceChildren(...rows);
+      elements.empty.hidden = matches.length !== 0;
+      const number = value => value.toLocaleString();
+      elements.count.textContent = matches.length === 0 ? "0 of " + number(entries.length) + " assets" :
+        number(start + 1) + "–" + number(start + rows.length) + " of " + number(matches.length) +
+        " matching assets (" + number(entries.length) + " exported)";
+      elements.page.textContent = number(page + 1) + " / " + number(pages);
+      elements.previous.disabled = page === 0;
+      elements.next.disabled = page + 1 >= pages;
+    }
+
+    function search() {
+      const terms = elements.search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const kind = elements.kind.value;
+      const source = elements.source.value;
+      matches = entries.filter(entry => (!kind || entry.item.kind === kind) && (!source || entry.item.source === source) &&
+        terms.every(term => term.startsWith("id:") ? entry.item.pathId === term.slice(3) : entry.searchText.includes(term)));
+      page = 0;
+      render();
+    }
+
+    elements.search.addEventListener("input", search);
+    elements.kind.addEventListener("change", search);
+    elements.source.addEventListener("change", search);
+    elements.previous.addEventListener("click", () => { if (page > 0) { page--; render(); } });
+    elements.next.addEventListener("click", () => { if (page + 1 < Math.ceil(matches.length / pageSize)) { page++; render(); } });
+    search();
+  </script>
+</body>
+</html>

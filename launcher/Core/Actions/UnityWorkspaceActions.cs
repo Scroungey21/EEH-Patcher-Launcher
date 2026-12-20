@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/UnityWorkspaceActions.cs
 // WHAT: Validate a new Unity workspace destination, stage the asset export and template, and publish them together.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Actions/AssetExtractActions.cs, launcher/Core/Actions/AssetExtractRun.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Rules/ExtractPlanRules.cs, launcher/Core/Connections/AndroidUnityAssetsConnection.cs, launcher/Core/Connections/ZipArchiveConnection.cs, launcher/Core/Connections/ExtractOutputConnection.cs, launcher/Core/Connections/UnityWorkspaceConnection.cs, launcher/Core/Shapes/UnityWorkspaceArguments.cs, launcher/Core/Shapes/UnityWorkspaceExport.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/AssetExtraction.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ExistingFilePolicy.cs, launcher/Core/Shapes/ExtractArguments.cs, launcher/Core/Shapes/ExtractManifest.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/ProgressLine.cs
+// TALKS TO: launcher/Core/Actions/AssetExtractActions.cs, launcher/Core/Actions/AssetExtractRun.cs, launcher/Core/Actions/InstallActions.cs, launcher/Core/Rules/ExtractPlanRules.cs, launcher/Core/Connections/AndroidUnityAssetsConnection.cs, launcher/Core/Connections/ZipArchiveConnection.cs, launcher/Core/Connections/ExtractOutputConnection.cs, launcher/Core/Connections/UnityWorkspaceConnection.cs, launcher/Core/Shapes/UnityWorkspaceArguments.cs, launcher/Core/Shapes/UnityWorkspaceExport.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/AssetExtraction.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ExistingFilePolicy.cs, launcher/Core/Shapes/ExtractArguments.cs, launcher/Core/Shapes/ExtractManifest.cs, launcher/Core/Shapes/Install.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Rules/UnityAssetBrowserRules.cs
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using EEH.Core.Connections;
@@ -145,11 +145,13 @@ public static class UnityWorkspaceActions
             return Failed("The source install did not provide any exportable assets.");
         }
         progress?.Report(new ProgressLine("Indexing the Unity workspace", 0, index.Items.Count));
-        string? problem = UnityWorkspaceConnection.WriteAssetIndex(staging, assets, index, ExtractPlanRules.ManifestFileName, cancellation);
+        var (relocated, problem) = UnityWorkspaceConnection.WriteAssetIndex(staging, assets, index, ExtractPlanRules.ManifestFileName, cancellation);
         if (cancellation.IsCancellationRequested)
         {
             return Cancelled();
         }
+        problem ??= WriteAssetBrowser(staging, relocated!);
+        if (cancellation.IsCancellationRequested) return Cancelled();
         problem ??= UnityWorkspaceConnection.Publish(staging, destination);
         if (problem is not null)
         {
@@ -157,8 +159,16 @@ public static class UnityWorkspaceActions
         }
         progress?.Report(new ProgressLine("Unity workspace ready", index.Items.Count, index.Items.Count));
         var result = new UnityWorkspaceExport(destination, UnityWorkspaceConnection.IndexPath(destination), UnityWorkspaceConnection.EditorVersion,
-            index.Items.Count, extraction.Problems, extraction.ProblemCount);
+            index.Items.Count, extraction.Problems, extraction.ProblemCount, UnityWorkspaceConnection.BrowserPath(destination));
         return ActionResult.Success(new Dictionary<string, object?> { [WorkspaceKey] = result });
+    }
+
+    private static string? WriteAssetBrowser(string staging, ExtractManifest index)
+    {
+        string? template = UnityWorkspaceConnection.ReadAssetBrowserTemplate();
+        string? html = template is null ? null : UnityAssetBrowserRules.Render(template, index);
+        return html is null ? "The launcher is missing its asset browser template."
+            : UnityWorkspaceConnection.WriteAssetBrowser(staging, html);
     }
 
     private static ActionResult Failed(string problem) => ActionResult.Failure(ErrorCode.ExtractWriteFailed, problem);

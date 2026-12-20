@@ -1,0 +1,39 @@
+<!--
+FILE: launcher/App/Screens/ToolsTextureModSection.axaml
+WHAT: Choose a local Unity workspace and prepare a Windows local mod or Android texture ZIP.
+ROLE: Screens
+TALKS TO: launcher/App/Screens/ToolsTextureModSection.axaml.cs, launcher/App/Design/SegmentedControl.cs
+-->
+<!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:EEH.Launcher.Design"
+             x:Class="EEH.Launcher.Screens.ToolsTextureModSection">
+  <!-- ===== 2. FUNCTIONS: reusable pieces, called by this file or others ===== -->
+  <!-- Functions live in the code-behind. -->
+
+  <!-- ===== 3. RUN: what executes when this file is used ===== -->
+  <StackPanel>
+    <TextBlock Classes="section-title" Text="Create texture mod" Margin="4,8,4,8" />
+    <Border Classes="group">
+      <StackPanel Margin="12" Spacing="8">
+        <design:SegmentedControl x:Name="PlatformPicker" AutomationProperties.Name="Texture mod platform" />
+        <TextBlock x:Name="Instructions" Classes="item-sub" TextWrapping="Wrap" />
+        <Button x:Name="ChooseWorkspace" Classes="btn" Content="Choose workspace…" HorizontalAlignment="Left" />
+        <TextBlock x:Name="WorkspaceLine" Classes="item-sub" Text="Choose an exported Unity workspace." TextWrapping="Wrap" />
+        <TextBlock Classes="item-title" Text="Mod name" />
+        <TextBox x:Name="ModName" PlaceholderText="My texture pack" AutomationProperties.Name="Texture mod name" />
+        <TextBlock Classes="item-title" Text="Mod ID" />
+        <TextBox x:Name="ModId" PlaceholderText="com.author.texture-pack" AutomationProperties.Name="Texture mod ID" />
+        <TextBlock Classes="item-title" Text="Version" />
+        <TextBox x:Name="ModVersion" Text="1.0.0" AutomationProperties.Name="Texture mod version" />
+        <WrapPanel>
+          <Button x:Name="CreateButton" Classes="btn" Content="Create mod ZIP…" Margin="0,0,8,4" IsEnabled="False" />
+          <Button x:Name="CancelButton" Classes="btn" Content="Cancel packaging" Margin="0,0,8,4" IsVisible="False" />
+        </WrapPanel>
+        <ProgressBar x:Name="PackageProgress" IsVisible="False" />
+        <TextBlock x:Name="Status" Classes="status-line" TextWrapping="Wrap" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

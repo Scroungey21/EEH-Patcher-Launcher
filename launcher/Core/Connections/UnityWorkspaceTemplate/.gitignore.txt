@@ -18,3 +18,4 @@
 /Assets/Extracted/
 /Assets/Extracted.meta
 /eeh-asset-index.json
+/eeh-asset-browser.html

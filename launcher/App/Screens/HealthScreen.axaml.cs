@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/HealthScreen.axaml.cs
 // WHAT: Loads and renders diagnostic evidence without blocking the desktop or manufacturing a score.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/HealthScreen.axaml, launcher/Core/Actions/HealthActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/HealthBenchmark.cs, launcher/Core/Shapes/HealthEvidenceState.cs, launcher/Core/Shapes/HealthReport.cs
+// TALKS TO: launcher/App/Screens/HealthScreen.axaml, launcher/App/Design/SegmentedControl.cs, launcher/Core/Actions/HealthActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/HealthBenchmark.cs, launcher/Core/Shapes/HealthEvidenceState.cs, launcher/Core/Shapes/HealthReport.cs
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using System.Globalization;
@@ -14,7 +14,10 @@ namespace EEH.Launcher.Screens;
 
 public partial class HealthScreen : UserControl
 {
+    private const string WindowsKey = "windows";
+    private const string AndroidKey = "android";
     private int generation;
+    private HealthReport? currentReport;
 
     public Func<string?, ActionResult> ReadAction { get; set; } = HealthActions.Read;
     public string? InstallFolder { get; set; }
@@ -24,6 +27,9 @@ public partial class HealthScreen : UserControl
     public HealthScreen()
     {
         InitializeComponent();
+        BenchmarkPlatformSwitch.AddSegment(WindowsKey, "Windows", null);
+        BenchmarkPlatformSwitch.AddSegment(AndroidKey, "Android", null);
+        BenchmarkPlatformSwitch.SelectionChanged += (_, _) => ShowSelectedBenchmark();
         RefreshButton.Click += (_, _) => _ = RefreshAsync();
     }
 
@@ -46,14 +52,27 @@ public partial class HealthScreen : UserControl
 
     private void ShowReport(HealthReport? report, string? problem)
     {
-        ShowBenchmark(report?.Benchmark, report?.BenchmarkState, report?.LedgerNewerThanBenchmark == true);
+        currentReport = report;
+        ShowSelectedBenchmark();
         ShowIssues(report);
         RefreshStatus.Text = report?.IssuesState == HealthEvidenceState.Available
             ? $"Health report refreshed. {report.OpenIssues.Count} open {(report.OpenIssues.Count == 1 ? "issue" : "issues")}."
             : report is not null ? "Health report refreshed." : problem ?? "The restoration report is unavailable.";
     }
 
-    private void ShowBenchmark(HealthBenchmark? snapshot, HealthEvidenceState? state, bool newerLedger)
+    private void ShowSelectedBenchmark()
+    {
+        if (BenchmarkPlatformSwitch.SelectedKey == AndroidKey)
+        {
+            ShowBenchmark("Android", currentReport?.AndroidBenchmark, currentReport?.AndroidBenchmarkState,
+                currentReport?.AndroidLedgerNewerThanBenchmark == true);
+            return;
+        }
+        ShowBenchmark("Windows", currentReport?.Benchmark, currentReport?.BenchmarkState,
+            currentReport?.LedgerNewerThanBenchmark == true);
+    }
+
+    private void ShowBenchmark(string platform, HealthBenchmark? snapshot, HealthEvidenceState? state, bool newerLedger)
     {
         BenchmarkGroup.IsVisible = snapshot is not null;
         BenchmarkNotice.IsVisible = snapshot is null && state is not null;
@@ -61,12 +80,12 @@ public partial class HealthScreen : UserControl
         {
             CategoryRows.ItemsSource = null;
             BenchmarkNotice.Text = state == HealthEvidenceState.Invalid
-                ? "The saved benchmark is unreadable. Health can show a score when a valid snapshot is available."
-                : "This installation has no restoration benchmark snapshot.";
+                ? $"The saved {platform} benchmark is unreadable. Health can show a score when a valid snapshot is available."
+                : $"This installation has no restoration benchmark snapshot for {platform}.";
             return;
         }
         OverallScore.Text = snapshot.Overall.ToString("0.##", CultureInfo.CurrentCulture);
-        AutomationProperties.SetName(OverallScore, $"Restoration score {OverallScore.Text} out of 100");
+        AutomationProperties.SetName(OverallScore, $"{platform} restoration score {OverallScore.Text} out of 100");
         string time = snapshot.Time.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
         BenchmarkDetails.Text = $"Coverage {snapshot.WeightedCoverage:0.##}%. Known failures {snapshot.Failures}. Snapshot from {time}.";
         StaleNotice.IsVisible = newerLedger;

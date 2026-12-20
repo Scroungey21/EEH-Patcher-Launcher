@@ -14,7 +14,8 @@ public sealed record UnityWorkspaceExport(
     [property: JsonPropertyName("editorVersion")] string EditorVersion,
     [property: JsonPropertyName("assetCount")] int AssetCount,
     [property: JsonPropertyName("problems")] IReadOnlyList<ExtractProblem> Problems,
-    [property: JsonPropertyName("problemCount")] int ProblemCount)
+    [property: JsonPropertyName("problemCount")] int ProblemCount,
+    [property: JsonPropertyName("assetBrowserFile")] string? AssetBrowserFile = null)
 {
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // (none: a record only)
