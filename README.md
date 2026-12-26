@@ -9,7 +9,7 @@ Build a party, head out from Riverfall, and play *Elements: Epic Heroes* offline
 ## Play
 
 - **Windows:** Point the launcher at your Steam copy, choose **Game files → Repair**, then hit **Play**. **Remove patch** puts the original game files back.
-- **Android:** Import your own 1.6.7 XAPK in **Android Builds** and [export an offline APK](launcher/ARCHITECTURE.md#export-the-offline-apk). Use the compatibility check before installing. You’ll need a device or emulator that can run 32-bit apps.
+- **Android:** Import your own 1.6.7 XAPK in **Android Builds** and [export an offline APK](launcher/ARCHITECTURE.md#export-the-offline-apk). You can check device compatibility right in the export form. You’ll need a device or emulator that can run 32-bit apps.
 
 The launcher can back up saves, manage mods, and [export a Unity workspace](launcher/ARCHITECTURE.md#export-a-unity-mod-workspace) for editing assets. In **Tools**, you can browse and inspect the workspace or turn edited textures into a local Windows mod or Android ZIP. [Build it from source](launcher/README.md).
 

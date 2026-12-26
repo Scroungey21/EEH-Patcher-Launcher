@@ -121,11 +121,8 @@ public partial class HomeAndroidSection : UserControl
         CompatibilityButton.Content = HomeAndroidWording.CompatibilityRunning;
         try
         {
-            var arguments = new AndroidCompatibilityArguments(entry.Build.VersionCode);
-            ActionResult result = await Task.Run(() => ActionResult.Guarded(() => CompatibilityAction(arguments), HomeAndroidWording.StoppedSentence));
+            string body = await ReadCompatibilityAsync(entry.Build.VersionCode);
             if (generation != loadGeneration || !IsVisible || sheet.IsOpen) return;
-            string body = result.Data?.GetValueOrDefault(AndroidCompatibilityActions.ReportKey) is AndroidCompatibilityReport report
-                ? HomeAndroidWording.CompatibilityText(report) : result.Error?.Message ?? HomeAndroidWording.CompatibilityUnavailable;
             var reportText = new TextBlock { Text = body, Classes = { "sheet-body" }, Margin = new Avalonia.Thickness(0, 12, 0, 0) };
             Task shown = sheet.PresentAsync(HomeAndroidWording.CompatibilityTitle, string.Empty, reportText,
                 HomeAndroidWording.DoneWord, sheet.Confirm, _ => sheet.Finish());
@@ -139,10 +136,21 @@ public partial class HomeAndroidSection : UserControl
         }
     }
 
+    private async Task<string> ReadCompatibilityAsync(int versionCode)
+    {
+        var arguments = new AndroidCompatibilityArguments(versionCode);
+        ActionResult result = await Task.Run(() => ActionResult.Guarded(() => CompatibilityAction(arguments), HomeAndroidWording.StoppedSentence));
+        return result.Data?.GetValueOrDefault(AndroidCompatibilityActions.ReportKey) is AndroidCompatibilityReport report
+            ? HomeAndroidWording.CompatibilityText(report) : result.Error?.Message ?? HomeAndroidWording.CompatibilityUnavailable;
+    }
+
     private async Task OpenExportAsync()
     {
         if (ImportSheet is not { IsOpen: false } sheet || ExportableBuild() is not { } entry) return;
-        var form = new HomeAndroidExportSection();
+        var form = new HomeAndroidExportSection
+        {
+            ReadCompatibility = () => ReadCompatibilityAsync(entry.Build.VersionCode),
+        };
         bool done = false;
         form.InputsChanged += (_, _) => sheet.SetConfirmEnabled(LastExport.IsCompleted && form.Ready);
         Task shown = sheet.PresentAsync(HomeAndroidWording.ExportWord, HomeAndroidWording.ExportBody, form,

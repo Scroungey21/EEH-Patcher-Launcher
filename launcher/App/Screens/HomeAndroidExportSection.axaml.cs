@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/HomeAndroidExportSection.axaml.cs
-// WHAT: Reads the Android export sheet fields and clears its passphrases when a signing run starts or the sheet closes.
+// WHAT: Runs the optional preflight, reads the Android export fields, and clears passphrases when signing starts or the sheet closes.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/HomeAndroidExportSection.axaml, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/AndroidExportArguments.cs, launcher/Core/Shapes/ProfileEntry.cs
+// TALKS TO: launcher/App/Screens/HomeAndroidExportSection.axaml, launcher/App/Screens/HomeAndroidWording.cs, launcher/Core/Actions/ProfilesActions.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/AndroidExportArguments.cs, launcher/Core/Shapes/ProfileEntry.cs
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia.Controls;
@@ -25,11 +25,14 @@ public partial class HomeAndroidExportSection : UserControl
         foreach (var input in new[] { DestinationBox, BuildToolsBox, JavaBox, KeyStoreBox, AliasBox, StorePasswordBox })
             input.TextChanged += (_, _) => InputsChanged?.Invoke(this, EventArgs.Empty);
         ChooseWorkspace.Click += async (_, _) => await ChooseWorkspaceAsync();
+        CompatibilityButton.Click += (_, _) => LastCompatibility = CheckCompatibilityAsync();
         ProfileBox.ItemsSource = new[] { new ProfileChoice(null, "No mods") };
         ProfileBox.SelectedIndex = 0;
     }
 
     public event EventHandler? InputsChanged;
+    public Func<Task<string>>? ReadCompatibility { get; init; }
+    public Task LastCompatibility { get; private set; } = Task.CompletedTask;
     public Control FirstStop => DestinationBox;
     public bool Ready => !string.IsNullOrWhiteSpace(DestinationBox.Text) && !string.IsNullOrWhiteSpace(BuildToolsBox.Text) &&
         !string.IsNullOrWhiteSpace(JavaBox.Text) && !string.IsNullOrWhiteSpace(KeyStoreBox.Text) &&
@@ -39,6 +42,25 @@ public partial class HomeAndroidExportSection : UserControl
         new(version, DestinationBox.Text?.Trim(), BuildToolsBox.Text?.Trim(), JavaBox.Text?.Trim(),
             KeyStoreBox.Text?.Trim(), AliasBox.Text?.Trim(), EmbedExpansionBox.IsChecked == true, WorkspaceBox.Text?.Trim(),
             (ProfileBox.SelectedItem as ProfileChoice)?.Id);
+
+    private async Task CheckCompatibilityAsync()
+    {
+        if (ReadCompatibility is not { } read || !CompatibilityButton.IsEnabled)
+        {
+            return;
+        }
+        CompatibilityButton.IsEnabled = false;
+        CompatibilityReport.Text = HomeAndroidWording.CompatibilityRunning;
+        CompatibilityReport.IsVisible = true;
+        try
+        {
+            CompatibilityReport.Text = await read();
+        }
+        finally
+        {
+            CompatibilityButton.IsEnabled = true;
+        }
+    }
 
     public async Task LoadProfilesAsync(Func<ActionResult> listProfiles)
     {

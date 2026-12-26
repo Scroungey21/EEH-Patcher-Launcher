@@ -1,6 +1,6 @@
 <!--
 FILE: launcher/App/Screens/HomeAndroidExportSection.axaml
-WHAT: The Android export sheet's output path, signing tools, keystore and passphrases.
+WHAT: The Android export sheet's device compatibility check, output path and signing fields.
 ROLE: Screens
 TALKS TO: launcher/App/Screens/HomeAndroidExportSection.axaml.cs
 -->
@@ -16,6 +16,12 @@ TALKS TO: launcher/App/Screens/HomeAndroidExportSection.axaml.cs
       <StackPanel Spacing="3">
         <TextBlock Text="New output folder" />
         <TextBox x:Name="DestinationBox" AutomationProperties.Name="New output folder" />
+      </StackPanel>
+      <StackPanel Spacing="3">
+        <Button x:Name="CompatibilityButton" Classes="btn" HorizontalAlignment="Left"
+                Content="Check device compatibility" AutomationProperties.Name="Check Android device compatibility for export" />
+        <TextBlock x:Name="CompatibilityReport" Classes="sheet-body" IsVisible="False"
+                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </StackPanel>
       <CheckBox x:Name="EmbedExpansionBox" Content="Include the expansion in the APK" />
       <StackPanel Spacing="3">

@@ -118,11 +118,19 @@ public static class HomeAndroidWording
                 null => check.Problem ?? "Device ABI support is unknown.",
             };
             string advertised = check.DeviceAbis.Count > 0 ? $"\nDevice ABIs: {string.Join(", ", check.DeviceAbis)}." : string.Empty;
-            lines.Add($"{PhoneName(check.Device)}{api}: {status}{advertised}\n{SdkStatus(check)}");
+            lines.Add($"{PhoneName(check.Device)}{api}: {CompatibilityVerdict(check)}\n{status}{advertised}\n{SdkStatus(check)}");
         }
         lines.Add("These are standard fresh-install checks. Other installation requirements and gameplay still need testing.");
         return string.Join("\n\n", lines);
     }
+
+    private static string CompatibilityVerdict(AndroidDeviceCompatibility check) =>
+        (check.AbiMatch, check.MinimumSdkMet, check.TargetSdkPolicyMet) switch
+        {
+            (true, true, true) => "Fresh-install preflight passed.",
+            (false, _, _) or (_, false, _) or (_, _, false) => "Fresh-install preflight failed.",
+            _ => "Fresh-install preflight incomplete.",
+        };
 
     private static string SdkLevel(int? level) => level?.ToString(CultureInfo.InvariantCulture) ?? "unknown";
 
