@@ -15,13 +15,13 @@ The launcher can back up saves, manage mods, and [export a Unity workspace](laun
 
 ## How much has been tested?
 
-![Offline benchmark, December 20, 2026. Windows scores 28.03 out of 100 with 28.87% test coverage. Android scores 23.85 out of 100 with 26.24% test coverage.](docs/media/offline-benchmark.webp)
+![Offline benchmark, December 26, 2026. Windows scores 28.03 out of 100 with 28.87% test coverage. Android scores 26.07 out of 100 with 29.73% test coverage.](docs/media/offline-benchmark.webp)
 
-The scores come from recorded tests, including earlier Android runs. You can find them in the launcher’s Health screen, too. There’s still plenty left to try.
+On Android, we tested the tutorial, saving sound settings, and quitting. Health shows the dated snapshot bundled with the launcher.
 
 ## See it in action
 
-<img src="docs/media/launcher-tour.gif" width="820" alt="Full launcher tour showing Home, Game files, Saves and profiles, Mods, Gameplay and graphics, Tools and Unity export, Health, Logs, Settings, and the Android import and offline APK export screens.">
+<img src="docs/media/launcher-tour.gif" width="820" alt="Full launcher tour covering Home, Game files, Saves and profiles, Mods, and Gameplay and graphics. It also shows Tools and Unity export, Health, Logs, Settings, and Android import and offline APK export.">
 
 <details>
 <summary>Watch a village texture mod</summary>
