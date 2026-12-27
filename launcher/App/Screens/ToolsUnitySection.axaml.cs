@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/ToolsUnitySection.axaml.cs
 // WHAT: Pick a Windows or Android source and workspace location, run the cancellable Unity export, and reveal the finished project folder.
 // ROLE: Screens
-// TALKS TO: launcher/App/Design/SegmentedControl.cs, launcher/App/Screens/ToolsUnitySection.axaml, launcher/App/Screens/ToolsWording.cs, launcher/Core/Actions/UnityWorkspaceActions.cs, launcher/Core/Actions/AssetViewerActions.cs, launcher/Core/Shapes/UnityWorkspaceArguments.cs, launcher/Core/Shapes/UnityWorkspaceExport.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Actions/UnityWorkspaceAuditActions.cs, launcher/Core/Shapes/UnityWorkspaceAuditArguments.cs, launcher/Core/Shapes/UnityWorkspaceAuditReport.cs
+// TALKS TO: launcher/App/Design/SegmentedControl.cs, launcher/App/Screens/ToolsUnitySection.axaml, launcher/App/Screens/ToolsWording.cs, launcher/Core/Actions/UnityWorkspaceActions.cs, launcher/Core/Actions/AssetViewerActions.cs, launcher/Core/Shapes/UnityWorkspaceArguments.cs, launcher/Core/Shapes/UnityWorkspaceExport.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Actions/UnityWorkspaceAuditActions.cs, launcher/Core/Shapes/UnityWorkspaceAuditArguments.cs, launcher/Core/Shapes/UnityWorkspaceAuditReport.cs, launcher/Core/Shapes/UnityWorkspaceFileState.cs
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using Avalonia.Controls;
@@ -143,7 +143,7 @@ public partial class ToolsUnitySection : UserControl
         exportedFolder = null;
         ShowChanges(null);
         ExportProgress.Value = 0;
-        ShowStatus("Inspecting the workspace asset index…");
+        ShowStatus("Inspecting the Unity workspace…");
         RefreshControls();
         var progress = new Progress<ProgressLine>(line => UpdateProgress(cancellation, line));
         ActionResult result = await Task.Run(() => ActionResult.Guarded(() => AuditAction(new(folder), progress, cancellation.Token),
@@ -159,8 +159,13 @@ public partial class ToolsUnitySection : UserControl
 
     private void ShowChanges(UnityWorkspaceAuditReport? report)
     {
-        AuditChanges.ItemsSource = report?.Changes.Select(ToolsWording.WorkspaceChange).ToArray();
-        AuditChanges.IsVisible = report?.Changes.Count > 0;
+        string[] rows = report is null ? [] : (report.ProjectFiles ?? [])
+            .Where(file => file.State != UnityWorkspaceFileState.Unchanged)
+            .Select(ToolsWording.WorkspaceProjectChange)
+            .Concat(report.Changes.Select(ToolsWording.WorkspaceChange))
+            .ToArray();
+        AuditChanges.ItemsSource = rows;
+        AuditChanges.IsVisible = rows.Length > 0;
     }
 
     private void Cancel()

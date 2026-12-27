@@ -1,7 +1,7 @@
 // FILE: launcher/Core/Actions/UnityWorkspaceAuditActions.cs
-// WHAT: Compare every indexed asset and its expected Unity GUID against an existing user-selected workspace.
+// WHAT: Compare indexed assets, their Unity GUIDs, and the project setup files in a user-selected workspace.
 // ROLE: Actions
-// TALKS TO: launcher/Core/Connections/ExtractOutputConnection.cs, launcher/Core/Connections/UnityWorkspaceConnection.cs, launcher/Core/Rules/UnityWorkspaceAuditRules.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ExtractManifest.cs, launcher/Core/Shapes/ExtractedItem.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/UnityWorkspaceAuditArguments.cs, launcher/Core/Shapes/UnityWorkspaceAuditEntry.cs, launcher/Core/Shapes/UnityWorkspaceAuditReport.cs, launcher/Core/Shapes/UnityWorkspaceFileState.cs
+// TALKS TO: launcher/Core/Connections/ExtractOutputConnection.cs, launcher/Core/Connections/UnityWorkspaceConnection.cs, launcher/Core/Rules/UnityWorkspaceAuditRules.cs, launcher/Core/Shapes/ActionResult.cs, launcher/Core/Shapes/ErrorCode.cs, launcher/Core/Shapes/ExtractManifest.cs, launcher/Core/Shapes/ExtractedItem.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/UnityWorkspaceAuditArguments.cs, launcher/Core/Shapes/UnityWorkspaceAuditEntry.cs, launcher/Core/Shapes/UnityWorkspaceAuditReport.cs, launcher/Core/Shapes/UnityWorkspaceFileState.cs, launcher/Core/Shapes/UnityWorkspaceProjectFile.cs
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using EEH.Core.Connections;
@@ -14,6 +14,7 @@ public static class UnityWorkspaceAuditActions
 {
     public const string ReportKey = "workspaceAudit";
     private const string Step = "checking indexed assets";
+    private const string ProjectStep = "checking project files";
 
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     public static ActionResult Inspect(UnityWorkspaceAuditArguments arguments, IProgress<ProgressLine>? progress, CancellationToken cancellation)
@@ -44,9 +45,28 @@ public static class UnityWorkspaceAuditActions
             int done = position + 1;
             if (done % 32 == 0 || done == index.Items.Count) progress?.Report(new ProgressLine(Step, done, index.Items.Count));
         }
-        if (cancellation.IsCancellationRequested) return Cancelled();
-        var report = new UnityWorkspaceAuditReport(workspace, index.Platform ?? "windows", index.Items.Count, content, guids, changes);
+        IReadOnlyList<UnityWorkspaceProjectFile>? project = InspectProject(workspace, progress, cancellation);
+        if (project is null || cancellation.IsCancellationRequested) return Cancelled();
+        var report = new UnityWorkspaceAuditReport(workspace, index.Platform ?? "windows", index.Items.Count, content, guids, changes, project);
         return ActionResult.Success(new Dictionary<string, object?> { [ReportKey] = report });
+    }
+
+    private static IReadOnlyList<UnityWorkspaceProjectFile>? InspectProject(string workspace,
+        IProgress<ProgressLine>? progress, CancellationToken cancellation)
+    {
+        if (cancellation.IsCancellationRequested) return null;
+        IReadOnlyDictionary<string, string> baseline = UnityWorkspaceConnection.ProjectTemplateHashes();
+        var files = new List<UnityWorkspaceProjectFile>(baseline.Count);
+        progress?.Report(new ProgressLine(ProjectStep, 0, baseline.Count));
+        foreach ((string path, string expected) in baseline)
+        {
+            if (cancellation.IsCancellationRequested) return null;
+            string? hash = ExtractOutputConnection.ExistingSha256(workspace, path);
+            files.Add(new UnityWorkspaceProjectFile(path, UnityWorkspaceAuditRules.Compare(hash, expected), expected,
+                UnityWorkspaceAuditRules.IsHex(hash, 64) ? hash : null));
+        }
+        progress?.Report(new ProgressLine(ProjectStep, files.Count, baseline.Count));
+        return files;
     }
 
     private static UnityWorkspaceAuditEntry InspectAsset(string workspace, ExtractedItem item, string? platform)

@@ -40,7 +40,7 @@ TALKS TO: launcher/App/Screens/ToolsUnitySection.axaml.cs, launcher/App/Design/S
         </WrapPanel>
         <ProgressBar x:Name="ExportProgress" IsVisible="False" />
         <TextBlock x:Name="Status" Classes="status-line" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" IsVisible="False" />
-        <ListBox x:Name="AuditChanges" IsVisible="False" MaxHeight="240" AutomationProperties.Name="Workspace asset changes">
+        <ListBox x:Name="AuditChanges" IsVisible="False" MaxHeight="240" AutomationProperties.Name="Workspace inspection changes">
           <ListBox.ItemTemplate>
             <DataTemplate>
               <TextBlock Classes="item-sub" Text="{Binding}" TextWrapping="Wrap" />

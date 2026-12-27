@@ -7,6 +7,7 @@
 using System.Globalization;
 using System.IO;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using EEH.Core.Shapes;
 
@@ -88,14 +89,14 @@ internal static class UnityWorkspaceConnection
     public static string? WriteTemplate(string staging)
     {
         Assembly assembly = typeof(UnityWorkspaceConnection).Assembly;
-        string[] resources = assembly.GetManifestResourceNames().Where(name => name.StartsWith(TemplatePrefix, StringComparison.Ordinal) && name != BrowserResource).ToArray();
+        string[] resources = TemplateResources(assembly).ToArray();
         if (resources.Length == 0)
         {
             return "The launcher is missing its Unity workspace template.";
         }
         foreach (string resource in resources)
         {
-            string path = resource[TemplatePrefix.Length..^4].Replace('\\', '/');
+            string path = TemplatePath(resource);
             using Stream source = assembly.GetManifestResourceStream(resource)!;
             using var content = new MemoryStream();
             source.CopyTo(content);
@@ -109,6 +110,30 @@ internal static class UnityWorkspaceConnection
             ? null
             : "The launcher is missing the Unity preview scene or its script.";
     }
+
+    public static IReadOnlyDictionary<string, string> ProjectTemplateHashes()
+    {
+        Assembly assembly = typeof(UnityWorkspaceConnection).Assembly;
+        var hashes = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (string resource in TemplateResources(assembly))
+        {
+            string path = TemplatePath(resource);
+            if (!path.StartsWith("Assets/", StringComparison.Ordinal) &&
+                !path.StartsWith("Packages/", StringComparison.Ordinal) &&
+                !path.StartsWith("ProjectSettings/", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            using Stream source = assembly.GetManifestResourceStream(resource)!;
+            hashes.Add(path, Convert.ToHexStringLower(SHA256.HashData(source)));
+        }
+        return hashes;
+    }
+
+    private static IEnumerable<string> TemplateResources(Assembly assembly) => assembly.GetManifestResourceNames()
+        .Where(name => name.StartsWith(TemplatePrefix, StringComparison.Ordinal) && name != BrowserResource);
+
+    private static string TemplatePath(string resource) => resource[TemplatePrefix.Length..^4].Replace('\\', '/');
 
     public static (ExtractManifest? Index, string? Problem) WriteAssetIndex(string staging, string assets, ExtractManifest index,
         string oldName, CancellationToken cancellation)

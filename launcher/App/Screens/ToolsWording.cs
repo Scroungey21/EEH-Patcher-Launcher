@@ -1,7 +1,7 @@
 // FILE: launcher/App/Screens/ToolsWording.cs
 // WHAT: User-facing text for extraction results and SDK status.
 // ROLE: Screens
-// TALKS TO: launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs, launcher/Core/Shapes/AssetKind.cs, launcher/Core/Shapes/ExtractKindCount.cs, launcher/Core/Shapes/ExtractProblem.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Shapes/SdkToolOrigin.cs, launcher/Core/Shapes/UnityWorkspaceExport.cs, launcher/Core/Shapes/UnityWorkspaceAuditReport.cs, launcher/Core/Shapes/UnityWorkspaceAuditEntry.cs, launcher/Core/Shapes/UnityWorkspaceFileState.cs
+// TALKS TO: launcher/App/Screens/ToolsScreen.axaml, launcher/App/Screens/ToolsScreen.axaml.cs, launcher/Core/Shapes/AssetKind.cs, launcher/Core/Shapes/ExtractKindCount.cs, launcher/Core/Shapes/ExtractProblem.cs, launcher/Core/Shapes/ProgressLine.cs, launcher/Core/Shapes/SdkTool.cs, launcher/Core/Shapes/SdkToolOrigin.cs, launcher/Core/Shapes/UnityWorkspaceExport.cs, launcher/Core/Shapes/UnityWorkspaceAuditReport.cs, launcher/Core/Shapes/UnityWorkspaceAuditEntry.cs, launcher/Core/Shapes/UnityWorkspaceFileState.cs, launcher/Core/Shapes/UnityWorkspaceProjectFile.cs
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
 using EEH.Core.Shapes;
@@ -44,7 +44,21 @@ internal static class ToolsWording
         $"Checked {report.AssetCount:N0} indexed {(report.Platform == "android" ? "Android" : "Windows")} assets. " +
         $"{report.Content[UnityWorkspaceFileState.Unchanged]:N0} unchanged, {report.Content[UnityWorkspaceFileState.Modified]:N0} edited, " +
         $"{report.Content[UnityWorkspaceFileState.Missing]:N0} missing, {report.Content[UnityWorkspaceFileState.Unavailable]:N0} unavailable. " +
-        $"{report.AssetCount - report.Guids[UnityWorkspaceFileState.Unchanged]:N0} Unity GUID issues.";
+        $"{report.AssetCount - report.Guids[UnityWorkspaceFileState.Unchanged]:N0} Unity GUID issues." + ProjectFileSummary(report.ProjectFiles);
+
+    private static string ProjectFileSummary(IReadOnlyList<UnityWorkspaceProjectFile>? files)
+    {
+        if (files is null || files.Count == 0) return "";
+        int edited = files.Count(file => file.State == UnityWorkspaceFileState.Modified);
+        int missing = files.Count(file => file.State == UnityWorkspaceFileState.Missing);
+        int unavailable = files.Count(file => file.State == UnityWorkspaceFileState.Unavailable);
+        return edited + missing + unavailable == 0
+            ? " Project files match the export template."
+            : $" Project files include {edited:N0} changed, {missing:N0} missing and {unavailable:N0} unavailable.";
+    }
+
+    public static string WorkspaceProjectChange(UnityWorkspaceProjectFile file) =>
+        $"{file.Path}\nProject file {StateWord(file.State)}";
 
     public static string WorkspaceChange(UnityWorkspaceAuditEntry entry) =>
         $"{entry.Path}\nContent {StateWord(entry.ContentState)} · GUID {StateWord(entry.GuidState)}";
