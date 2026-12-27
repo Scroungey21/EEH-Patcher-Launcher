@@ -14,7 +14,9 @@ public sealed record AndroidCompatibilityReport(
     [property: JsonPropertyName("devices")] IReadOnlyList<AndroidDeviceCompatibility> Devices,
     [property: JsonPropertyName("deviceCheckProblem")] string? DeviceCheckProblem,
     [property: JsonPropertyName("minimumSdk")] int? MinimumSdk = null,
-    [property: JsonPropertyName("targetSdk")] int? TargetSdk = null)
+    [property: JsonPropertyName("targetSdk")] int? TargetSdk = null,
+    [property: JsonPropertyName("unverifiedApkAbis"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<string>? UnverifiedApkAbis = null)
 {
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // (none: a record only)

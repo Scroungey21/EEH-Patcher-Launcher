@@ -1,10 +1,12 @@
 // FILE: launcher/Core/Connections/AndroidArchiveConnection.cs
-// WHAT: The APK and XAPK archives (ZIP files) of an Android import, read only (BUILD_PROMPT 5.1 sources 1-4): the entry list as the central directory declares it, the text of a small entry (manifest.json), the streamed and hashed extraction of one entry into the import folder with its CRC-32 checked, and the bytes of an APK's AndroidManifest.xml. The ZIP reading itself is launcher/Core/Connections/ZipArchiveConnection.cs (Phase 6 generalised it); this file keeps the Android names and sentences.
+// WHAT: The APK and XAPK archives (ZIP files) of an Android import, read only (BUILD_PROMPT 5.1 sources 1-4): the entry list as the central directory declares it, the text of a small entry (manifest.json), the streamed and hashed extraction of one entry into the import folder with its CRC-32 checked, and the manifest and native library header prefixes of an APK. The ZIP reading itself is launcher/Core/Connections/ZipArchiveConnection.cs (Phase 6 generalised it); this file keeps the Android names and sentences.
 // ROLE: Connections
-// TALKS TO: launcher/Core/Shapes/ArchiveEntry.cs, launcher/Core/Shapes/TransferOutcome.cs, launcher/Core/Connections/ZipArchiveConnection.cs
+// TALKS TO: launcher/Core/Shapes/ArchiveEntry.cs, launcher/Core/Shapes/TransferOutcome.cs, launcher/Core/Connections/ZipArchiveConnection.cs, launcher/Core/Connections/AndroidSourceConnection.cs
 // EDIT HERE: the manifest entry name and the Android sentences are the constants in SETUP.
 
 // ===== 1. SETUP: imports, settings, connections, tools =====
+using System.IO;
+using System.IO.Compression;
 using System.Text;
 using EEH.Core.Shapes;
 
@@ -20,6 +22,44 @@ public static class AndroidArchiveConnection
     // ===== 2. FUNCTIONS: reusable pieces, called by this file or others =====
     // Every entry (name exactly as stored, length, compressed length); null with the reason when the file is not a readable ZIP.
     public static (IReadOnlyList<ArchiveEntry>? Entries, string? Problem) ListEntries(string zipPath) => ZipArchiveConnection.ListEntries(zipPath);
+
+    // Bounded prefixes only. An unreadable entry remains in the result with an empty prefix.
+    internal static (IReadOnlyList<(string Abi, byte[] Header)>? Headers, string? Problem) ReadNativeLibraryHeaders(
+        string apkPath, Func<string, string?> identifyAbi, int headerBytes)
+    {
+        try
+        {
+            using ZipArchive archive = ZipArchiveConnection.Open(apkPath);
+            var headers = new List<(string Abi, byte[] Header)>();
+            foreach (ZipArchiveEntry entry in archive.Entries)
+            {
+                if (identifyAbi(entry.FullName) is { } abi) headers.Add((abi, ReadHeader(entry, headerBytes)));
+            }
+
+            return (headers, null);
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return (null, AndroidSourceConnection.ReadProblemOf(problem, ZipArchiveConnection.NotReadable));
+        }
+    }
+
+    private static byte[] ReadHeader(ZipArchiveEntry entry, int headerBytes)
+    {
+        if (entry.IsEncrypted) return [];
+
+        try
+        {
+            using Stream library = entry.Open();
+            byte[] header = new byte[headerBytes];
+            int length = library.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
+            return length == header.Length ? header : header[..length];
+        }
+        catch (Exception problem) when (problem is IOException or InvalidDataException)
+        {
+            return [];
+        }
+    }
 
     // The UTF-8 text of one entry no longer than maximumBytes; null with the reason otherwise.
     public static (string? Text, string? Problem) ReadEntryText(string zipPath, string entryName, int maximumBytes)
@@ -41,5 +81,5 @@ public static class AndroidArchiveConnection
     }
 
     // ===== 3. RUN: what executes when this file is used =====
-    // (none: called by launcher/Core/Actions/AndroidSourceActions.cs and launcher/Core/Actions/AndroidPhoneActions.cs)
+    // (called by launcher/Core/Actions/AndroidSourceActions.cs, launcher/Core/Actions/AndroidPhoneActions.cs and launcher/Core/Actions/AndroidCompatibilityActions.cs)
 }

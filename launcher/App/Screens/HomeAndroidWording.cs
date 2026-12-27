@@ -95,11 +95,16 @@ public static class HomeAndroidWording
 
     public static string CompatibilityText(AndroidCompatibilityReport report)
     {
+        string verified = report.ApkAbis.Count > 0 ? string.Join(", ", report.ApkAbis) : "none verified";
         var lines = new List<string>
         {
-            $"Build {report.VersionCode} APK native ABIs: {string.Join(", ", report.ApkAbis)}.\n" +
+            $"Build {report.VersionCode} APK native ABIs: {verified}.\n" +
             $"Minimum SDK: {SdkLevel(report.MinimumSdk)}. Target SDK: {SdkLevel(report.TargetSdk)}.",
         };
+        if (report.UnverifiedApkAbis is { Count: > 0 } unverified)
+        {
+            lines.Add($"APK library headers could not be verified for {string.Join(", ", unverified)}.");
+        }
         if (report.DeviceCheckProblem is { } problem)
         {
             lines.Add(problem);
@@ -108,20 +113,22 @@ public static class HomeAndroidWording
         {
             lines.Add("No connected devices were found. Connect a device with USB debugging or start an emulator, then check again.");
         }
-        foreach (AndroidDeviceCompatibility check in report.Devices)
-        {
-            string api = check.ApiLevel is int level ? $" (API {level})" : string.Empty;
-            string status = check.AbiMatch switch
-            {
-                true => $"ABI match: {string.Join(", ", check.MatchingAbis)}.",
-                false => "No matching native ABI.",
-                null => check.Problem ?? "Device ABI support is unknown.",
-            };
-            string advertised = check.DeviceAbis.Count > 0 ? $"\nDevice ABIs: {string.Join(", ", check.DeviceAbis)}." : string.Empty;
-            lines.Add($"{PhoneName(check.Device)}{api}: {CompatibilityVerdict(check)}\n{status}{advertised}\n{SdkStatus(check)}");
-        }
+        lines.AddRange(report.Devices.Select(CompatibilityDeviceText));
         lines.Add("These are standard fresh-install checks. Other installation requirements and gameplay still need testing.");
         return string.Join("\n\n", lines);
+    }
+
+    private static string CompatibilityDeviceText(AndroidDeviceCompatibility check)
+    {
+        string api = check.ApiLevel is int level ? $" (API {level})" : string.Empty;
+        string status = check.AbiMatch switch
+        {
+            true => $"ABI match: {string.Join(", ", check.MatchingAbis)}.",
+            false => "No matching native ABI.",
+            null => check.Problem ?? "Device ABI support is unknown.",
+        };
+        string advertised = check.DeviceAbis.Count > 0 ? $"\nDevice ABIs: {string.Join(", ", check.DeviceAbis)}." : string.Empty;
+        return $"{PhoneName(check.Device)}{api}: {CompatibilityVerdict(check)}\n{status}{advertised}\n{SdkStatus(check)}";
     }
 
     private static string CompatibilityVerdict(AndroidDeviceCompatibility check) =>

@@ -1,13 +1,13 @@
 {
   "platform": "windows",
-  "time": "2026-12-27T00:23:25+00:00",
-  "overall": 29.03,
-  "weighted_coverage": 30.71,
+  "time": "2026-12-27T02:43:54+00:00",
+  "overall": 29.87,
+  "weighted_coverage": 31.53,
   "failures": 0,
   "categories": {
     "core": {
       "title": "Core gameplay and stability",
-      "score": 33.3,
+      "score": 37.5,
       "weight": 20
     },
     "quests": {

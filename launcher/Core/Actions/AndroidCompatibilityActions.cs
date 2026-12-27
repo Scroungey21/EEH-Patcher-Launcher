@@ -22,7 +22,7 @@ public static class AndroidCompatibilityActions
         {
             return ActionResult.Failure(ErrorCode.InvalidArgument, "Choose the imported Android version to check.");
         }
-        var (abis, sdk, failure) = ReadPackage(version);
+        var (native, sdk, failure) = ReadPackage(version);
         if (failure is not null)
         {
             return failure;
@@ -30,60 +30,65 @@ public static class AndroidCompatibilityActions
         SdkTool adb = AndroidPhoneActions.FindAdb(arguments.Adb);
         if (!adb.Found)
         {
-            return Report(version, abis!, sdk, [], AndroidDebugBridgeRules.NotFound);
+            return Report(version, native, sdk, [], AndroidDebugBridgeRules.NotFound);
         }
         var listed = AndroidPhoneActions.ListDevices(adb.Path!, CancellationToken.None);
         if (listed.Devices is null)
         {
-            return Report(version, abis!, sdk, [], listed.Failure?.Error?.Message ?? "The device list could not be read.");
+            return Report(version, native, sdk, [], listed.Failure?.Error?.Message ?? "The device list could not be read.");
         }
         var devices = listed.Devices.Where(device => arguments.Serial is null || device.Serial == arguments.Serial).ToArray();
-        var checks = devices.Select(device => CheckDevice(adb.Path!, device, abis!, sdk)).ToArray();
+        var checks = devices.Select(device => CheckDevice(adb.Path!, device, native, sdk)).ToArray();
         string? problem = devices.Length == 0 && arguments.Serial is not null ? "The selected device is not listed by adb." : null;
-        return Report(version, abis!, sdk, checks, problem);
+        return Report(version, native, sdk, checks, problem);
     }
 
-    private static (IReadOnlyList<string>? Abis, (int? MinimumSdk, int? TargetSdk) Sdk, ActionResult? Failure) ReadPackage(int version)
+    private static ((IReadOnlyList<string> Verified, IReadOnlyList<string> Unverified) Native,
+        (int? MinimumSdk, int? TargetSdk) Sdk, ActionResult? Failure) ReadPackage(int version)
     {
         using IDisposable? held = AndroidFolderConnection.LockImports();
         if (held is null)
         {
-            return (null, default, ActionResult.Failure(ErrorCode.OperationInProgress, "The Android library is busy."));
+            return (default, default, ActionResult.Failure(ErrorCode.OperationInProgress, "The Android library is busy."));
         }
         string folder = AndroidFolderConnection.BuildFolder(version);
         AndroidBuild? build = AndroidFolderConnection.ReadBuild(folder, out bool unreadable);
         if (build is null)
         {
-            return (null, default, ActionResult.Failure(unreadable ? ErrorCode.AndroidSourceInvalid : ErrorCode.NotFound, "The imported Android build could not be read."));
+            return (default, default, ActionResult.Failure(unreadable ? ErrorCode.AndroidSourceInvalid : ErrorCode.NotFound, "The imported Android build could not be read."));
         }
         // The offline export currently preserves the native libraries of the single supported base APK.
         if (build.VersionCode != version || !AndroidExportActions.CanExport(build) || !AndroidFolderConnection.StoredFilesMatch(folder, build))
         {
-            return (null, default, ActionResult.Failure(ErrorCode.AndroidSourceInvalid, "Import the supported Android 1.6.7 APK and its original expansion before checking devices."));
+            return (default, default, ActionResult.Failure(ErrorCode.AndroidSourceInvalid, "Import the supported Android 1.6.7 APK and its original expansion before checking devices."));
         }
         string apk = AndroidFolderConnection.PathInside(folder, "base.apk");
-        var (entries, problem) = AndroidArchiveConnection.ListEntries(apk);
-        IReadOnlyList<string> abis = entries is null ? [] : AndroidCompatibilityRules.ApkAbis(entries);
-        if (abis.Count == 0) return (null, default, ActionResult.Failure(ErrorCode.AndroidSourceInvalid,
-            problem ?? "No recognized native library directories were found in the imported APK."));
+        var (headers, problem) = AndroidArchiveConnection.ReadNativeLibraryHeaders(apk,
+            AndroidCompatibilityRules.LibraryAbi, AndroidCompatibilityRules.MaximumElfHeaderBytes);
+        if (headers is null || headers.Count == 0)
+        {
+            return (default, default, ActionResult.Failure(ErrorCode.AndroidSourceInvalid,
+                problem ?? "No recognized native library directories were found in the imported APK."));
+        }
         var (manifest, _) = AndroidArchiveConnection.ReadManifestBytes(apk, AndroidManifestRules.MaximumBytes);
         var sdk = manifest is not null ? AndroidManifestRules.ReadSdkRequirements(manifest) : default;
-        return (abis, sdk, null);
+        return (AndroidCompatibilityRules.InspectNativeAbis(headers), sdk, null);
     }
 
-    private static AndroidDeviceCompatibility CheckDevice(string adb, AndroidDevice device, IReadOnlyList<string> abis,
-        (int? MinimumSdk, int? TargetSdk) requirements)
+    private static AndroidDeviceCompatibility CheckDevice(string adb, AndroidDevice device,
+        (IReadOnlyList<string> Verified, IReadOnlyList<string> Unverified) native, (int? MinimumSdk, int? TargetSdk) requirements)
     {
         if (device.State != AndroidDeviceState.Ready)
         {
-            return AndroidCompatibilityRules.Compare(device, null, abis, null, $"The device is {device.StateText}.");
+            return AndroidCompatibilityRules.Compare(device, null, native.Verified, null, $"The device is {device.StateText}.");
         }
         string? advertised = ReadProperty(adb, device, "ro.product.cpu.abilist");
         IReadOnlyList<string>? supported = advertised == string.Empty ? LegacyAbis(adb, device) : AndroidCompatibilityRules.DeviceAbis(advertised);
         string? sdk = ReadProperty(adb, device, "ro.build.version.sdk");
         int? api = int.TryParse(sdk, NumberStyles.None, CultureInfo.InvariantCulture, out int value) && value > 0 ? value : null;
-        return AndroidCompatibilityRules.Compare(device, api, abis, supported,
-            supported is null ? "The device did not return a recognized ABI list." : null, requirements.MinimumSdk, requirements.TargetSdk);
+        return AndroidCompatibilityRules.Compare(device, api, native.Verified, supported,
+            supported is null ? "The device did not return a recognized ABI list." : null,
+            requirements.MinimumSdk, requirements.TargetSdk, native.Unverified);
     }
 
     private static IReadOnlyList<string>? LegacyAbis(string adb, AndroidDevice device)
@@ -101,9 +106,13 @@ public static class AndroidCompatibilityActions
         return run is { Started: true, ExitCode: 0, TimedOut: false, Cancelled: false } ? run.Output.Trim() : null;
     }
 
-    private static ActionResult Report(int version, IReadOnlyList<string> abis, (int? MinimumSdk, int? TargetSdk) sdk,
-        IReadOnlyList<AndroidDeviceCompatibility> devices, string? problem) =>
-        ActionResult.Success(new Dictionary<string, object?> { [ReportKey] = new AndroidCompatibilityReport(version, abis, devices, problem, sdk.MinimumSdk, sdk.TargetSdk) });
+    private static ActionResult Report(int version, (IReadOnlyList<string> Verified, IReadOnlyList<string> Unverified) native,
+        (int? MinimumSdk, int? TargetSdk) sdk, IReadOnlyList<AndroidDeviceCompatibility> devices, string? problem) =>
+        ActionResult.Success(new Dictionary<string, object?>
+        {
+            [ReportKey] = new AndroidCompatibilityReport(version, native.Verified, devices, problem, sdk.MinimumSdk, sdk.TargetSdk,
+                native.Unverified.Count == 0 ? null : native.Unverified),
+        });
 
     // ===== 3. RUN: what executes when this file is used =====
     // The Home compatibility button and eeh-core android-compatibility call Check on demand.
