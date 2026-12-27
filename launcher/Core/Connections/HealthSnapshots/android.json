@@ -1,8 +1,8 @@
 {
   "platform": "android",
-  "time": "2026-12-27T02:45:54+00:00",
-  "overall": 26.91,
-  "weighted_coverage": 31.4,
+  "time": "2026-12-27T10:59:29+00:00",
+  "overall": 28.91,
+  "weighted_coverage": 33.4,
   "failures": 0,
   "categories": {
     "core": {
@@ -32,7 +32,7 @@
     },
     "save": {
       "title": "Save/load integrity and persistence",
-      "score": 80.0,
+      "score": 100.0,
       "weight": 10
     },
     "compat": {

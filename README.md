@@ -17,7 +17,7 @@ The launcher can back up saves, manage mods, and [export a Unity workspace](laun
 
 ![Offline benchmark, December 27, 2026. Windows scores 29.87 out of 100 with 31.53% test coverage. Android scores 28.91 out of 100 with 33.40% test coverage.](docs/media/offline-benchmark.webp)
 
-On Android 11 x86, a guest save survived a restart. Clearing app storage sent the game back to the tutorial. Health shows the benchmark bundled with each release.
+On Android 11 x86, a guest save survived a restart. Clearing app storage sent the game back to the tutorial. Open **Health** in [v0.0.9g](../../releases/tag/v0.0.9g) to see both scores.
 
 ## See it in action
 
