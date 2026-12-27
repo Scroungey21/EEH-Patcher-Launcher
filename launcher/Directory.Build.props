@@ -8,8 +8,8 @@ EDIT HERE: the two lines LauncherVersion and Version, at every phase stop and ev
 <Project>
   <!-- ===== 1. SETUP: imports, settings, connections, tools ===== -->
   <PropertyGroup>
-    <LauncherVersion>0.0.9d</LauncherVersion>
-    <Version>0.0.9.4</Version>
+    <LauncherVersion>0.0.9e</LauncherVersion>
+    <Version>0.0.9.5</Version>
     <InformationalVersion>$(LauncherVersion)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>

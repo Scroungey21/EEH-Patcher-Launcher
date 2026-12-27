@@ -16,7 +16,7 @@ public static class HomeAndroidWording
     public const string WaitingLine = "Waiting for the Android build. Add it from an APK, an XAPK, separate files, a folder or your phone so it can be inspected, patched and tested. Windows keeps working meanwhile.";
     public const string PatchLine = "Offline export supports Android 1.6.7 with its main OBB.";
     public const string ExportWord = "Export offline APK";
-    public const string ExportBody = "Sign with a local key. Include the expansion for a single installable APK.";
+    public const string ExportBody = "Include the expansion for a single APK. Android won't replace the publisher's app with a locally signed APK. Use a separate emulator or device to keep the original.";
     public const string ExportRunning = "Building and signing the APK…";
     public const string ExportDone = "The signed Android export is ready.";
     public const string ExportFailed = "The Android export could not be completed.";

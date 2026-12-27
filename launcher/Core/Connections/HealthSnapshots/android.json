@@ -1,8 +1,8 @@
 {
   "platform": "android",
-  "time": "2026-12-26T21:40:25+00:00",
-  "overall": 26.07,
-  "weighted_coverage": 29.73,
+  "time": "2026-12-27T01:52:51+00:00",
+  "overall": 26.91,
+  "weighted_coverage": 30.56,
   "failures": 0,
   "categories": {
     "core": {
@@ -42,7 +42,7 @@
     },
     "modding": {
       "title": "Modding, extraction and launcher functionality",
-      "score": 50.0,
+      "score": 66.7,
       "weight": 5
     }
   }
