@@ -1,8 +1,8 @@
 {
   "platform": "windows",
-  "time": "2026-12-16T00:21:15+00:00",
-  "overall": 28.03,
-  "weighted_coverage": 28.87,
+  "time": "2026-12-27T00:23:25+00:00",
+  "overall": 29.03,
+  "weighted_coverage": 30.71,
   "failures": 0,
   "categories": {
     "core": {
@@ -37,7 +37,7 @@
     },
     "compat": {
       "title": "Compatibility and regression testing",
-      "score": 60.0,
+      "score": 80.0,
       "weight": 5
     },
     "modding": {
