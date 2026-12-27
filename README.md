@@ -15,7 +15,7 @@ The launcher can back up saves, manage mods, and [export a Unity workspace](laun
 
 ## How much has been tested?
 
-![Offline benchmark, December 26, 2026. Windows scores 28.03 out of 100 with 28.87% test coverage. Android scores 26.07 out of 100 with 29.73% test coverage.](docs/media/offline-benchmark.webp)
+![Offline benchmark, December 27, 2026. Windows scores 29.03 out of 100 with 30.71% test coverage. Android scores 26.07 out of 100 with 29.73% test coverage.](docs/media/offline-benchmark.webp)
 
 On Android, we tested the tutorial, saving sound settings, and quitting. Health shows the dated snapshot bundled with the launcher.
 
